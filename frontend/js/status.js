@@ -2,21 +2,31 @@
 (function () {
   const summary = document.getElementById("status-summary");
   const details = document.getElementById("status-details");
+  const action = document.getElementById("primary-action");
 
   function addRow(label, value) {
     const dt = document.createElement("dt");
+    dt.className = "col-sm-5";
     dt.textContent = label;
     const dd = document.createElement("dd");
+    dd.className = "col-sm-7";
     dd.textContent = value;
     details.append(dt, dd);
   }
+
+  DLE.me().then((info) => {
+    if (info.authenticated) {
+      action.textContent = "Go to my dashboard";
+      action.href = info.user.home;
+    }
+  }).catch(() => { /* status block below reports connectivity */ });
 
   fetch("/api/health", { headers: { Accept: "application/json" } })
     .then((res) => res.json().then((body) => ({ ok: res.ok, body })))
     .then(({ ok, body }) => {
       const db = body.database || {};
       summary.textContent = ok ? "Running. Database ready." : "Not ready: " + (db.message || body.status);
-      summary.className = ok ? "ok" : "error";
+      summary.className = ok ? "text-success fw-semibold" : "text-danger fw-semibold";
       addRow("Schema version", db.schema_version || "none");
       addRow("Pending migrations", (db.pending_migrations || []).join(", ") || "none");
       if ("foreign_keys" in db) addRow("Foreign keys", db.foreign_keys ? "on" : "OFF");
@@ -29,6 +39,6 @@
     })
     .catch((err) => {
       summary.textContent = "Could not reach the server: " + err.message;
-      summary.className = "error";
+      summary.className = "text-danger fw-semibold";
     });
 })();

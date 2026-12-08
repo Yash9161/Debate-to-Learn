@@ -11,7 +11,8 @@ def test_health_on_fresh_database(client):
     assert body["status"] == "ok"
     db = body["database"]
     assert db["initialized"] is True
-    assert db["schema_version"] == "002_default_config"
+    from backend.database.migrate import discover
+    assert db["schema_version"] == discover()[-1].version
     assert db["pending_migrations"] == []
     assert db["foreign_keys"] is True and db["journal_mode"] == "wal"
     assert db["sample_data_present"] is False

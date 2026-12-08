@@ -2,7 +2,7 @@
 
 Explainable, competency-based academic recommendation platform (final-year project).
 
-Status: **Phase 1 of 14 complete** (database foundation). See `docs/STATUS.md` and `docs/PHASES.md`.
+Status: **Phase 2 of 14 complete** (database foundation; sign-in, roles and security baseline). See `docs/STATUS.md` and `docs/PHASES.md`.
 
 ## Requirements
 - Windows 10/11, Python 3.10–3.13 (64-bit, from python.org)
@@ -31,6 +31,12 @@ Edit `.env` and set `SECRET_KEY` to a long random value:
 - Creates or upgrades `database/deeplearnedu.db`. It is safe to run again, and data is preserved.
 - Schema: `database/schema.sql` (baseline) plus `database/migrations/NNN_*.sql`.
 
+Create the first administrator. It prompts for the password; there is no default password:
+
+```powershell
+.venv\Scripts\python.exe database\create_admin.py --username admin --full-name "Your Name"
+```
+
 Optional SAMPLE data (fictional, flagged `is_sample=1`):
 
 ```powershell
@@ -49,7 +55,7 @@ To remove it again:
 .venv\Scripts\python.exe run.py
 ```
 
-Then open http://127.0.0.1:5000. The landing page shows the live database status from `/api/health`.
+Then open http://127.0.0.1:5000 and sign in. Each role (student, faculty, admin) lands on its own page. The landing page also shows the live database status from `/api/health`.
 
 ## Tests
 

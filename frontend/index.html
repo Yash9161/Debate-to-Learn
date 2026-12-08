@@ -4,21 +4,28 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>DeepLearnEdu</title>
+  <link rel="stylesheet" href="/assets/vendor/bootstrap-5.3.9/css/bootstrap.min.css">
   <link rel="stylesheet" href="/css/app.css">
 </head>
-<body>
-  <main class="container">
-    <h1>DeepLearnEdu</h1>
-    <p class="lead">Explainable, competency-based academic recommendation platform.</p>
+<body class="bg-body-tertiary">
+  <main class="container py-5">
+    <div class="row justify-content-center">
+      <div class="col-lg-8">
+        <h1 class="mb-1">DeepLearnEdu</h1>
+        <p class="lead text-secondary">Explainable, competency-based academic recommendation platform.</p>
+        <a id="primary-action" class="btn btn-primary mb-4" href="/login.html">Sign in</a>
 
-    <section class="card" aria-live="polite">
-      <h2>System status</h2>
-      <p id="status-summary">Checking…</p>
-      <dl id="status-details" class="details" hidden></dl>
-    </section>
-
-    <p class="note">Sign-in is added in Phase 2.</p>
+        <section class="card shadow-sm" aria-live="polite">
+          <div class="card-body">
+            <h2 class="h5">System status</h2>
+            <p id="status-summary">Checking…</p>
+            <dl id="status-details" class="row mb-0" hidden></dl>
+          </div>
+        </section>
+      </div>
+    </div>
   </main>
+  <script src="/js/api.js"></script>
   <script src="/js/status.js"></script>
 </body>
 </html>

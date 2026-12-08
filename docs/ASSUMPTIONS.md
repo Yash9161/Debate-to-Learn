@@ -18,4 +18,9 @@ Each assumption here is used until you override it. The related open question is
 | A-12 | Initial heuristic defaults in migration 002: thresholds 0.70/0.50/0.35 (marked "uncalibrated"); weights coverage 0.40, prereq 0.20, redundancy 0.15, availability 0.15, freshness 0.10, faculty priority 0; mastery threshold 0.6; K = 5; NPTEL freshness 180 days; login lockout 5 failures / 15 min. All are configurable; none are institutional rules | Q-11, Q-13 |
 | A-13 | `requirements.txt` lists only packages installed and tested so far. AI and PDF packages are added and pinned in the phase that first uses them | Q-16 |
 | A-14 | Sample users get one password: `SAMPLE_USER_PASSWORD` from `.env`, or a random one printed once by the seed script. A sample admin is included for demos and is removed with `--remove` | — |
-| A-15 | Bootstrap 5 is deferred to P2. The P1 landing page uses a small local CSS file | BRF-01 |
+| A-15 | Bootstrap 5.3.9 is vendored in `frontend/assets/vendor/` (min CSS, JS bundle, LICENSE; downloaded from the npm registry and checked against its SHA-512). No CDN, so it works offline | BRF-01 |
+| A-16 | Signing out (or changing password) signs the user out on **all** devices. Flask sessions are signed cookies, so revocation works by rotating a per-user `session_nonce` | BRF-06 |
+| A-17 | Login lockout is per username (5 failures in 15 min) and per IP (20). The per-username lock means someone could deliberately lock out a known user for 15 minutes; this is acceptable for an institutional LAN demo. An admin unlock tool is possible later | BRF-06 |
+| A-18 | The CSRF token is a per-session random value sent in the `X-CSRF-Token` header and compared in constant time. It is issued by `GET /api/auth/me`, including to anonymous visitors, so the login form is protected too | BRF-06, Q-16 |
+| A-19 | Password policy: 8–128 characters, must not contain the username. No composition rules | BRF-05 |
+| A-20 | Role pages (`/student/`, `/faculty/`, `/admin/`) are served only to that role, as an extra layer. All data still comes from role-checked APIs | BRF-04 |

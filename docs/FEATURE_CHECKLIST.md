@@ -5,7 +5,7 @@ Each item links to a requirement ID in `TRACEABILITY_MATRIX.md`. Items marked **
 Nothing is ticked yet. An item is ticked only when it meets the Definition of Done in `CLAUDE.md`.
 
 ## Student
-- [ ] Log in and out; change own password (BRF-04, BRF-05)
+- [x] Log in and out; change own password (BRF-04, BRF-05) — P2
 - [ ] View profile: department, semester, program (SYN-05)
 - [ ] View academic records: courses, grades, CGPA. The CGPA formula is per Q-03 (SYN-05)
 - [ ] View topic-level competency status, or "Insufficient evidence" (SYN-14, BRF-11)
@@ -19,7 +19,7 @@ Nothing is ticked yet. An item is ticked only when it meets the Definition of Do
 - [ ] (I) Rate explanation quality (1–5), used for the SYN-27 metric
 
 ## Faculty
-- [ ] Log in and out (BRF-04)
+- [x] Log in and out (BRF-04) — P2
 - [ ] Manage own profile: expertise, courses taught (SYN-01)
 - [ ] Record teaching needs: topics or courses wanting NPTEL support (SYN-09) (Q-12)
 - [ ] Upload a syllabus PDF, validated for type, magic bytes and size (SYN-03, BRF-06)
@@ -45,7 +45,7 @@ Nothing is ticked yet. An item is ticked only when it meets the Definition of Do
 - [ ] Configure recommendation weights (BRF-12)
 - [ ] Configure Honours rules, with a status per rule (BRF-14)
 - [ ] Configure the feedback-learning switch and minimum sample size (BRF-15)
-- [ ] View the activity/audit log (BRF-06)
+- [x] View the activity/audit log (BRF-06) — P2
 - [ ] Check model status: loaded, missing, offline-install instructions (BRF-18)
 - [ ] Run the evaluation report: P/R/F1, P@K, NDCG@K, path feasibility, agreement (SYN-24…28)
 - [ ] Load or clear sample (seed) data (BRF-07)
@@ -73,16 +73,16 @@ Nothing is ticked yet. An item is ticked only when it meets the Definition of Do
 - [ ] Temporal diff between two curriculum versions (SYN-13)
 
 ## Security
-- [ ] Password hashing (werkzeug) (BRF-05)
-- [ ] Session cookies: HttpOnly, SameSite=Lax; Secure when served over HTTPS (BRF-06)
-- [ ] CSRF token on all state-changing requests (BRF-06)
-- [ ] Role decorators on every route, with tests (BRF-04)
-- [ ] Login rate limit (BRF-06)
+- [x] Password hashing (werkzeug) (BRF-05) — P2
+- [x] Session cookies: HttpOnly, SameSite=Lax; Secure when served over HTTPS (BRF-06) — P2
+- [x] CSRF token on all state-changing requests (BRF-06) — P2
+- [x] Role decorators on every route, with tests (BRF-04) — P2
+- [x] Login rate limit (BRF-06) — P2
 - [ ] Server-side input validation (BRF-06)
 - [ ] Uploads: `secure_filename`, `%PDF-` magic bytes, size limit, storage outside static paths (BRF-06)
 - [ ] Activity logging (BRF-06)
-- [ ] Generic error pages and JSON errors, with no stack traces shown (BRF-06)
-- [ ] Secrets in `.env`; `.env.example` committed (BRF-05)
+- [x] Generic error pages and JSON errors, with no stack traces shown (BRF-06) — P2
+- [x] Secrets in `.env`; `.env.example` committed (BRF-05) — P2
 
 ## Portability
 - [ ] `requirements.txt` with pinned versions; CPU-only torch instructions (BRF-03)

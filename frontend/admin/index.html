@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin · DeepLearnEdu</title>
+  <link rel="stylesheet" href="/assets/vendor/bootstrap-5.3.9/css/bootstrap.min.css">
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body class="bg-body-tertiary">
+  <main class="container py-4">
+    <h1 class="h3">Welcome, <span data-user-name></span></h1>
+    <p class="text-secondary">User management and the full admin dashboard arrive in Phases 3 and 11.</p>
+
+    <section class="card shadow-sm mt-3">
+      <div class="card-body">
+        <div class="d-flex flex-wrap align-items-end gap-2 mb-3">
+          <h2 class="h5 me-auto mb-0">Activity log</h2>
+          <div>
+            <label for="log-action" class="form-label small mb-0">Action</label>
+            <select id="log-action" class="form-select form-select-sm">
+              <option value="">All actions</option>
+            </select>
+          </div>
+          <button id="log-refresh" class="btn btn-outline-secondary btn-sm" type="button">Refresh</button>
+        </div>
+        <div id="log-error" class="alert alert-danger d-none" role="alert"></div>
+        <div class="table-responsive">
+          <table class="table table-sm table-striped align-middle mb-2">
+            <thead>
+              <tr><th>Time (UTC)</th><th>Action</th><th>User</th><th>Details</th><th>IP</th></tr>
+            </thead>
+            <tbody id="log-rows"></tbody>
+          </table>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <button id="log-prev" class="btn btn-outline-secondary btn-sm" type="button">Previous</button>
+          <button id="log-next" class="btn btn-outline-secondary btn-sm" type="button">Next</button>
+          <span id="log-range" class="small text-secondary"></span>
+        </div>
+      </div>
+    </section>
+  </main>
+  <script src="/assets/vendor/bootstrap-5.3.9/js/bootstrap.bundle.min.js"></script>
+  <script src="/js/api.js"></script>
+  <script src="/js/shell.js"></script>
+  <script src="/js/admin-activity.js"></script>
+</body>
+</html>

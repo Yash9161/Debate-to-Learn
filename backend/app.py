@@ -2,16 +2,22 @@
 from __future__ import annotations
 
 import logging
+import posixpath
 from pathlib import Path
 
-from flask import Flask, abort, send_from_directory
+from flask import Flask, abort, g, redirect, send_from_directory
 
 from backend.config import Config
 from backend.database.db import close_db
+from backend.routes.admin import bp as admin_bp
+from backend.routes.auth import ROLE_HOME, bp as auth_bp
 from backend.routes.health import bp as health_bp
 from backend.utils.errors import register_error_handlers
+from backend.utils.security import init_security
 
 log = logging.getLogger(__name__)
+
+ROLE_PAGE_DIRS = {"student", "faculty", "admin"}
 
 
 def create_app(config: Config | None = None) -> Flask:
@@ -23,7 +29,10 @@ def create_app(config: Config | None = None) -> Flask:
 
     app.teardown_appcontext(close_db)
     register_error_handlers(app)
+    init_security(app)
     app.register_blueprint(health_bp)
+    app.register_blueprint(auth_bp)
+    app.register_blueprint(admin_bp)
 
     frontend_dir = Path(app.config["FRONTEND_DIR"])
 
@@ -33,8 +42,19 @@ def create_app(config: Config | None = None) -> Flask:
 
     @app.get("/<path:filename>")
     def frontend_files(filename: str):
-        if filename.startswith("api/"):
+        # Normalize before the role check: Windows paths are case-insensitive and
+        # "./admin" or "x/../admin" must not bypass it.
+        normalized = posixpath.normpath(filename).lower()
+        if normalized.startswith(("api/", "..")) or normalized == "api":
             abort(404)
+        top = normalized.split("/", 1)[0]
+        if top in ROLE_PAGE_DIRS:
+            # Role pages are served only to that role (the API enforces this again for data).
+            user = g.get("user")
+            if user is None:
+                return redirect("/login.html")
+            if user["role"] != top:
+                return redirect(ROLE_HOME[user["role"]])
         # send_from_directory rejects paths that escape frontend_dir.
         return send_from_directory(frontend_dir, filename)
 

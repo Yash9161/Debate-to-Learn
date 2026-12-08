@@ -127,7 +127,7 @@ flowchart LR
 
 1. `POST /api/auth/login` with username and password. The server checks the login rate limit (per IP and username, counted in the `login_attempts` table), then verifies the password with `werkzeug.security.check_password_hash`.
 2. On success: `session.clear()`, then set `user_id`, `role` and a random `csrf_token`. The session cookie is signed with `SECRET_KEY` from `.env` and set with `HttpOnly`, `SameSite=Lax`, and `Secure` when `SESSION_COOKIE_SECURE=1`. The session lifetime is configurable.
-3. The frontend calls `GET /api/auth/me` and stores the CSRF token in memory. It sends `X-CSRF-Token` on POST, PUT, PATCH and DELETE.
+3. The frontend calls `GET /api/auth/me` and stores the CSRF token in memory. It sends `X-CSRF-Token` on POST, PUT, PATCH and DELETE. *(As implemented in P2: `/me` also issues a token to anonymous visitors, so `/login` requires one too. The session additionally holds a per-user `session_nonce`. It is checked on every request and rotated on logout or password change, which revokes old cookies. A role change or deactivation also invalidates the session.)*
 4. A `before_request` hook rejects any request that changes state without a valid token (403).
 5. Decorators: `@login_required` and `@role_required('faculty','admin')`. A `@self_or_roles` check lets a student read only their own data.
 6. Every login, failed login, import, approval, config change and feedback is written to `activity_log`.

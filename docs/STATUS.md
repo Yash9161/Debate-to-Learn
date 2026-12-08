@@ -1,8 +1,16 @@
 # Status
 
-Last updated: 2026-12-08, end of **Phase 1 (database foundation and project skeleton)**.
+Last updated: 2026-12-08, end of **Phase 2 (authentication, roles, security baseline)**.
 
-Test run: `.venv\Scripts\python.exe -m pytest -q` → **57 passed** (Python 3.13.7, SQLite 3.50.4).
+Test run: `.venv\Scripts\python.exe -m pytest -q` → **109 passed** (Python 3.13.7, SQLite 3.50.4).
+
+Manual browser check (P2):
+- Failed sign-in shows a generic error.
+- Sample admin signs in and lands on the admin page; the SAMPLE DATA badge and the activity log appear.
+- Change password with a wrong current password shows the server's error.
+- `/student/` redirects the admin to their own page.
+- After sign-out, `/admin/` redirects to login and the API returns 401.
+- No CSP violations and no server errors.
 
 "Schema ready" means the tables and constraints exist and are tested, but there is no service, API or UI for the feature yet. That still counts as *Not implemented* or *Partially implemented* until the owning phase is done.
 
@@ -39,12 +47,13 @@ Test run: `.venv\Scripts\python.exe -m pytest -q` → **57 passed** (Python 3.13
 
 | Req ID | Requirement (short) | Status | Notes |
 |---|---|---|---|
-| BRF-01 | Fixed stack | Implemented not fully tested | Flask + vanilla JS so far; Bootstrap/Chart.js arrive in P2/P11 |
+| BRF-01 | Fixed stack | Implemented not fully tested | Flask, vanilla JS, Bootstrap 5.3.9 (vendored, SHA-512 verified); Chart.js in P11 |
 | BRF-02 | SQLite: FK, WAL, busy_timeout, parameterized SQL, transactions | Implemented and tested | `backend/database/db.py`, `test_db.py` |
 | BRF-03 | Windows portability | Partially implemented | Relative paths (tested); `.env.example`; `run.bat` in P14 |
-| BRF-04 | Role decorators | Not implemented | `users.role` CHECK constraint only — P2 |
-| BRF-05 | Hashed passwords, secrets in .env | Partially implemented | Seed hashes passwords; SECRET_KEY only from `.env` (no fallback; tested). Login in P2 |
-| BRF-06 | Security controls | Partially implemented | No stack traces in errors (tested); static path traversal blocked (tested). The rest in P2/P4 |
+| BRF-04 | Role decorators | Implemented and tested | `@login_required`, `@role_required`, `@public`. Tests cover the role matrix, a sweep requiring every `/api` route to declare its access, and role pages gated on the server (case/`./` bypass tested) |
+| BRF-05 | Hashed passwords, secrets in .env | Implemented and tested | werkzeug scrypt hashes; password policy; `create_admin.py` prompts (no default password) |
+| BRF-06 | Security controls | Partially implemented | **Done (tested):** CSRF header token on all unsafe `/api` methods; HttpOnly + SameSite=Lax cookies (Secure via `.env`); login rate limit (per user and per IP); activity log; session revocation on logout, password change, role change and deactivation; CSP/nosniff/frame headers; JSON body validation; no stack traces. **Not yet:** upload validation (P4) |
+| BRF-22 | Admin functions | Partially implemented | Activity-log viewer (API + page, tested). User management in P3 |
 | BRF-07 | Sample data flagged + badge | Partially implemented | Seed/remove with `is_sample=1` tested; UI badge in P11 (landing page shows sample presence) |
 | BRF-08 | NPTEL import with verified/freshness fields | Not implemented | Schema ready (CHECK: a sample row can't be marked verified; verified requires a date) — P5 |
 | BRF-09 | PDF extraction = draft | Not implemented | Status values ready — P4 |
@@ -58,6 +67,5 @@ Test run: `.venv\Scripts\python.exe -m pytest -q` → **57 passed** (Python 3.13
 | BRF-17 | Prerequisite graph rules | Partially implemented | See SYN-21 |
 | BRF-18 | Model fallback | Not implemented | P6 |
 | BRF-19 | No hardcoded dashboard values | Implemented not fully tested | Landing page shows API values only; dashboards in P11 |
-| BRF-20 | Tests + STATUS | Implemented and tested | pytest suite, 57 tests |
+| BRF-20 | Tests + STATUS | Implemented and tested | pytest suite, 109 tests |
 | BRF-21 | Folder structure | Implemented and tested | Created per CLAUDE.md (empty packages for later phases) |
-| BRF-22 | Admin functions | Not implemented | P2/P11 |
