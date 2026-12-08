@@ -1,0 +1,94 @@
+# Feature Checklist
+
+Each item links to a requirement ID in `TRACEABILITY_MATRIX.md`. Items marked **(I)** are inferred and need confirmation; items marked **(Q-nn)** depend on an open question.
+
+Nothing is ticked yet. An item is ticked only when it meets the Definition of Done in `CLAUDE.md`.
+
+## Student
+- [ ] Log in and out; change own password (BRF-04, BRF-05)
+- [ ] View profile: department, semester, program (SYN-05)
+- [ ] View academic records: courses, grades, CGPA. The CGPA formula is per Q-03 (SYN-05)
+- [ ] View topic-level competency status, or "Insufficient evidence" (SYN-14, BRF-11)
+- [ ] View the list of competency gaps (SYN-14)
+- [ ] View recommended NPTEL courses with a heuristic confidence score (SYN-16, SYN-18)
+- [ ] View the explanation for each recommendation: factors, weight breakdown, data freshness, uncertainty (SYN-19, SYN-20, BRF-13)
+- [ ] View the "why not recommended" explanation for any other NPTEL course (SYN-19)
+- [ ] View a learning path in prerequisite order (SYN-17)
+- [ ] View the Honours eligibility recommendation, rule by rule, with an "Awaiting institutional confirmation" note while the rules are placeholders (SYN-11, BRF-14)
+- [ ] See the "SAMPLE DATA" badge wherever sample records are shown (BRF-07)
+- [ ] (I) Rate explanation quality (1–5), used for the SYN-27 metric
+
+## Faculty
+- [ ] Log in and out (BRF-04)
+- [ ] Manage own profile: expertise, courses taught (SYN-01)
+- [ ] Record teaching needs: topics or courses wanting NPTEL support (SYN-09) (Q-12)
+- [ ] Upload a syllabus PDF, validated for type, magic bytes and size (SYN-03, BRF-06)
+- [ ] Review the extracted draft topics: edit, add, delete, then **approve** (BRF-09)
+- [ ] See a clear error when extraction fails, with manual topic entry as the fallback (BRF-09)
+- [ ] Enter a syllabus manually, without a PDF (SYN-03)
+- [ ] Manage learning outcomes (COs) per course version (SYN-04)
+- [ ] Enter or import topic-level assessment evidence for students (SYN-05) (Q-02)
+- [ ] View topic↔NPTEL alignments with similarity score and strong/partial/weak band (SYN-12)
+- [ ] Label alignments as correct or incorrect; these labels form the evaluation set (BRF-10, SYN-24)
+- [ ] Define prerequisite edges between courses and topics, with warnings for cycles and missing data (SYN-21, BRF-17)
+- [ ] Review student recommendations: **accept / reject / correct**, with a reason (SYN-22)
+- [ ] Compare curriculum versions across academic periods (SYN-13)
+- [ ] View the class gap summary (I)
+
+## Admin
+- [ ] Manage users: create, deactivate, reset password, assign role (BRF-22)
+- [ ] Manage departments, programs, semesters and academic periods (SYN-02) (Q-06)
+- [ ] Import NPTEL courses and modules from CSV/Excel, preview them, and see per-row validation errors (SYN-06, BRF-08)
+- [ ] Add and edit NPTEL courses manually, including `last_verified_date` and the verified/sample flag (BRF-08)
+- [ ] Import students, courses and grades from CSV (SYN-05) (I)
+- [ ] Configure similarity thresholds (BRF-10)
+- [ ] Configure recommendation weights (BRF-12)
+- [ ] Configure Honours rules, with a status per rule (BRF-14)
+- [ ] Configure the feedback-learning switch and minimum sample size (BRF-15)
+- [ ] View the activity/audit log (BRF-06)
+- [ ] Check model status: loaded, missing, offline-install instructions (BRF-18)
+- [ ] Run the evaluation report: P/R/F1, P@K, NDCG@K, path feasibility, agreement (SYN-24…28)
+- [ ] Load or clear sample (seed) data (BRF-07)
+
+## AI engine
+- [ ] Load all-MiniLM-L6-v2 from local `models/`, with a one-time download fallback (BRF-18)
+- [ ] Cache embeddings in SQLite, keyed by model and text hash (I)
+- [ ] Use cosine similarity between approved topics and NPTEL modules or courses (SYN-12)
+- [ ] Assign strong/partial/weak bands from configurable thresholds (BRF-10)
+- [ ] Compute competency per student per topic from evidence, or return "Insufficient evidence" (SYN-14, BRF-11)
+- [ ] Score candidate courses on coverage of gaps, prerequisite fit, redundancy penalty, availability and freshness, with configurable weights (SYN-15, BRF-12)
+- [ ] Compute a confidence score from data completeness, similarity strength and evidence count. It is heuristic (SYN-18) (Q-11)
+- [ ] Generate explanations from stored factor values only, never free text from an LLM (SYN-19, BRF-13)
+- [ ] Explain why a course was not recommended (SYN-19)
+- [ ] Re-weight from feedback once the minimum sample size is met, with tests (SYN-23, BRF-15) (Q-13)
+- [ ] Run the evaluation metric functions (SYN-24…28)
+
+## Knowledge graph
+- [ ] Node and edge tables in SQLite (see `ARCHITECTURE.md` §6) (SYN-07)
+- [ ] Build a NetworkX DiGraph from the DB (SYN-07, SYN-08)
+- [ ] Detect cycles in prerequisite edges and report them (BRF-17)
+- [ ] Detect missing prerequisite data: course has no prerequisite info, or an NPTEL prerequisite is not mapped (BRF-17)
+- [ ] Order learning paths topologically (SYN-17)
+- [ ] Graph visualization in the UI (I). Needs a library; ask before adding it (BRF-01)
+- [ ] Temporal diff between two curriculum versions (SYN-13)
+
+## Security
+- [ ] Password hashing (werkzeug) (BRF-05)
+- [ ] Session cookies: HttpOnly, SameSite=Lax; Secure when served over HTTPS (BRF-06)
+- [ ] CSRF token on all state-changing requests (BRF-06)
+- [ ] Role decorators on every route, with tests (BRF-04)
+- [ ] Login rate limit (BRF-06)
+- [ ] Server-side input validation (BRF-06)
+- [ ] Uploads: `secure_filename`, `%PDF-` magic bytes, size limit, storage outside static paths (BRF-06)
+- [ ] Activity logging (BRF-06)
+- [ ] Generic error pages and JSON errors, with no stack traces shown (BRF-06)
+- [ ] Secrets in `.env`; `.env.example` committed (BRF-05)
+
+## Portability
+- [ ] `requirements.txt` with pinned versions; CPU-only torch instructions (BRF-03)
+- [ ] `run.bat`: creates the venv if missing, installs, initializes the DB, starts the server (BRF-03)
+- [ ] `run.py` cross-platform entry point (BRF-21)
+- [ ] Relative paths only; no machine-specific paths (BRF-03)
+- [ ] Offline model install documented (`models/` folder) (BRF-18)
+- [ ] README install guide for a clean Windows PC (BRF-03)
+- [ ] Fresh-machine install test (P14)
