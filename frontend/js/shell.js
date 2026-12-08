@@ -11,7 +11,7 @@
       ["Data", [["NPTEL courses", "/admin/nptel.html"], ["CSV / Excel import", "/admin/import.html"]]],
       ["AI", [["Matching & model", "/admin/ai.html"]]],
     ],
-    faculty: [["Faculty", [["My profile & needs", "/faculty/index.html"], ["Syllabi", "/faculty/syllabi.html"], ["NPTEL matching", "/faculty/matching.html"]]]],
+    faculty: [["Faculty", [["My profile & needs", "/faculty/index.html"], ["Syllabi", "/faculty/syllabi.html"], ["NPTEL matching", "/faculty/matching.html"], ["Competency", "/faculty/competency.html"]]]],
     student: [["Student", [["My records", "/student/index.html"]]]],
   };
 

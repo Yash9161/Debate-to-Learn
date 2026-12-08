@@ -1,8 +1,15 @@
 # Status
 
-Last updated: 2026-12-08, end of **Phase 6 (semantic matching)**.
+Last updated: 2026-12-08, end of **Phase 7 (competency assessment)**.
 
-Test run: `.venv\Scripts\python.exe -m pytest -q` → **304 passed** (includes one integration test with the real all-MiniLM-L6-v2 model; it is skipped automatically if the model is not installed) (Python 3.13.7, SQLite 3.50.4).
+Test run: `.venv\Scripts\python.exe -m pytest -q` → **321 passed** (includes one integration test with the real all-MiniLM-L6-v2 model; it is skipped automatically if the model is not installed) (Python 3.13.7, SQLite 3.50.4).
+
+Manual browser check (P7):
+- Student page: 7 topics, 2 met, 2 gaps (lowest first), 3 "Insufficient evidence" with no score.
+- Faculty class summary matches the student view.
+- A CO2 score of 12/20 entered through the form was applied to its 3 linked topics as 60% "via CO2", then deleted.
+- Bug found and fixed: the class summary picked a newer approved copy without evidence. It now uses the same rule as the student view, plus a version selector (regression test added).
+- No server errors.
 
 Manual browser check (P6), with the real model:
 - As sample_faculty1, matched the approved sample syllabus. First run ≈18 s, mostly loading PyTorch.
@@ -64,7 +71,7 @@ Manual browser check (P2):
 | SYN-11 | Honours eligibility | Blocked by missing information | Q-01. Placeholder rule set (no rules) stored and tested; engine in P10 |
 | SYN-12 | Semantic alignment | Implemented and tested | all-MiniLM-L6-v2 (local CPU) cosine similarity of APPROVED topics vs NPTEL modules and courses; top-5 per topic stored per run with band; embedding cache; faculty matching page |
 | SYN-13 | Cross-period comparison | Not implemented | P12 |
-| SYN-14 | Competency gaps | Blocked by missing information | Q-02 (proceeding with defaults); schema ready — P7 |
+| SYN-14 | Competency gaps | Implemented and tested | Topic evidence (manual, CSV/Excel, or per CO applied to linked topics); mastery = marks ÷ max per topic; gaps below threshold; 'Insufficient evidence' otherwise; student and faculty views. **Real assessment data format still to confirm (Q-02)** |
 | SYN-15 | Ranking | Not implemented | P8 |
 | SYN-16 | NPTEL course recommendation | Not implemented | P8 |
 | SYN-17 | Learning paths | Not implemented | P9 |
@@ -92,7 +99,7 @@ Manual browser check (P2):
 | BRF-08 | NPTEL import with verified/freshness fields | Implemented and tested | Manual + CSV/.xlsx import; `last_verified_date` + verified flag (no future dates; samples can never be verified); stale after `nptel.freshness_max_age_days` (180); availability derived only from stored run dates |
 | BRF-09 | PDF extraction = draft | Implemented and tested | PyMuPDF text + heuristic parser into a DRAFT; failures (scanned, encrypted, damaged, too many pages, no headings) shown as 'extraction_failed' with no topics; only approved topics are offered downstream. Not tuned on real institutional PDFs yet (Q-04) |
 | BRF-10 | Configurable thresholds | Implemented and tested | Versioned thresholds (admin), each run records the set it used; marked 'uncalibrated' until evaluated with enough faculty labels |
-| BRF-11 | Insufficient evidence | Not implemented | Config key `competency.min_assessments_per_topic` — P7 |
+| BRF-11 | Insufficient evidence | Implemented and tested | Below `competency.min_assessments_per_topic` a topic shows 'Insufficient evidence' and no score; never counted as a gap; grades/CGPA never used |
 | BRF-12 | Heuristic configurable weights | Partially implemented | Versioned `weight_sets`, single active (tested) — P8 |
 | BRF-13 | Explanation factors | Not implemented | P10 |
 | BRF-14 | Honours rules in DB, placeholder | Partially implemented | Placeholder set "Awaiting institutional confirmation" with zero rules (tested) — P10 |
@@ -101,5 +108,5 @@ Manual browser check (P2):
 | BRF-17 | Prerequisite graph rules | Partially implemented | See SYN-21 |
 | BRF-18 | Model fallback | Implemented and tested | Loads from models/ offline; optional one-time download; if unavailable, matching/evaluation return 503 with fix instructions and everything else works; admin status page; docs/OFFLINE_MODEL.md |
 | BRF-19 | No hardcoded dashboard values | Implemented not fully tested | Landing page shows API values only; dashboards in P11 |
-| BRF-20 | Tests + STATUS | Implemented and tested | pytest suite, 304 tests |
+| BRF-20 | Tests + STATUS | Implemented and tested | pytest suite, 321 tests |
 | BRF-21 | Folder structure | Implemented and tested | Created per CLAUDE.md (empty packages for later phases) |

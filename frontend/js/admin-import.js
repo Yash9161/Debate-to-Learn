@@ -12,11 +12,13 @@ DLE.initShell("admin").then(() => {
       "Only enter values copied from the official NPTEL listing.",
     nptel_modules: "The NPTEL course must exist first (import nptel_courses before modules). " +
       "Matched by course + week_no + module_title; module_topics are updated when they change.",
+    topic_evidence: "Topic-level assessment scores for approved syllabi. Give topic_id (see the topic reference sheet on the " +
+      "faculty Competency page) or co_code to apply a score to every topic linked to that outcome. Students must be enrolled.",
   };
 
   const kind = el("select", { class: "form-select", id: "imp-kind" },
     [["courses", "Courses"], ["faculty", "Faculty"], ["students", "Students"], ["enrolments", "Enrolments & grades"],
-     ["nptel_courses", "NPTEL courses (+ runs)"], ["nptel_modules", "NPTEL modules"]].map(([k, l]) => el("option", { value: k }, l)));
+     ["nptel_courses", "NPTEL courses (+ runs)"], ["nptel_modules", "NPTEL modules"], ["topic_evidence", "Topic evidence (scores)"]].map(([k, l]) => el("option", { value: k }, l)));
   const file = el("input", { class: "form-control", type: "file", id: "imp-file",
     accept: ".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
   const templates = el("div", { class: "small mt-1" });

@@ -21,7 +21,7 @@ from typing import Callable
 
 from backend.database.db import transaction
 from backend.models import rows, settings
-from backend.services import academic_service, crud, nptel_service
+from backend.services import academic_service, competency_service, crud, nptel_service
 from backend.services.audit_service import log_event
 from backend.services.errors import ServiceError
 
@@ -138,6 +138,11 @@ KINDS: dict[str, Kind] = {
     "nptel_modules": Kind("nptel_modules", ("nptel_course_id", "module_title"), ("week_no", "module_topics"),
                           lambda conn, r, admin, _g: nptel_service.import_module_row(conn, r, admin),
                           {"title": "module_title", "topics_text": "module_topics"}),
+    "topic_evidence": Kind("topic_evidence",
+                           ("roll_no", "course_code", "version_label", "assessment_name", "score", "max_score"),
+                           ("topic_id", "co_code", "assessed_on"),
+                           lambda conn, r, user, _g: competency_service.import_evidence_row(conn, r, user),
+                           {"student_id": "roll_no", "outcome_code": "co_code", "version_id": "version_label"}),
 }
 MAX_COLUMNS = 40
 

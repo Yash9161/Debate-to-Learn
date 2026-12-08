@@ -8,8 +8,8 @@ Nothing is ticked yet. An item is ticked only when it meets the Definition of Do
 - [x] Log in and out; change own password (BRF-04, BRF-05) — P2
 - [x] View profile: department, semester, program (SYN-05) — P3
 - [x] View academic records: courses, grades, CGPA. The CGPA formula is per Q-03 (SYN-05) — P3
-- [ ] View topic-level competency status, or "Insufficient evidence" (SYN-14, BRF-11)
-- [ ] View the list of competency gaps (SYN-14)
+- [x] View topic-level competency status, or "Insufficient evidence" (SYN-14, BRF-11) — P7
+- [x] View the list of competency gaps (SYN-14) — P7
 - [ ] View recommended NPTEL courses with a heuristic confidence score (SYN-16, SYN-18)
 - [ ] View the explanation for each recommendation: factors, weight breakdown, data freshness, uncertainty (SYN-19, SYN-20, BRF-13)
 - [ ] View the "why not recommended" explanation for any other NPTEL course (SYN-19)
@@ -27,13 +27,13 @@ Nothing is ticked yet. An item is ticked only when it meets the Definition of Do
 - [x] See a clear error when extraction fails, with manual topic entry as the fallback (BRF-09) — P4
 - [x] Enter a syllabus manually, without a PDF (SYN-03) — P4
 - [x] Manage learning outcomes (COs) per course version (SYN-04) — P4
-- [ ] Enter or import topic-level assessment evidence for students (SYN-05) (Q-02)
+- [x] Enter or import topic-level assessment evidence for students (SYN-05) (Q-02) — P7
 - [x] View topic↔NPTEL alignments with similarity score and strong/partial/weak band (SYN-12) — P6
 - [x] Label alignments as correct or incorrect; these labels form the evaluation set (BRF-10, SYN-24) — P6
 - [ ] Define prerequisite edges between courses and topics, with warnings for cycles and missing data (SYN-21, BRF-17)
 - [ ] Review student recommendations: **accept / reject / correct**, with a reason (SYN-22)
 - [ ] Compare curriculum versions across academic periods (SYN-13)
-- [ ] View the class gap summary (I)
+- [x] View the class gap summary (I) — P7
 
 ## Admin
 - [x] Manage users: create, deactivate, reset password, assign role (BRF-22) — P3
@@ -55,7 +55,7 @@ Nothing is ticked yet. An item is ticked only when it meets the Definition of Do
 - [x] Cache embeddings in SQLite, keyed by model and text hash (I) — P6
 - [x] Use cosine similarity between approved topics and NPTEL modules or courses (SYN-12) — P6
 - [x] Assign strong/partial/weak bands from configurable thresholds (BRF-10) — P6
-- [ ] Compute competency per student per topic from evidence, or return "Insufficient evidence" (SYN-14, BRF-11)
+- [x] Compute competency per student per topic from evidence, or return "Insufficient evidence" (SYN-14, BRF-11) — P7
 - [ ] Score candidate courses on coverage of gaps, prerequisite fit, redundancy penalty, availability and freshness, with configurable weights (SYN-15, BRF-12)
 - [ ] Compute a confidence score from data completeness, similarity strength and evidence count. It is heuristic (SYN-18) (Q-11)
 - [ ] Generate explanations from stored factor values only, never free text from an LLM (SYN-19, BRF-13)
