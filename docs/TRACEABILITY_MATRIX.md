@@ -38,7 +38,7 @@
 | SYN-07 | [Obj-1], [Abs] | Build an **Academic Knowledge Graph** joining all entities above | F | SYN-01…06, BRF-17 | P9 | Not implemented |
 | SYN-08 | [Obj-1] "dynamic" (I) | The pipeline supports re-import and update; the KG reflects the current DB without a manual rebuild | F | SYN-07 | P9 | Not implemented |
 | SYN-09 | [Abs] | Capture **faculty teaching needs** (topics or courses they want NPTEL support for) (I) | F | SYN-01, SYN-03, Q-12 | P3 | Not implemented |
-| SYN-10 | [Obj-2], [Abs] | **Student dashboard** showing records, recommendations and Honours eligibility | F | SYN-05, SYN-16, SYN-22 | P11 | Not implemented |
+| SYN-10 | [Obj-2], [Abs] | **Student dashboard** showing records, recommendations and Honours eligibility | F | SYN-05, SYN-16, SYN-22 | P11 | Implemented and tested |
 | SYN-11 | [Obj-2] | **Recommend B.E. Honours eligibility** from CGPA and academic performance | F | SYN-05, BRF-14, Q-01, Q-03 | P10 | Not implemented |
 | SYN-12 | [Obj-3], [Abs] | **Semantically align** institutional topics and competencies with NPTEL **courses and modules** using sentence embeddings | F | SYN-03 (approved), SYN-06, BRF-18 | P6 | Not implemented |
 | SYN-13 | [Obj-3], [Abs] | **Compare alignments across academic periods** and detect added, removed or changed topics and mappings | F | SYN-12, BRF-16, Q-10 | P12 | Not implemented |

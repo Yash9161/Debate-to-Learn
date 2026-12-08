@@ -10,7 +10,7 @@
 <body class="bg-body-tertiary">
   <main class="container py-4">
     <h1 class="h3">Welcome, <span data-user-name></span></h1>
-    <p class="text-secondary">User management and the full admin dashboard arrive in Phases 3 and 11.</p>
+    <div id="dashboard" class="mb-4" aria-live="polite"></div>
 
     <section class="card shadow-sm mt-3">
       <div class="card-body">
@@ -43,7 +43,11 @@
   </main>
   <script src="/assets/vendor/bootstrap-5.3.9/js/bootstrap.bundle.min.js"></script>
   <script src="/js/api.js"></script>
+  <script src="/js/ui.js"></script>
   <script src="/js/shell.js"></script>
+  <script src="/assets/vendor/chartjs-4.6.3/chart.umd.min.js"></script>
+  <script src="/js/charts.js"></script>
   <script src="/js/admin-activity.js"></script>
+  <script src="/js/admin-dashboard.js"></script>
 </body>
 </html>

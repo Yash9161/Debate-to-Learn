@@ -15,6 +15,7 @@ Nothing is ticked yet. An item is ticked only when it meets the Definition of Do
 - [x] View the "why not recommended" explanation for any other NPTEL course (SYN-19) — P10
 - [x] View a learning path in prerequisite order (SYN-17) — P9
 - [x] View the Honours eligibility recommendation, rule by rule, with an "Awaiting institutional confirmation" note while the rules are placeholders (SYN-11, BRF-14) — P10
+- [x] View a dashboard: CGPA, gaps, recommendations, Honours and path at a glance, with charts (SYN-10) — P11
 - [ ] See the "SAMPLE DATA" badge wherever sample records are shown (BRF-07)
 - [ ] (I) Rate explanation quality (1–5), used for the SYN-27 metric
 
@@ -34,6 +35,7 @@ Nothing is ticked yet. An item is ticked only when it meets the Definition of Do
 - [ ] Review student recommendations: **accept / reject / correct**, with a reason (SYN-22)
 - [ ] Compare curriculum versions across academic periods (SYN-13)
 - [x] View the class gap summary (I) — P7
+- [x] View a dashboard: courses, class competency chart, most common gaps, labels and flags (SYN-10, I) — P11
 
 ## Admin
 - [x] Manage users: create, deactivate, reset password, assign role (BRF-22) — P3
@@ -46,6 +48,7 @@ Nothing is ticked yet. An item is ticked only when it meets the Definition of Do
 - [x] Configure Honours rules, with a status per rule (BRF-14) — P10
 - [ ] Configure the feedback-learning switch and minimum sample size (BRF-15)
 - [x] View the activity/audit log (BRF-06) — P2
+- [x] View a system dashboard: users, data, freshness, evidence, runs, paths, matching, Honours, 14-day activity (BRF-19, I) — P11
 - [x] Check model status: loaded, missing, offline-install instructions (BRF-18) — P6
 - [ ] Run the evaluation report: P/R/F1, P@K, NDCG@K, path feasibility, agreement (SYN-24…28)
 - [ ] Load or clear sample (seed) data (BRF-07)

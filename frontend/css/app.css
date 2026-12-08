@@ -324,3 +324,6 @@ details > summary { cursor: pointer; color: var(--dle-body); }
 
 /* Explanations */
 .explain-box { border: 1px solid var(--dle-hairline); border-radius: var(--dle-radius-md); background: var(--dle-canvas); padding: 1rem 1.1rem; }
+
+/* Dashboards */
+.chart-box { position: relative; height: 15rem; }

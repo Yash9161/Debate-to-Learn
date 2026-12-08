@@ -48,7 +48,7 @@ DLE.initShell("faculty").then(async () => {
 
   page.append(el("section", { class: "card shadow-sm mt-3" }, el("div", { class: "card-body" },
     el("h2", { class: "h5" }, "Topics where I want NPTEL support"),
-    el("p", { class: "small text-secondary" }, "Only topics from approved syllabi can be chosen. These flags are stored now and used by recommendations in a later phase."),
+    el("p", { class: "small text-secondary" }, "Only topics from approved syllabi can be chosen. Flagged topics add the faculty-priority factor to NPTEL recommendations for students with gaps in them (weight set by the admin)."),
     needsMsg,
     el("table", { class: "table table-sm" }, el("thead", {}, el("tr", {}, ["Course", "Topic", "Priority", "Note", ""].map((h) => el("th", {}, h)))), needsList),
     el("div", { class: "row g-2 align-items-end" },

@@ -1,8 +1,16 @@
 # Status
 
-Last updated: 2026-12-08, end of **Phase 10 (explainability, confidence and Honours)**.
+Last updated: 2026-12-09, end of **Phase 11 (role dashboards)**.
 
-Test run: `.venv\Scripts\python.exe -m pytest -q` → **399 passed** (includes `node --check` of every frontend script) (includes one integration test with the real all-MiniLM-L6-v2 model; it is skipped automatically if the model is not installed) (Python 3.13.7, SQLite 3.50.4).
+Test run: `.venv\Scripts\python.exe -m pytest -q` → **409 passed** (includes `node --check` of every frontend script) (includes one integration test with the real all-MiniLM-L6-v2 model; it is skipped automatically if the model is not installed) (Python 3.13.7, SQLite 3.50.4).
+
+Manual browser check (P11), 1280×900:
+- sample_student1: CGPA 8.00, 2 topic gaps (2 met, 3 without evidence), 1 recommended course (confidence 43/100), Honours "Not determined", path "Feasible with unknowns (outdated)". Evidence coverage 57% (4 of 7 topics). The figures match the detail sections below the dashboard.
+- sample_faculty1: 1 course, 3 enrolments, 2 student-topic gaps, most common gaps "Heaps and priority queues" (30%) and "Stacks and queues" (40%), 1 labelled match, 2 flagged topics.
+- sample_admin: 7 users, 3 courses, 3 NPTEL courses, 4 evidence records, syllabus/NPTEL/activity/path charts, the "SAMPLE DATA" note.
+- Every chart has a "Show the numbers" table.
+- Fixed stale copy on the faculty page: topic flags already feed the faculty-priority factor (since P8).
+- No server or console errors.
 
 Manual browser check (P10), real-model data:
 - sample_student1 explanation: both gaps with exact similarities (0.90 strong, 0.63 partial), neutral prerequisite fit 0.50, unknown run dates, sample data, 53% redundancy; weight shares add up.
@@ -88,7 +96,7 @@ Manual browser check (P2):
 | SYN-07 | Academic Knowledge Graph | Implemented and tested | NetworkX MultiDiGraph of 10 node types / 13 edge types from the DB (approved syllabi only; latest matching run; human prerequisites); counts verified against independent SQL; health report; explorer page (SVG, no library) |
 | SYN-08 | Dynamic pipeline | Implemented and tested | Graph rebuilt from current DB on every request; paths flagged 'outdated' when recommendations change and rebuilt on demand |
 | SYN-09 | Faculty teaching needs | Implemented and tested | Faculty flag approved topics with a priority and note (Q-12 default). Use in ranking is P8 |
-| SYN-10 | Student dashboard | Not implemented | P11 |
+| SYN-10 | Student dashboard | Implemented and tested | P11: stat cards (CGPA, gaps, recommendations, Honours, path) and SGPA / competency charts, all from `/api/dashboard/student`; faculty and admin dashboards too. `test_dashboard.py` checks each figure against the services and SQL, empty DB, and permissions |
 | SYN-11 | Honours eligibility | Implemented and tested (blocked on Q-01 for real criteria) | Rules engine over admin-entered rule sets (CGPA, backlogs, credits, semester); placeholder → 'Cannot be determined … Awaiting institutional confirmation'; provisional until confirmed with a source document; confirmed sets locked; advisory wording. **No official criteria entered yet** |
 | SYN-12 | Semantic alignment | Implemented and tested | all-MiniLM-L6-v2 (local CPU) cosine similarity of APPROVED topics vs NPTEL modules and courses; top-5 per topic stored per run with band; embedding cache; faculty matching page |
 | SYN-13 | Cross-period comparison | Not implemented | P12 |
@@ -109,7 +117,7 @@ Manual browser check (P2):
 
 | Req ID | Requirement (short) | Status | Notes |
 |---|---|---|---|
-| BRF-01 | Fixed stack | Implemented not fully tested | Flask, vanilla JS, Bootstrap 5.3.9 (vendored, SHA-512 verified); Chart.js in P11 |
+| BRF-01 | Fixed stack | Implemented not fully tested | Flask, vanilla JS, Bootstrap 5.3.9 (vendored, SHA-512 verified); Chart.js 4.6.3 (vendored, SHA-512 verified, MIT) |
 | BRF-02 | SQLite: FK, WAL, busy_timeout, parameterized SQL, transactions | Implemented and tested | `backend/database/db.py`, `test_db.py` |
 | BRF-03 | Windows portability | Partially implemented | Relative paths (tested); `.env.example`; `run.bat` in P14 |
 | BRF-04 | Role decorators | Implemented and tested | `@login_required`, `@role_required`, `@public`. Tests cover the role matrix, a sweep requiring every `/api` route to declare its access, and role pages gated on the server (case/`./` bypass tested) |
@@ -128,6 +136,6 @@ Manual browser check (P2):
 | BRF-16 | Curriculum versions immutable | Implemented and tested | DB triggers + service checks; UI is read-only for approved versions, with 'Create new version from this' |
 | BRF-17 | Prerequisite graph rules | Implemented and tested | See SYN-21 |
 | BRF-18 | Model fallback | Implemented and tested | Loads from models/ offline; optional one-time download; if unavailable, matching/evaluation return 503 with fix instructions and everything else works; admin status page; docs/OFFLINE_MODEL.md |
-| BRF-19 | No hardcoded dashboard values | Implemented not fully tested | Landing page shows API values only; dashboards in P11 |
+| BRF-19 | No hardcoded dashboard values | Implemented and tested | Dashboards read only `/api/dashboard/*` (DB queries); a test fails if a dashboard script contains a hardcoded figure. Dead-button and error-surfacing review across the whole UI is in P13 |
 | BRF-20 | Tests + STATUS | Implemented and tested | pytest suite, 399 tests |
 | BRF-21 | Folder structure | Implemented and tested | Created per CLAUDE.md (empty packages for later phases) |

@@ -5,13 +5,13 @@
   const ROLE_LABEL = { student: "Student", faculty: "Faculty", admin: "Administrator" };
   const NAV = {
     admin: [
-      ["Overview", [["Activity log", "/admin/index.html"]]],
+      ["Overview", [["Dashboard", "/admin/index.html"]]],
       ["People", [["Users", "/admin/users.html"], ["Faculty", "/admin/faculty.html"], ["Students", "/admin/students.html"]]],
       ["Academics", [["Institution", "/admin/institution.html"], ["Courses", "/admin/courses.html"], ["Honours rules", "/admin/honours.html"]]],
       ["Data", [["NPTEL courses", "/admin/nptel.html"], ["CSV / Excel import", "/admin/import.html"]]],
       ["AI", [["Matching & model", "/admin/ai.html"], ["Knowledge graph", "/admin/kg.html"]]],
     ],
-    faculty: [["Faculty", [["My profile & needs", "/faculty/index.html"], ["Syllabi", "/faculty/syllabi.html"], ["NPTEL matching", "/faculty/matching.html"], ["Competency", "/faculty/competency.html"], ["Recommendations", "/faculty/recommendations.html"], ["Prerequisites", "/faculty/prerequisites.html"], ["Knowledge graph", "/faculty/kg.html"]]]],
+    faculty: [["Faculty", [["Dashboard", "/faculty/index.html"], ["Syllabi", "/faculty/syllabi.html"], ["NPTEL matching", "/faculty/matching.html"], ["Competency", "/faculty/competency.html"], ["Recommendations", "/faculty/recommendations.html"], ["Prerequisites", "/faculty/prerequisites.html"], ["Knowledge graph", "/faculty/kg.html"]]]],
     student: [["Student", [["My records", "/student/index.html"]]]],
   };
 
@@ -200,8 +200,11 @@
     document.getElementById("btn-logout").addEventListener("click", logout);
     document.querySelectorAll("[data-user-name]").forEach((n) => { n.textContent = info.user.full_name; });
     if (forced) return new Promise(() => {}); // page content loads after the password is changed
+    if (DLE._shellResolve) DLE._shellResolve(info.user);
     return info.user;
   }
 
-  window.DLE = Object.assign(window.DLE || {}, { initShell, toast });
+  let resolveShell;
+  const shellReady = new Promise((r) => { resolveShell = r; });
+  window.DLE = Object.assign(window.DLE || {}, { initShell, toast, shellReady, _shellResolve: (u) => resolveShell(u) });
 })();

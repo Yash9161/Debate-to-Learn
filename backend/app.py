@@ -13,6 +13,7 @@ from backend.routes.admin import bp as admin_bp
 from backend.routes.alignment import bp as alignment_bp
 from backend.routes.auth import ROLE_HOME, bp as auth_bp
 from backend.routes.competency import bp as competency_bp
+from backend.routes.dashboard import bp as dashboard_bp
 from backend.routes.explain import bp as explain_bp
 from backend.routes.health import bp as health_bp
 from backend.routes.kg import bp as kg_bp
@@ -53,6 +54,7 @@ def create_app(config: Config | None = None) -> Flask:
     app.register_blueprint(recommendations_bp)
     app.register_blueprint(kg_bp)
     app.register_blueprint(explain_bp)
+    app.register_blueprint(dashboard_bp)
 
     frontend_dir = Path(app.config["FRONTEND_DIR"])
 
