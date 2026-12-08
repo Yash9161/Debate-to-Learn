@@ -321,3 +321,6 @@ details > summary { cursor: pointer; color: var(--dle-body); }
 .kg-dot[data-type="student"] { background: #f5a623; }
 .kg-dot[data-type="nptel_course"] { background: #ee0000; }
 .kg-dot[data-type="nptel_module"] { background: #eb367f; }
+
+/* Explanations */
+.explain-box { border: 1px solid var(--dle-hairline); border-radius: var(--dle-radius-md); background: var(--dle-canvas); padding: 1rem 1.1rem; }

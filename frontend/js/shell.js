@@ -7,7 +7,7 @@
     admin: [
       ["Overview", [["Activity log", "/admin/index.html"]]],
       ["People", [["Users", "/admin/users.html"], ["Faculty", "/admin/faculty.html"], ["Students", "/admin/students.html"]]],
-      ["Academics", [["Institution", "/admin/institution.html"], ["Courses", "/admin/courses.html"]]],
+      ["Academics", [["Institution", "/admin/institution.html"], ["Courses", "/admin/courses.html"], ["Honours rules", "/admin/honours.html"]]],
       ["Data", [["NPTEL courses", "/admin/nptel.html"], ["CSV / Excel import", "/admin/import.html"]]],
       ["AI", [["Matching & model", "/admin/ai.html"], ["Knowledge graph", "/admin/kg.html"]]],
     ],

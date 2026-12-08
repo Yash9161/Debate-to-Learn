@@ -1,0 +1,29 @@
+// Renders an Honours eligibility result: DLE.renderHonours(container, data)
+(function () {
+  const { el } = DLE;
+  const STATUS = {
+    meets: ["text-bg-success", "Meets criteria"], does_not_meet: ["text-bg-danger", "Does not meet criteria"],
+    insufficient_data: ["text-bg-warning", "Insufficient data"], cannot_determine: ["text-bg-secondary", "Cannot be determined"],
+    not_configured: ["text-bg-secondary", "Not configured"],
+  };
+  const OUT = { pass: ["text-bg-success", "met"], fail: ["text-bg-danger", "not met"], unknown: ["text-bg-warning", "unknown"] };
+  DLE.renderHonours = function (container, d) {
+    const [cls, label] = STATUS[d.status];
+    container.replaceChildren(
+      el("div", { class: "d-flex flex-wrap align-items-center gap-2 mb-2" },
+        el("span", { class: `badge badge-status ${cls}` }, label),
+        d.provisional ? el("span", { class: "badge badge-status text-bg-warning" }, "Provisional") : null,
+        d.rule_set ? el("span", { class: "small text-secondary" }, `${d.rule_set.name} · ${d.rule_set.status.replace(/_/g, " ")}`
+          + (d.rule_set.source_document ? ` · source: ${d.rule_set.source_document}` : "")) : null),
+      el("p", { class: "mb-2" }, d.headline));
+    if (d.rules.length) {
+      container.append(el("div", { class: "table-responsive" }, el("table", { class: "table table-sm align-middle" },
+        el("thead", {}, el("tr", {}, ["Criterion", "Required", "Actual", "Result"].map((h) => el("th", {}, h)))),
+        el("tbody", {}, d.rules.map((r) => { const [oc, ol] = OUT[r.outcome]; return el("tr", {},
+          el("td", {}, r.label), el("td", {}, `${r.operator} ${r.required}`), el("td", {}, r.actual === null ? "—" : String(r.actual)),
+          el("td", {}, el("span", { class: `badge badge-status ${oc}` }, ol))); })))));
+    }
+    (d.notes || []).forEach((n) => container.append(el("p", { class: "small text-secondary mb-1" }, n)));
+    container.append(el("p", { class: "small text-secondary mb-0" }, d.advisory));
+  };
+})();

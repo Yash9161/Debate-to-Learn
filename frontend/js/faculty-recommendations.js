@@ -9,10 +9,17 @@ DLE.initShell("faculty").then(async () => {
     list.data.items.map((s) => el("option", { value: s.id }, `${s.roll_no} – ${s.full_name}${s.is_sample ? " (sample)" : ""}`)));
   const body = el("div", { class: "card-body" });
   const pathBody = el("div", { class: "card-body" });
+  const honBody = el("div", { class: "card-body" });
   page.append(el("div", { class: "row g-2 mb-3" }, el("div", { class: "col-md-6" },
     el("label", { class: "form-label", for: "rc-student" }, "Student"), sel)),
     el("section", { class: "card mb-3" }, body),
-    el("section", { class: "card" }, el("div", { class: "card-body pb-0" }, el("h2", { class: "h5 mb-0" }, "Learning path")), pathBody));
+    el("section", { class: "card mb-3" }, el("div", { class: "card-body pb-0" }, el("h2", { class: "h5 mb-0" }, "Learning path")), pathBody),
+    el("section", { class: "card" }, el("div", { class: "card-body pb-0" }, el("h2", { class: "h5 mb-0" }, "B.E. Honours eligibility")), honBody));
+  async function loadHonours() {
+    const r = await DLE.api(`/api/students/${sel.value}/honours`);
+    if (!r.ok) { setAlert(honBody, "danger", r.data.error); return; }
+    DLE.renderHonours(honBody, r.data);
+  }
 
   function showPath(data) {
     DLE.renderPath(pathBody, data, { onBuild: async () => {
@@ -32,7 +39,7 @@ DLE.initShell("faculty").then(async () => {
   if (wanted && [...sel.options].some((o) => o.value === wanted)) sel.value = wanted;
 
   function show(data) {
-    DLE.renderRecommendations(body, data, { onRun: async () => {
+    DLE.renderRecommendations(body, data, { whyNotUrl: (id) => `/api/students/${sel.value}/why-not/${id}`, onRun: async () => {
       const r = await DLE.api(`/api/students/${sel.value}/recommendations/run`, { method: "POST" });
       if (!r.ok) { setAlert(body, "danger", r.data.error); return; }
       DLE.toast("Recommendations generated.");
@@ -46,6 +53,7 @@ DLE.initShell("faculty").then(async () => {
     if (!r.ok) { setAlert(body, "danger", r.data.error); return; }
     show(r.data);
     loadPath();
+    loadHonours();
   }
   sel.addEventListener("change", () => { history.replaceState(null, "", `?student=${sel.value}`); load(); });
   load();

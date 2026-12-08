@@ -19,10 +19,11 @@ DLE.initShell("student").then(async () => {
   page.append(el("section", { class: "card shadow-sm mt-3" }, el("div", { class: "card-body pb-0" },
     el("h2", { class: "h5 mb-0" }, "Recommended NPTEL courses")), recBody));
   async function showRecs(data) {
-    DLE.renderRecommendations(recBody, data, { onRun: async () => {
+    DLE.renderRecommendations(recBody, data, { whyNotUrl: (id) => `/api/student/me/why-not/${id}`, onRun: async () => {
       const r = await DLE.api("/api/student/me/recommendations/run", { method: "POST" });
       if (!r.ok) { setAlert(recBody, "danger", r.data.error); return; }
       showRecs(r.data);
+      if (typeof refreshPath === "function") refreshPath();
     } });
   }
   const recs = await DLE.api("/api/student/me/recommendations");
@@ -39,8 +40,15 @@ DLE.initShell("student").then(async () => {
       showPath(r.data);
     } });
   }
-  const path = await DLE.api("/api/student/me/path");
-  if (!path.ok) setAlert(pathBody, "warning", path.data.error); else showPath(path.data);
+  async function refreshPath() {
+    const path = await DLE.api("/api/student/me/path");
+    if (!path.ok) setAlert(pathBody, "warning", path.data.error); else showPath(path.data);
+  }
+  await refreshPath();
 
-  page.append(el("p", { class: "text-secondary small mt-3" }, "Honours eligibility appears here in a later phase."));
+  const honBody = el("div", { class: "card-body" }, "Loading…");
+  page.append(el("section", { class: "card shadow-sm mt-3" }, el("div", { class: "card-body pb-0" },
+    el("h2", { class: "h5 mb-0" }, "B.E. Honours eligibility")), honBody));
+  const hon = await DLE.api("/api/student/me/honours");
+  if (!hon.ok) setAlert(honBody, "warning", hon.data.error); else DLE.renderHonours(honBody, hon.data);
 });

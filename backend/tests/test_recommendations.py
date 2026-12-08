@@ -128,7 +128,8 @@ def test_recommendations_for_student_with_gaps(env, db_path):
         codes = {f["code"] for f in by_id[env["n2"]]["flags"]}
         assert {"prerequisite_unknown", "prerequisite_unverified"} <= codes
     c = connect(db_path)
-    assert c.execute("SELECT COUNT(*) FROM recommendations WHERE confidence IS NOT NULL").fetchone()[0] == 0
+    # Phase 10: every stored recommendation carries a heuristic confidence in [0, 1]
+    assert c.execute("SELECT COUNT(*) FROM recommendations WHERE confidence IS NULL OR confidence < 0 OR confidence > 1").fetchone()[0] == 0
     c.close()
 
 

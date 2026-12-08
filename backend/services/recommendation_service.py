@@ -14,6 +14,7 @@ from __future__ import annotations
 import json
 import sqlite3
 
+from backend.ai import confidence as confidence_ai
 from backend.ai import prereq_graph
 from backend.ai.competency import topic_mastery
 from backend.ai.ranking import FORMULA, coverage, redundancy, weighted_score
@@ -207,6 +208,8 @@ def run_for_student(conn, student_id: int, *, user_id: int) -> int:
 
         items.sort(key=lambda x: (-x["score"], -x["factors"]["coverage"], x["title"]))
 
+    thr_full = conn.execute("SELECT calibration FROM similarity_thresholds WHERE active = 1").fetchone()
+    calibrated = bool(thr_full and thr_full["calibration"] == "evaluated")
     with transaction(conn):
         run_id = rows.insert(conn, "recommendation_runs", {
             "student_id": student_id, "weight_set_id": weights_row["id"],
@@ -215,9 +218,10 @@ def run_for_student(conn, student_id: int, *, user_id: int) -> int:
         for rank, it in enumerate(items, start=1):
             details = {k: it[k] for k in ("factors", "contributions", "raw", "matched_gaps", "unmatched_gaps",
                                           "prerequisites", "availability", "freshness")}
+            conf_value = confidence_ai.compute(details, thresholds_calibrated=calibrated)["value"]
             conn.execute("INSERT INTO recommendations (run_id, nptel_course_id, rank, recommended, score, confidence, "
-                         "factors_json, uncertainty_json) VALUES (?, ?, ?, ?, ?, NULL, ?, ?)",
-                         (run_id, it["nptel_course_id"], rank, 1 if rank <= k else 0, it["score"],
+                         "factors_json, uncertainty_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                         (run_id, it["nptel_course_id"], rank, 1 if rank <= k else 0, it["score"], conf_value,
                           json.dumps(details, default=str), json.dumps(it["flags"])))
         log_event(conn, "recommendations_generated", user_id=user_id, entity_type="student", entity_id=student_id,
                   details={"run_id": run_id, "candidates": len(items), "recommended": min(k, len(items)),
@@ -234,13 +238,20 @@ def latest(conn, student_id: int) -> dict:
     if run is None:
         return {"run": None, "recommended": [], "other_candidates": []}
     snap = json.loads(run["data_snapshot_json"] or "{}")
+    thr_row = rows.get(conn, "similarity_thresholds", run["threshold_id"]) if run["threshold_id"] else None
+    calibrated_now = bool(thr_row and thr_row["calibration"] == "evaluated")
     out_items = []
     for r in conn.execute(
             """SELECT rec.*, n.title, n.external_id, n.institute, n.url, n.is_sample, n.duration_weeks
                FROM recommendations rec JOIN nptel_courses n ON n.id = rec.nptel_course_id
                WHERE rec.run_id = ? ORDER BY rec.rank""", (run["id"],)):
         d = json.loads(r["factors_json"])
+        cval = r["confidence"]
+        if cval is None:
+            cval = confidence_ai.compute(d, thresholds_calibrated=calibrated_now)["value"]
         out_items.append({"id": r["id"], "rank": r["rank"], "recommended": bool(r["recommended"]), "score": r["score"],
+                          "confidence": cval,
+                          "confidence_level": "high" if cval >= 0.75 else "medium" if cval >= 0.5 else "low",
                           "nptel_course_id": r["nptel_course_id"], "title": r["title"], "external_id": r["external_id"],
                           "institute": r["institute"], "url": r["url"], "is_sample": r["is_sample"],
                           "duration_weeks": r["duration_weeks"], **d, "flags": json.loads(r["uncertainty_json"] or "[]")})

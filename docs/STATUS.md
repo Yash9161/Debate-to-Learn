@@ -1,8 +1,17 @@
 # Status
 
-Last updated: 2026-12-08, end of **Phase 9 (learning paths and knowledge graph)**.
+Last updated: 2026-12-08, end of **Phase 10 (explainability, confidence and Honours)**.
 
-Test run: `.venv\Scripts\python.exe -m pytest -q` → **380 passed** (includes `node --check` of every frontend script) (includes one integration test with the real all-MiniLM-L6-v2 model; it is skipped automatically if the model is not installed) (Python 3.13.7, SQLite 3.50.4).
+Test run: `.venv\Scripts\python.exe -m pytest -q` → **399 passed** (includes `node --check` of every frontend script) (includes one integration test with the real all-MiniLM-L6-v2 model; it is skipped automatically if the model is not installed) (Python 3.13.7, SQLite 3.50.4).
+
+Manual browser check (P10), real-model data:
+- sample_student1 explanation: both gaps with exact similarities (0.90 strong, 0.63 partial), neutral prerequisite fit 0.50, unknown run dates, sample data, 53% redundancy; weight shares add up.
+- Confidence 43/100 (low), with components and how to raise it.
+- "Why not" for the Relational Databases course: not a candidate; closest gap "Stacks and queues" at 0.33, below weak 0.35.
+- Honours: "Cannot be determined … Awaiting institutional confirmation" (placeholder, no rules).
+- Admin Honours rules page renders.
+- Fixed: the path card now reloads after recommendations are refreshed.
+- No server or console errors.
 
 Manual browser check (P9):
 - sample_student1 built a path from the real-model recommendations: 1 step, "Feasible with unknowns" (sample run has no dates), shown honestly.
@@ -80,16 +89,16 @@ Manual browser check (P2):
 | SYN-08 | Dynamic pipeline | Implemented and tested | Graph rebuilt from current DB on every request; paths flagged 'outdated' when recommendations change and rebuilt on demand |
 | SYN-09 | Faculty teaching needs | Implemented and tested | Faculty flag approved topics with a priority and note (Q-12 default). Use in ranking is P8 |
 | SYN-10 | Student dashboard | Not implemented | P11 |
-| SYN-11 | Honours eligibility | Blocked by missing information | Q-01. Placeholder rule set (no rules) stored and tested; engine in P10 |
+| SYN-11 | Honours eligibility | Implemented and tested (blocked on Q-01 for real criteria) | Rules engine over admin-entered rule sets (CGPA, backlogs, credits, semester); placeholder → 'Cannot be determined … Awaiting institutional confirmation'; provisional until confirmed with a source document; confirmed sets locked; advisory wording. **No official criteria entered yet** |
 | SYN-12 | Semantic alignment | Implemented and tested | all-MiniLM-L6-v2 (local CPU) cosine similarity of APPROVED topics vs NPTEL modules and courses; top-5 per topic stored per run with band; embedding cache; faculty matching page |
 | SYN-13 | Cross-period comparison | Not implemented | P12 |
 | SYN-14 | Competency gaps | Implemented and tested | Topic evidence (manual, CSV/Excel, or per CO applied to linked topics); mastery = marks ÷ max per topic; gaps below threshold; 'Insufficient evidence' otherwise; student and faculty views. **Real assessment data format still to confirm (Q-02)** |
 | SYN-15 | Ranking | Implemented and tested | Factors: gap coverage (need-weighted), prerequisite fit, redundancy penalty, availability, data freshness, faculty priority; versioned admin weights; all candidates stored with factors/contributions, reproducible |
 | SYN-16 | NPTEL course recommendation | Implemented and tested | Top-K per run for a student (student self, faculty, admin); explicit reasons when nothing can be recommended (no evidence / no gaps / not matched / no candidates). Confidence score comes in P10 |
 | SYN-17 | Learning paths | Implemented and tested | Recommended NPTEL courses + needed NPTEL prerequisites, topologically ordered, scheduled on usable runs after prerequisites end; feasible / feasible-with-unknowns / infeasible with reasons; cycles reported; stored snapshots |
-| SYN-18 | Confidence score (heuristic) | Not implemented | P10 |
-| SYN-19 | Explanations, including "why not" | Not implemented | P10 |
-| SYN-20 | Uncertainty awareness | Not implemented | P10 |
+| SYN-18 | Confidence score (heuristic) | Implemented and tested | 0–100 from six data-completeness components (evidence, match strength, prerequisite data, run dates, NPTEL verification, threshold calibration); stored per recommendation; labelled not a probability; shows how to raise it |
+| SYN-19 | Explanations, including "why not" | Implemented and tested | Template sentences from stored factors only (test asserts every number in the text is a stored value); why-not for recommended / ranked-lower / not-candidate (closest sub-threshold match) / nothing-recommended |
+| SYN-20 | Uncertainty awareness | Implemented and tested | Uncertainty flags per recommendation, confidence level, 'Insufficient evidence', 'date unknown', provisional Honours |
 | SYN-21 | Prerequisite modelling | Implemented and tested | NetworkX graph from stored edges; cycle-creating edges refused with the path; existing cycles reported and flagged; NPTEL courses without data listed; never inferred. Learning paths in P9 |
 | SYN-22 | Faculty accept/reject/correct | Not implemented | Schema ready — P12 |
 | SYN-23 | Feedback-driven improvement | Not implemented | P12 |
@@ -113,12 +122,12 @@ Manual browser check (P2):
 | BRF-10 | Configurable thresholds | Implemented and tested | Versioned thresholds (admin), each run records the set it used; marked 'uncalibrated' until evaluated with enough faculty labels |
 | BRF-11 | Insufficient evidence | Implemented and tested | Below `competency.min_assessments_per_topic` a topic shows 'Insufficient evidence' and no score; never counted as a gap; grades/CGPA never used |
 | BRF-12 | Heuristic configurable weights | Implemented and tested | Admin-edited versioned weight sets; formula documented; scores labelled heuristic, never probability |
-| BRF-13 | Explanation factors | Not implemented | P10 |
-| BRF-14 | Honours rules in DB, placeholder | Partially implemented | Placeholder set "Awaiting institutional confirmation" with zero rules (tested) — P10 |
+| BRF-13 | Explanation factors | Implemented and tested | Matched/unmatched topics, gaps addressed, prerequisite fit, availability, weight breakdown with shares, data freshness (generation, matching run, latest evidence, NPTEL verification), uncertainty |
+| BRF-14 | Honours rules in DB, placeholder | Implemented and tested | See SYN-11 |
 | BRF-15 | Feedback learning gated | Not implemented | Config keys (disabled, min 30) — P12 |
 | BRF-16 | Curriculum versions immutable | Implemented and tested | DB triggers + service checks; UI is read-only for approved versions, with 'Create new version from this' |
 | BRF-17 | Prerequisite graph rules | Implemented and tested | See SYN-21 |
 | BRF-18 | Model fallback | Implemented and tested | Loads from models/ offline; optional one-time download; if unavailable, matching/evaluation return 503 with fix instructions and everything else works; admin status page; docs/OFFLINE_MODEL.md |
 | BRF-19 | No hardcoded dashboard values | Implemented not fully tested | Landing page shows API values only; dashboards in P11 |
-| BRF-20 | Tests + STATUS | Implemented and tested | pytest suite, 380 tests |
+| BRF-20 | Tests + STATUS | Implemented and tested | pytest suite, 399 tests |
 | BRF-21 | Folder structure | Implemented and tested | Created per CLAUDE.md (empty packages for later phases) |

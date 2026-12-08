@@ -10,11 +10,11 @@ Nothing is ticked yet. An item is ticked only when it meets the Definition of Do
 - [x] View academic records: courses, grades, CGPA. The CGPA formula is per Q-03 (SYN-05) — P3
 - [x] View topic-level competency status, or "Insufficient evidence" (SYN-14, BRF-11) — P7
 - [x] View the list of competency gaps (SYN-14) — P7
-- [x] View recommended NPTEL courses with a heuristic confidence score (SYN-16, SYN-18) — P8 (score shown; confidence in P10)
-- [ ] View the explanation for each recommendation: factors, weight breakdown, data freshness, uncertainty (SYN-19, SYN-20, BRF-13)
-- [ ] View the "why not recommended" explanation for any other NPTEL course (SYN-19)
+- [x] View recommended NPTEL courses with a heuristic confidence score (SYN-16, SYN-18) — P8/P10
+- [x] View the explanation for each recommendation: factors, weight breakdown, data freshness, uncertainty (SYN-19, SYN-20, BRF-13) — P10
+- [x] View the "why not recommended" explanation for any other NPTEL course (SYN-19) — P10
 - [x] View a learning path in prerequisite order (SYN-17) — P9
-- [ ] View the Honours eligibility recommendation, rule by rule, with an "Awaiting institutional confirmation" note while the rules are placeholders (SYN-11, BRF-14)
+- [x] View the Honours eligibility recommendation, rule by rule, with an "Awaiting institutional confirmation" note while the rules are placeholders (SYN-11, BRF-14) — P10
 - [ ] See the "SAMPLE DATA" badge wherever sample records are shown (BRF-07)
 - [ ] (I) Rate explanation quality (1–5), used for the SYN-27 metric
 
@@ -43,7 +43,7 @@ Nothing is ticked yet. An item is ticked only when it meets the Definition of Do
 - [x] Import students, courses and grades from CSV (SYN-05) (I) — P3
 - [x] Configure similarity thresholds (BRF-10) — P6
 - [x] Configure recommendation weights (BRF-12) — P8
-- [ ] Configure Honours rules, with a status per rule (BRF-14)
+- [x] Configure Honours rules, with a status per rule (BRF-14) — P10
 - [ ] Configure the feedback-learning switch and minimum sample size (BRF-15)
 - [x] View the activity/audit log (BRF-06) — P2
 - [x] Check model status: loaded, missing, offline-install instructions (BRF-18) — P6
@@ -57,9 +57,9 @@ Nothing is ticked yet. An item is ticked only when it meets the Definition of Do
 - [x] Assign strong/partial/weak bands from configurable thresholds (BRF-10) — P6
 - [x] Compute competency per student per topic from evidence, or return "Insufficient evidence" (SYN-14, BRF-11) — P7
 - [x] Score candidate courses on coverage of gaps, prerequisite fit, redundancy penalty, availability and freshness, with configurable weights (SYN-15, BRF-12) — P8
-- [ ] Compute a confidence score from data completeness, similarity strength and evidence count. It is heuristic (SYN-18) (Q-11)
-- [ ] Generate explanations from stored factor values only, never free text from an LLM (SYN-19, BRF-13)
-- [ ] Explain why a course was not recommended (SYN-19)
+- [x] Compute a confidence score from data completeness, similarity strength and evidence count. It is heuristic (SYN-18) (Q-11) — P10
+- [x] Generate explanations from stored factor values only, never free text from an LLM (SYN-19, BRF-13) — P10
+- [x] Explain why a course was not recommended (SYN-19) — P10
 - [ ] Re-weight from feedback once the minimum sample size is met, with tests (SYN-23, BRF-15) (Q-13)
 - [ ] Run the evaluation metric functions (SYN-24…28)
 
