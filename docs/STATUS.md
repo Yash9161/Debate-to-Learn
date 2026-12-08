@@ -1,0 +1,63 @@
+# Status
+
+Last updated: 2026-12-08, end of **Phase 1 (database foundation and project skeleton)**.
+
+Test run: `.venv\Scripts\python.exe -m pytest -q` → **56 passed** (Python 3.13.7, SQLite 3.50.4).
+
+"Schema ready" means the tables and constraints exist and are tested, but there is no service, API or UI for the feature yet. That still counts as *Not implemented* or *Partially implemented* until the owning phase is done.
+
+## Synopsis requirements
+
+| Req ID | Requirement (short) | Status | Notes |
+|---|---|---|---|
+| SYN-01 | Faculty profiles | Not implemented | Schema ready (`faculty`, `faculty_courses`) — P3 |
+| SYN-02 | Courses | Not implemented | Schema ready — P3 |
+| SYN-03 | Versioned syllabi | Partially implemented | Schema + immutability triggers tested; upload/review UI in P4 |
+| SYN-04 | Learning outcomes | Not implemented | Schema ready — P4 |
+| SYN-05 | Student records | Blocked by missing information | Q-02/Q-03 (proceeding with defaults); schema ready — P3 |
+| SYN-06 | NPTEL courses and modules | Blocked by missing information | Q-05 (proceeding with defaults); schema ready — P5 |
+| SYN-07 | Academic Knowledge Graph | Not implemented | P9 |
+| SYN-08 | Dynamic pipeline | Not implemented | P9 |
+| SYN-09 | Faculty teaching needs | Not implemented | Schema ready (`faculty_needs`) — P3 |
+| SYN-10 | Student dashboard | Not implemented | P11 |
+| SYN-11 | Honours eligibility | Blocked by missing information | Q-01. Placeholder rule set (no rules) stored and tested; engine in P10 |
+| SYN-12 | Semantic alignment | Not implemented | P6 |
+| SYN-13 | Cross-period comparison | Not implemented | P12 |
+| SYN-14 | Competency gaps | Blocked by missing information | Q-02 (proceeding with defaults); schema ready — P7 |
+| SYN-15 | Ranking | Not implemented | P8 |
+| SYN-16 | NPTEL course recommendation | Not implemented | P8 |
+| SYN-17 | Learning paths | Not implemented | P9 |
+| SYN-18 | Confidence score (heuristic) | Not implemented | P10 |
+| SYN-19 | Explanations, including "why not" | Not implemented | P10 |
+| SYN-20 | Uncertainty awareness | Not implemented | P10 |
+| SYN-21 | Prerequisite modelling | Partially implemented | Edge table: endpoint-existence trigger, self-loop check and cleanup on delete, all tested. NetworkX cycle checks in P8 |
+| SYN-22 | Faculty accept/reject/correct | Not implemented | Schema ready — P12 |
+| SYN-23 | Feedback-driven improvement | Not implemented | P12 |
+| SYN-24…28 | Evaluation metrics | Not implemented | P6/P13 |
+
+## Brief constraints
+
+| Req ID | Requirement (short) | Status | Notes |
+|---|---|---|---|
+| BRF-01 | Fixed stack | Implemented not fully tested | Flask + vanilla JS so far; Bootstrap/Chart.js arrive in P2/P11 |
+| BRF-02 | SQLite: FK, WAL, busy_timeout, parameterized SQL, transactions | Implemented and tested | `backend/database/db.py`, `test_db.py` |
+| BRF-03 | Windows portability | Partially implemented | Relative paths (tested); `.env.example`; `run.bat` in P14 |
+| BRF-04 | Role decorators | Not implemented | `users.role` CHECK constraint only — P2 |
+| BRF-05 | Hashed passwords, secrets in .env | Partially implemented | Seed hashes passwords; SECRET_KEY only from `.env` (no fallback; tested). Login in P2 |
+| BRF-06 | Security controls | Partially implemented | No stack traces in errors (tested); static path traversal blocked (tested). The rest in P2/P4 |
+| BRF-07 | Sample data flagged + badge | Partially implemented | Seed/remove with `is_sample=1` tested; UI badge in P11 (landing page shows sample presence) |
+| BRF-08 | NPTEL import with verified/freshness fields | Not implemented | Schema ready (CHECK: a sample row can't be marked verified; verified requires a date) — P5 |
+| BRF-09 | PDF extraction = draft | Not implemented | Status values ready — P4 |
+| BRF-10 | Configurable thresholds | Partially implemented | Table + one active "uncalibrated" default (tested) — P6 |
+| BRF-11 | Insufficient evidence | Not implemented | Config key `competency.min_assessments_per_topic` — P7 |
+| BRF-12 | Heuristic configurable weights | Partially implemented | Versioned `weight_sets`, single active (tested) — P8 |
+| BRF-13 | Explanation factors | Not implemented | P10 |
+| BRF-14 | Honours rules in DB, placeholder | Partially implemented | Placeholder set "Awaiting institutional confirmation" with zero rules (tested) — P10 |
+| BRF-15 | Feedback learning gated | Not implemented | Config keys (disabled, min 30) — P12 |
+| BRF-16 | Curriculum versions immutable | Partially implemented | DB triggers block update/delete of approved versions, topics and outcomes (tested) — P4 service/UI |
+| BRF-17 | Prerequisite graph rules | Partially implemented | See SYN-21 |
+| BRF-18 | Model fallback | Not implemented | P6 |
+| BRF-19 | No hardcoded dashboard values | Implemented not fully tested | Landing page shows API values only; dashboards in P11 |
+| BRF-20 | Tests + STATUS | Implemented and tested | pytest suite, 56 tests |
+| BRF-21 | Folder structure | Implemented and tested | Created per CLAUDE.md (empty packages for later phases) |
+| BRF-22 | Admin functions | Not implemented | P2/P11 |

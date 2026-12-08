@@ -1,0 +1,61 @@
+# DeepLearnEdu
+
+Explainable, competency-based academic recommendation platform (final-year project).
+
+Status: **Phase 1 of 14 complete** (database foundation). See `docs/STATUS.md` and `docs/PHASES.md`.
+
+## Requirements
+- Windows 10/11, Python 3.10–3.13 (64-bit, from python.org)
+- No XAMPP, no database server, no paid APIs
+
+## Setup (PowerShell, from the project folder)
+
+```powershell
+py -3 -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+copy .env.example .env
+```
+
+Edit `.env` and set `SECRET_KEY` to a long random value:
+
+```powershell
+.venv\Scripts\python.exe -c "import secrets; print(secrets.token_hex(32))"
+```
+
+## Database
+
+```powershell
+.venv\Scripts\python.exe database\init_db.py
+```
+
+- Creates or upgrades `database/deeplearnedu.db`. It is safe to run again, and data is preserved.
+- Schema: `database/schema.sql` (baseline) plus `database/migrations/NNN_*.sql`.
+
+Optional SAMPLE data (fictional, flagged `is_sample=1`):
+
+```powershell
+.venv\Scripts\python.exe database\seed_sample_data.py
+```
+
+To remove it again:
+
+```powershell
+.venv\Scripts\python.exe database\seed_sample_data.py --remove
+```
+
+## Run
+
+```powershell
+.venv\Scripts\python.exe run.py
+```
+
+Then open http://127.0.0.1:5000. The landing page shows the live database status from `/api/health`.
+
+## Tests
+
+```powershell
+.venv\Scripts\python.exe -m pytest -q
+```
+
+## Layout
+`frontend/` static UI · `backend/` Flask app (routes, services, ai, models, database, utils, tests) · `database/` schema, migrations, init and seed scripts · `uploads/`, `models/` runtime data (not committed) · `docs/` requirements and design.

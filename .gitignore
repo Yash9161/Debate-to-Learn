@@ -1,0 +1,33 @@
+# Environment and secrets
+.env
+.venv/
+venv/
+
+# Database files
+*.db
+*.db-wal
+*.db-shm
+*.sqlite3
+
+# Runtime data
+uploads/*
+!uploads/.gitkeep
+models/*
+!models/README.md
+logs/
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.coverage
+htmlcov/
+
+# OS / editors
+Thumbs.db
+.DS_Store
+.vscode/
+.idea/
+
+# Local tool config
+.claude/
