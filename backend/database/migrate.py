@@ -37,7 +37,9 @@ class Migration:
 
     @property
     def checksum(self) -> str:
-        return hashlib.sha256(self.path.read_bytes()).hexdigest()
+        # Normalize line endings so a git CRLF/LF checkout does not look like an edit.
+        data = self.path.read_bytes().replace(b"\r\n", b"\n")
+        return hashlib.sha256(data).hexdigest()
 
 
 def discover(schema_file: Path = SCHEMA_FILE, migrations_dir: Path = MIGRATIONS_DIR) -> list[Migration]:

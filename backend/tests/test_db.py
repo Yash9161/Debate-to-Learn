@@ -72,6 +72,17 @@ def test_modified_applied_migration_is_detected(tmp_path):
         apply_migrations(db, discover(schema, mig_dir))
 
 
+def test_line_ending_change_is_not_treated_as_modification(tmp_path):
+    mig_dir = tmp_path / "migrations"
+    mig_dir.mkdir()
+    f = mig_dir / "002_extra.sql"
+    f.write_bytes(b"CREATE TABLE extra (id INTEGER PRIMARY KEY);\n-- comment\n")
+    db = tmp_path / "eol.db"
+    apply_migrations(db, discover(SCHEMA_FILE, mig_dir))
+    f.write_bytes(b"CREATE TABLE extra (id INTEGER PRIMARY KEY);\r\n-- comment\r\n")
+    assert apply_migrations(db, discover(SCHEMA_FILE, mig_dir)) == []
+
+
 def test_failed_migration_rolls_back_and_is_not_recorded(tmp_path):
     mig_dir = tmp_path / "migrations"
     mig_dir.mkdir()

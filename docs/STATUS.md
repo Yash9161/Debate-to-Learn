@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-08, end of **Phase 1 (database foundation and project skeleton)**.
 
-Test run: `.venv\Scripts\python.exe -m pytest -q` → **56 passed** (Python 3.13.7, SQLite 3.50.4).
+Test run: `.venv\Scripts\python.exe -m pytest -q` → **57 passed** (Python 3.13.7, SQLite 3.50.4).
 
 "Schema ready" means the tables and constraints exist and are tested, but there is no service, API or UI for the feature yet. That still counts as *Not implemented* or *Partially implemented* until the owning phase is done.
 
@@ -58,6 +58,6 @@ Test run: `.venv\Scripts\python.exe -m pytest -q` → **56 passed** (Python 3.13
 | BRF-17 | Prerequisite graph rules | Partially implemented | See SYN-21 |
 | BRF-18 | Model fallback | Not implemented | P6 |
 | BRF-19 | No hardcoded dashboard values | Implemented not fully tested | Landing page shows API values only; dashboards in P11 |
-| BRF-20 | Tests + STATUS | Implemented and tested | pytest suite, 56 tests |
+| BRF-20 | Tests + STATUS | Implemented and tested | pytest suite, 57 tests |
 | BRF-21 | Folder structure | Implemented and tested | Created per CLAUDE.md (empty packages for later phases) |
 | BRF-22 | Admin functions | Not implemented | P2/P11 |
