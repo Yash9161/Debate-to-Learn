@@ -197,6 +197,15 @@ def test_import_row_errors(admin, line, column):
     assert body["error_count"] == 1 and body["errors"][0]["column"] == column, body["errors"]
 
 
+def test_import_blank_cells_do_not_erase(admin):
+    admin.upload("/api/admin/import/nptel_courses?mode=commit",
+                 csv_bytes("noc-k,Course K,Inst K,6,https://example.org/k,,,,,\n"))
+    res = admin.upload("/api/admin/import/nptel_courses?mode=commit", csv_bytes("noc-k,Course K,,,,,,,,\n")).get_json()
+    assert res["unchanged"] == 1
+    item = admin.get("/api/nptel/courses").get_json()["items"][0]
+    assert (item["institute"], item["duration_weeks"], item["url"]) == ("Inst K", 6, "https://example.org/k")
+
+
 def test_import_cannot_flip_sample_flag(admin):
     data = b"nptel_course_id,title,is_sample\nnoc-s,Sample course,yes\n"
     assert admin.upload("/api/admin/import/nptel_courses?mode=commit", data).get_json()["created"] == 1

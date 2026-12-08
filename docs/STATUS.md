@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-08, end of **Phase 5 (NPTEL data)**.
 
-Test run: `.venv\Scripts\python.exe -m pytest -q` → **280 passed** (Python 3.13.7, SQLite 3.50.4).
+Test run: `.venv\Scripts\python.exe -m pytest -q` → **281 passed** (Python 3.13.7, SQLite 3.50.4).
 
 Manual browser check (P5), as sample_admin, nothing written:
 - The NPTEL page lists the 3 sample courses with "Sample (not real data)" and "Run dates not recorded" badges.
@@ -92,5 +92,5 @@ Manual browser check (P2):
 | BRF-17 | Prerequisite graph rules | Partially implemented | See SYN-21 |
 | BRF-18 | Model fallback | Not implemented | P6 |
 | BRF-19 | No hardcoded dashboard values | Implemented not fully tested | Landing page shows API values only; dashboards in P11 |
-| BRF-20 | Tests + STATUS | Implemented and tested | pytest suite, 280 tests |
+| BRF-20 | Tests + STATUS | Implemented and tested | pytest suite, 281 tests |
 | BRF-21 | Folder structure | Implemented and tested | Created per CLAUDE.md (empty packages for later phases) |

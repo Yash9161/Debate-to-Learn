@@ -340,7 +340,8 @@ def import_course_row(conn, r: dict, admin_id: int) -> dict:
         if existing["is_sample"] != sample:
             raise FieldError("is_sample", "The sample flag of an existing course cannot be changed by import.")
         cid = existing["id"]
-        changes = {k: v for k, v in values.items() if k != "external_id" and existing[k] != v}
+        # Blank cells never erase stored values (a missing cell is not evidence the value changed).
+        changes = {k: v for k, v in values.items() if k != "external_id" and v is not None and existing[k] != v}
         if verified is not None:
             if verified == 1 and (not existing["is_verified"] or existing["last_verified_date"] != vdate):
                 changes.update({"is_verified": 1, "last_verified_date": vdate})
