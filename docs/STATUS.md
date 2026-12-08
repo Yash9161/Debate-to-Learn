@@ -1,8 +1,16 @@
 # Status
 
-Last updated: 2026-12-08, end of **Phase 5 (NPTEL data)**.
+Last updated: 2026-12-08, end of **Phase 6 (semantic matching)**.
 
-Test run: `.venv\Scripts\python.exe -m pytest -q` → **281 passed** (Python 3.13.7, SQLite 3.50.4).
+Test run: `.venv\Scripts\python.exe -m pytest -q` → **304 passed** (includes one integration test with the real all-MiniLM-L6-v2 model; it is skipped automatically if the model is not installed) (Python 3.13.7, SQLite 3.50.4).
+
+Manual browser check (P6), with the real model:
+- As sample_faculty1, matched the approved sample syllabus. First run ≈18 s, mostly loading PyTorch.
+- Correct pairs scored 0.84–0.90 (strong) and unrelated ones ≈0.24–0.33 (none); e.g. "Stacks and queues" ↔ "Heaps" 0.47 (weak).
+- Label set and removed.
+- Your non-sample approved version "r" was refused (no real NPTEL data; sample NPTEL never used for real syllabi).
+- Admin AI page: model ready, thresholds "uncalibrated", evaluation shows "Insufficient labels" (0 pairs).
+- No server errors.
 
 Manual browser check (P5), as sample_admin, nothing written:
 - The NPTEL page lists the 3 sample courses with "Sample (not real data)" and "Run dates not recorded" badges.
@@ -54,7 +62,7 @@ Manual browser check (P2):
 | SYN-09 | Faculty teaching needs | Implemented and tested | Faculty flag approved topics with a priority and note (Q-12 default). Use in ranking is P8 |
 | SYN-10 | Student dashboard | Not implemented | P11 |
 | SYN-11 | Honours eligibility | Blocked by missing information | Q-01. Placeholder rule set (no rules) stored and tested; engine in P10 |
-| SYN-12 | Semantic alignment | Not implemented | P6 |
+| SYN-12 | Semantic alignment | Implemented and tested | all-MiniLM-L6-v2 (local CPU) cosine similarity of APPROVED topics vs NPTEL modules and courses; top-5 per topic stored per run with band; embedding cache; faculty matching page |
 | SYN-13 | Cross-period comparison | Not implemented | P12 |
 | SYN-14 | Competency gaps | Blocked by missing information | Q-02 (proceeding with defaults); schema ready — P7 |
 | SYN-15 | Ranking | Not implemented | P8 |
@@ -66,7 +74,8 @@ Manual browser check (P2):
 | SYN-21 | Prerequisite modelling | Partially implemented | Edge table: endpoint-existence trigger, self-loop check and cleanup on delete, all tested. NetworkX cycle checks in P8 |
 | SYN-22 | Faculty accept/reject/correct | Not implemented | Schema ready — P12 |
 | SYN-23 | Feedback-driven improvement | Not implemented | P12 |
-| SYN-24…28 | Evaluation metrics | Not implemented | P6/P13 |
+| SYN-24 | Alignment P/R/F1 | Implemented and tested | Against faculty labels (majority; ties excluded) at the strong/partial/weak cut-offs; withheld below 20 labelled pairs. **No real labels exist yet** |
+| SYN-25…28 | Other evaluation metrics | Not implemented | P13 |
 
 ## Brief constraints
 
@@ -82,7 +91,7 @@ Manual browser check (P2):
 | BRF-07 | Sample data flagged + badge | Implemented not fully tested | Seed/remove with `is_sample=1` tested. UI: SAMPLE DATA badge on every sample row in all lists and records, plus a site-wide banner when sample data is loaded (checked in browser; no automated UI test) |
 | BRF-08 | NPTEL import with verified/freshness fields | Implemented and tested | Manual + CSV/.xlsx import; `last_verified_date` + verified flag (no future dates; samples can never be verified); stale after `nptel.freshness_max_age_days` (180); availability derived only from stored run dates |
 | BRF-09 | PDF extraction = draft | Implemented and tested | PyMuPDF text + heuristic parser into a DRAFT; failures (scanned, encrypted, damaged, too many pages, no headings) shown as 'extraction_failed' with no topics; only approved topics are offered downstream. Not tuned on real institutional PDFs yet (Q-04) |
-| BRF-10 | Configurable thresholds | Partially implemented | Table + one active "uncalibrated" default (tested) — P6 |
+| BRF-10 | Configurable thresholds | Implemented and tested | Versioned thresholds (admin), each run records the set it used; marked 'uncalibrated' until evaluated with enough faculty labels |
 | BRF-11 | Insufficient evidence | Not implemented | Config key `competency.min_assessments_per_topic` — P7 |
 | BRF-12 | Heuristic configurable weights | Partially implemented | Versioned `weight_sets`, single active (tested) — P8 |
 | BRF-13 | Explanation factors | Not implemented | P10 |
@@ -90,7 +99,7 @@ Manual browser check (P2):
 | BRF-15 | Feedback learning gated | Not implemented | Config keys (disabled, min 30) — P12 |
 | BRF-16 | Curriculum versions immutable | Implemented and tested | DB triggers + service checks; UI is read-only for approved versions, with 'Create new version from this' |
 | BRF-17 | Prerequisite graph rules | Partially implemented | See SYN-21 |
-| BRF-18 | Model fallback | Not implemented | P6 |
+| BRF-18 | Model fallback | Implemented and tested | Loads from models/ offline; optional one-time download; if unavailable, matching/evaluation return 503 with fix instructions and everything else works; admin status page; docs/OFFLINE_MODEL.md |
 | BRF-19 | No hardcoded dashboard values | Implemented not fully tested | Landing page shows API values only; dashboards in P11 |
-| BRF-20 | Tests + STATUS | Implemented and tested | pytest suite, 281 tests |
+| BRF-20 | Tests + STATUS | Implemented and tested | pytest suite, 304 tests |
 | BRF-21 | Folder structure | Implemented and tested | Created per CLAUDE.md (empty packages for later phases) |

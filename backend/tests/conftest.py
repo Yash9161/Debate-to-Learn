@@ -52,6 +52,45 @@ def make_app(db_path, **overrides):
     return create_app(cfg)
 
 
+class FakeEmbedder:
+    """Deterministic bag-of-words embedder for tests: texts sharing words get higher cosine."""
+    name = "fake-bow-64"
+
+    def __init__(self):
+        self.calls = 0
+        self.encoded = 0
+
+    def status(self):
+        return {"state": "ready", "model_name": self.name, "model_dir": "-", "files_present": True,
+                "download_allowed": False, "reason": None, "how_to_fix": None}
+
+    def encode(self, texts):
+        import hashlib
+        import re
+        import numpy as np
+        self.calls += 1
+        self.encoded += len(texts)
+        out = np.zeros((len(texts), 64), dtype=np.float32)
+        for i, t in enumerate(texts):
+            for w in re.findall(r"[a-z0-9]+", t.lower()):
+                out[i, int(hashlib.md5(w.encode()).hexdigest(), 16) % 64] += 1
+            n = np.linalg.norm(out[i])
+            if n:
+                out[i] /= n
+        return out
+
+
+class UnavailableEmbedder(FakeEmbedder):
+    name = "missing-model"
+
+    def status(self):
+        return {**super().status(), "state": "unavailable", "reason": "test: model missing"}
+
+    def encode(self, texts):
+        from backend.ai.embedder import EmbeddingUnavailable
+        raise EmbeddingUnavailable("test: model missing")
+
+
 def make_pdf(pages: list[str], *, encrypt: bool = False) -> bytes:
     """Build a real PDF with one text block per page (empty string = blank page)."""
     import pymupdf
@@ -117,8 +156,8 @@ class Api:
     def put(self, path, body):
         return self._send("PUT", path, body)
 
-    def delete(self, path):
-        return self._send("DELETE", path)
+    def delete(self, path, body=None):
+        return self._send("DELETE", path, body)
 
     def upload(self, path, data: bytes, filename="data.csv", form=None):
         payload = {"file": (io.BytesIO(data), filename), **(form or {})}

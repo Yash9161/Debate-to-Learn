@@ -28,8 +28,8 @@ Nothing is ticked yet. An item is ticked only when it meets the Definition of Do
 - [x] Enter a syllabus manually, without a PDF (SYN-03) — P4
 - [x] Manage learning outcomes (COs) per course version (SYN-04) — P4
 - [ ] Enter or import topic-level assessment evidence for students (SYN-05) (Q-02)
-- [ ] View topic↔NPTEL alignments with similarity score and strong/partial/weak band (SYN-12)
-- [ ] Label alignments as correct or incorrect; these labels form the evaluation set (BRF-10, SYN-24)
+- [x] View topic↔NPTEL alignments with similarity score and strong/partial/weak band (SYN-12) — P6
+- [x] Label alignments as correct or incorrect; these labels form the evaluation set (BRF-10, SYN-24) — P6
 - [ ] Define prerequisite edges between courses and topics, with warnings for cycles and missing data (SYN-21, BRF-17)
 - [ ] Review student recommendations: **accept / reject / correct**, with a reason (SYN-22)
 - [ ] Compare curriculum versions across academic periods (SYN-13)
@@ -41,20 +41,20 @@ Nothing is ticked yet. An item is ticked only when it meets the Definition of Do
 - [x] Import NPTEL courses and modules from CSV/Excel, preview them, and see per-row validation errors (SYN-06, BRF-08) — P5
 - [x] Add and edit NPTEL courses manually, including `last_verified_date` and the verified/sample flag (BRF-08) — P5
 - [x] Import students, courses and grades from CSV (SYN-05) (I) — P3
-- [ ] Configure similarity thresholds (BRF-10)
+- [x] Configure similarity thresholds (BRF-10) — P6
 - [ ] Configure recommendation weights (BRF-12)
 - [ ] Configure Honours rules, with a status per rule (BRF-14)
 - [ ] Configure the feedback-learning switch and minimum sample size (BRF-15)
 - [x] View the activity/audit log (BRF-06) — P2
-- [ ] Check model status: loaded, missing, offline-install instructions (BRF-18)
+- [x] Check model status: loaded, missing, offline-install instructions (BRF-18) — P6
 - [ ] Run the evaluation report: P/R/F1, P@K, NDCG@K, path feasibility, agreement (SYN-24…28)
 - [ ] Load or clear sample (seed) data (BRF-07)
 
 ## AI engine
-- [ ] Load all-MiniLM-L6-v2 from local `models/`, with a one-time download fallback (BRF-18)
-- [ ] Cache embeddings in SQLite, keyed by model and text hash (I)
-- [ ] Use cosine similarity between approved topics and NPTEL modules or courses (SYN-12)
-- [ ] Assign strong/partial/weak bands from configurable thresholds (BRF-10)
+- [x] Load all-MiniLM-L6-v2 from local `models/`, with a one-time download fallback (BRF-18) — P6
+- [x] Cache embeddings in SQLite, keyed by model and text hash (I) — P6
+- [x] Use cosine similarity between approved topics and NPTEL modules or courses (SYN-12) — P6
+- [x] Assign strong/partial/weak bands from configurable thresholds (BRF-10) — P6
 - [ ] Compute competency per student per topic from evidence, or return "Insufficient evidence" (SYN-14, BRF-11)
 - [ ] Score candidate courses on coverage of gaps, prerequisite fit, redundancy penalty, availability and freshness, with configurable weights (SYN-15, BRF-12)
 - [ ] Compute a confidence score from data completeness, similarity strength and evidence count. It is heuristic (SYN-18) (Q-11)
@@ -89,6 +89,6 @@ Nothing is ticked yet. An item is ticked only when it meets the Definition of Do
 - [ ] `run.bat`: creates the venv if missing, installs, initializes the DB, starts the server (BRF-03)
 - [ ] `run.py` cross-platform entry point (BRF-21)
 - [ ] Relative paths only; no machine-specific paths (BRF-03)
-- [ ] Offline model install documented (`models/` folder) (BRF-18)
+- [x] Offline model install documented (`models/` folder) (BRF-18) — P6
 - [ ] README install guide for a clean Windows PC (BRF-03)
 - [ ] Fresh-machine install test (P14)

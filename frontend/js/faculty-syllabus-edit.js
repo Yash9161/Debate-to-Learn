@@ -74,6 +74,10 @@ DLE.initShell("faculty").then(async () => {
       v.outcomes.length ? el("ul", {}, v.outcomes.map((o) => el("li", {}, el("strong", {}, o.code + ": "), o.description)))
         : el("p", { class: "text-secondary" }, "None recorded."));
     const card = el("div", { class: "card mb-3" }, body);
+    if (v.status === "approved") {
+      body.append(el("div", { class: "border-top pt-3 mt-3" },
+        el("a", { class: "btn btn-outline-primary", href: `/faculty/matching.html?version=${v.id}` }, "Match with NPTEL")));
+    }
     if (v.can_revise) {
       const revise = el("button", { class: "btn btn-primary", type: "button" }, "Create new version from this");
       revise.addEventListener("click", async () => {

@@ -40,3 +40,9 @@ Each assumption here is used until you override it. The related open question is
 | A-34 | Availability is derived only from stored run dates: running / upcoming / ended / unknown. No dates means "unknown", never assumed available | BRF-08 |
 | A-35 | Excel import reads the first worksheet only, with values as last calculated by Excel. `.xls` (old format) is not supported. Now available for all import types. openpyxl 3.1.5 (MIT) | Q-16 |
 | A-36 | NPTEL data is managed by admins only; all signed-in users can read it | BRF-04 |
+| A-37 | Text compared: the topic text alone (no unit title); an NPTEL module as "title. topics"; an NPTEL course by its title. The top 5 modules and top 5 courses per topic are stored per run (`alignment.top_k_per_topic`), with the band from the active thresholds at run time. Re-running creates a new run; the latest run is shown | Q-11 |
+| A-38 | Real (non-sample) syllabi are matched only with non-sample NPTEL data; sample syllabi may use sample NPTEL data, and every sample item carries the badge | BRF-07 |
+| A-39 | Evaluation: per labelled pair the faculty majority label is used (ties excluded); 'match' and 'partial' count as relevant; predicted relevant when cosine ≥ cut-off. P/R/F1 are reported at the strong, partial and weak cut-offs, and withheld below `evaluation.min_labels_for_metrics` (20). Evaluating stores F1@partial and N on the threshold set and marks it 'evaluated' | Q-20 |
+| A-40 | Only faculty create labels (they are ground truth); admins manage thresholds and see evaluation | BRF-04 |
+| A-41 | Observed with the real model: matching phrasing scores ~0.84–0.94, unrelated ~0.07–0.34, abbreviations (e.g. "BST") only ~0.30. The defaults 0.70/0.50/0.35 look reasonable on sample text but stay "uncalibrated" until evaluated on real labels | Q-11 |
+| A-42 | PyTorch is pinned to the CPU-only build via the official PyTorch index in requirements.txt (~200 MB instead of ~2 GB) | BRF-03 |

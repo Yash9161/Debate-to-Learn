@@ -11,5 +11,13 @@ pymupdf==2.2
 # Excel (.xlsx) import (Phase 5). License: MIT.
 openpyxl==3.1.5
 
+# Semantic matching (Phase 6). CPU-only PyTorch build (~200 MB instead of ~2 GB with CUDA).
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.15.0+cpu
+sentence-transformers==6.3.0
+transformers==5.27.0
+numpy==2.5.5
+scikit-learn==1.9.1
+
 # Development / testing
 pytest==9.2.0
