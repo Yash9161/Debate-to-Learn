@@ -67,7 +67,7 @@
     return el("aside", { class: "app-sidebar offcanvas-lg offcanvas-start", id: "app-sidebar", tabindex: "-1", "aria-label": "Main navigation" },
       el("div", { class: "offcanvas-header" },
         el("a", { class: "app-brand p-0", href: user.home }, el("span", { class: "app-brand-mark", "aria-hidden": "true" }, "DL"), "DeepLearnEdu"),
-        el("button", { type: "button", class: "btn-close btn-close-white", "data-bs-dismiss": "offcanvas", "data-bs-target": "#app-sidebar", "aria-label": "Close menu" })),
+        el("button", { type: "button", class: "btn-close", "data-bs-dismiss": "offcanvas", "data-bs-target": "#app-sidebar", "aria-label": "Close menu" })),
       body);
   }
 

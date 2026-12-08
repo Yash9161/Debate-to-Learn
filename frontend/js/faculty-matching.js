@@ -2,7 +2,7 @@
 DLE.initShell("faculty").then(async () => {
   const { el, setAlert, sampleBadge } = DLE;
   const page = document.getElementById("page");
-  const BAND = { strong: "text-bg-success", partial: "text-bg-primary", weak: "text-bg-warning", none: "text-bg-light border" };
+  const BAND = { strong: "text-bg-success", partial: "text-bg-info", weak: "text-bg-warning", none: "text-bg-light border" };
   const LABELS = [["match", "Match", "btn-outline-success"], ["partial", "Partial", "btn-outline-primary"], ["no_match", "No match", "btn-outline-danger"]];
 
   const select = el("select", { class: "form-select", id: "mt-version" });
