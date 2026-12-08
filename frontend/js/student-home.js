@@ -28,5 +28,19 @@ DLE.initShell("student").then(async () => {
   const recs = await DLE.api("/api/student/me/recommendations");
   if (!recs.ok) setAlert(recBody, "warning", recs.data.error); else showRecs(recs.data);
 
+  const pathBody = el("div", { class: "card-body" }, "Loading…");
+  page.append(el("section", { class: "card shadow-sm mt-3" }, el("div", { class: "card-body pb-0" },
+    el("h2", { class: "h5 mb-0" }, "Learning path"),
+    el("p", { class: "small text-secondary mb-0" }, "The recommended courses in prerequisite order, placed on their recorded runs.")), pathBody));
+  function showPath(data) {
+    DLE.renderPath(pathBody, data, { onBuild: async () => {
+      const r = await DLE.api("/api/student/me/path/build", { method: "POST" });
+      if (!r.ok) { setAlert(pathBody, "warning", r.data.error); return; }
+      showPath(r.data);
+    } });
+  }
+  const path = await DLE.api("/api/student/me/path");
+  if (!path.ok) setAlert(pathBody, "warning", path.data.error); else showPath(path.data);
+
   page.append(el("p", { class: "text-secondary small mt-3" }, "Honours eligibility appears here in a later phase."));
 });

@@ -9,9 +9,9 @@
       ["People", [["Users", "/admin/users.html"], ["Faculty", "/admin/faculty.html"], ["Students", "/admin/students.html"]]],
       ["Academics", [["Institution", "/admin/institution.html"], ["Courses", "/admin/courses.html"]]],
       ["Data", [["NPTEL courses", "/admin/nptel.html"], ["CSV / Excel import", "/admin/import.html"]]],
-      ["AI", [["Matching & model", "/admin/ai.html"]]],
+      ["AI", [["Matching & model", "/admin/ai.html"], ["Knowledge graph", "/admin/kg.html"]]],
     ],
-    faculty: [["Faculty", [["My profile & needs", "/faculty/index.html"], ["Syllabi", "/faculty/syllabi.html"], ["NPTEL matching", "/faculty/matching.html"], ["Competency", "/faculty/competency.html"], ["Recommendations", "/faculty/recommendations.html"], ["Prerequisites", "/faculty/prerequisites.html"]]]],
+    faculty: [["Faculty", [["My profile & needs", "/faculty/index.html"], ["Syllabi", "/faculty/syllabi.html"], ["NPTEL matching", "/faculty/matching.html"], ["Competency", "/faculty/competency.html"], ["Recommendations", "/faculty/recommendations.html"], ["Prerequisites", "/faculty/prerequisites.html"], ["Knowledge graph", "/faculty/kg.html"]]]],
     student: [["Student", [["My records", "/student/index.html"]]]],
   };
 

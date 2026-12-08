@@ -2,7 +2,7 @@
 
 Explainable, competency-based academic recommendation platform (final-year project).
 
-Status: **Phase 8 of 14 complete** (… semantic matching with a local model, topic-level competency and gaps, heuristic NPTEL recommendations with a prerequisite graph). Offline model setup: `docs/OFFLINE_MODEL.md`. See `docs/STATUS.md` and `docs/PHASES.md`.
+Status: **Phase 9 of 14 complete** (… competency and gaps, heuristic NPTEL recommendations, prerequisite-ordered learning paths and the academic knowledge graph). Offline model setup: `docs/OFFLINE_MODEL.md`. See `docs/STATUS.md` and `docs/PHASES.md`.
 
 ## Requirements
 - Windows 10/11, Python 3.10–3.13 (64-bit, from python.org)

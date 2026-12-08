@@ -13,7 +13,7 @@ Nothing is ticked yet. An item is ticked only when it meets the Definition of Do
 - [x] View recommended NPTEL courses with a heuristic confidence score (SYN-16, SYN-18) — P8 (score shown; confidence in P10)
 - [ ] View the explanation for each recommendation: factors, weight breakdown, data freshness, uncertainty (SYN-19, SYN-20, BRF-13)
 - [ ] View the "why not recommended" explanation for any other NPTEL course (SYN-19)
-- [ ] View a learning path in prerequisite order (SYN-17)
+- [x] View a learning path in prerequisite order (SYN-17) — P9
 - [ ] View the Honours eligibility recommendation, rule by rule, with an "Awaiting institutional confirmation" note while the rules are placeholders (SYN-11, BRF-14)
 - [ ] See the "SAMPLE DATA" badge wherever sample records are shown (BRF-07)
 - [ ] (I) Rate explanation quality (1–5), used for the SYN-27 metric
@@ -64,12 +64,12 @@ Nothing is ticked yet. An item is ticked only when it meets the Definition of Do
 - [ ] Run the evaluation metric functions (SYN-24…28)
 
 ## Knowledge graph
-- [ ] Node and edge tables in SQLite (see `ARCHITECTURE.md` §6) (SYN-07)
-- [ ] Build a NetworkX DiGraph from the DB (SYN-07, SYN-08)
+- [x] Node and edge tables in SQLite (see `ARCHITECTURE.md` §6) (SYN-07) — P9
+- [x] Build a NetworkX DiGraph from the DB (SYN-07, SYN-08) — P9
 - [x] Detect cycles in prerequisite edges and report them (BRF-17) — P8
 - [x] Detect missing prerequisite data: course has no prerequisite info, or an NPTEL prerequisite is not mapped (BRF-17) — P8
-- [ ] Order learning paths topologically (SYN-17)
-- [ ] Graph visualization in the UI (I). Needs a library; ask before adding it (BRF-01)
+- [x] Order learning paths topologically (SYN-17) — P9
+- [x] Graph visualization in the UI (I). Needs a library; ask before adding it (BRF-01) — P9 (plain SVG explorer, no library)
 - [ ] Temporal diff between two curriculum versions (SYN-13)
 
 ## Security

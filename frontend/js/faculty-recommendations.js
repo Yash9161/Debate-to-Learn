@@ -8,9 +8,25 @@ DLE.initShell("faculty").then(async () => {
   const sel = el("select", { class: "form-select", id: "rc-student" },
     list.data.items.map((s) => el("option", { value: s.id }, `${s.roll_no} – ${s.full_name}${s.is_sample ? " (sample)" : ""}`)));
   const body = el("div", { class: "card-body" });
+  const pathBody = el("div", { class: "card-body" });
   page.append(el("div", { class: "row g-2 mb-3" }, el("div", { class: "col-md-6" },
     el("label", { class: "form-label", for: "rc-student" }, "Student"), sel)),
-    el("section", { class: "card" }, body));
+    el("section", { class: "card mb-3" }, body),
+    el("section", { class: "card" }, el("div", { class: "card-body pb-0" }, el("h2", { class: "h5 mb-0" }, "Learning path")), pathBody));
+
+  function showPath(data) {
+    DLE.renderPath(pathBody, data, { onBuild: async () => {
+      const r = await DLE.api(`/api/students/${sel.value}/path/build`, { method: "POST" });
+      if (!r.ok) { setAlert(pathBody, "warning", r.data.error); return; }
+      DLE.toast("Learning path built.");
+      showPath(r.data);
+    } });
+  }
+  async function loadPath() {
+    const r = await DLE.api(`/api/students/${sel.value}/path`);
+    if (!r.ok) { setAlert(pathBody, "danger", r.data.error); return; }
+    showPath(r.data);
+  }
 
   const wanted = new URLSearchParams(window.location.search).get("student");
   if (wanted && [...sel.options].some((o) => o.value === wanted)) sel.value = wanted;
@@ -21,6 +37,7 @@ DLE.initShell("faculty").then(async () => {
       if (!r.ok) { setAlert(body, "danger", r.data.error); return; }
       DLE.toast("Recommendations generated.");
       show(r.data);
+      loadPath();
     } });
   }
   async function load() {
@@ -28,6 +45,7 @@ DLE.initShell("faculty").then(async () => {
     const r = await DLE.api(`/api/students/${sel.value}/recommendations`);
     if (!r.ok) { setAlert(body, "danger", r.data.error); return; }
     show(r.data);
+    loadPath();
   }
   sel.addEventListener("change", () => { history.replaceState(null, "", `?student=${sel.value}`); load(); });
   load();

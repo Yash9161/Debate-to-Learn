@@ -1,8 +1,14 @@
 # Status
 
-Last updated: 2026-12-08, end of **Phase 8 (recommendation engine)**.
+Last updated: 2026-12-08, end of **Phase 9 (learning paths and knowledge graph)**.
 
-Test run: `.venv\Scripts\python.exe -m pytest -q` → **335 passed** (includes one integration test with the real all-MiniLM-L6-v2 model; it is skipped automatically if the model is not installed) (Python 3.13.7, SQLite 3.50.4).
+Test run: `.venv\Scripts\python.exe -m pytest -q` → **380 passed** (includes `node --check` of every frontend script) (includes one integration test with the real all-MiniLM-L6-v2 model; it is skipped automatically if the model is not installed) (Python 3.13.7, SQLite 3.50.4).
+
+Manual browser check (P9):
+- sample_student1 built a path from the real-model recommendations: 1 step, "Feasible with unknowns" (sample run has no dates), shown honestly.
+- Faculty knowledge graph: "Counts match the database" (49 nodes, 81 edges); focusing "Heaps and priority queues" draws its version, CO2, student evidence and NPTEL alignments (0.63, 0.61).
+- Bug found and fixed: a JS syntax error blanked the KG page. A new test now runs `node --check` on all frontend scripts and checks that every script tag points to a real file.
+- No server errors.
 
 Manual browser check (P8), real-model matching from P6:
 - sample_student1 generated recommendations. #1 was "SAMPLE – Data Structures Primer", addressing both gaps: Stacks and queues (40%) matched "Stacks, queues and deques" at 0.90 strong; Heaps (30%) matched "Heaps" at 0.63 partial.
@@ -70,8 +76,8 @@ Manual browser check (P2):
 | SYN-04 | Learning outcomes | Implemented and tested | COs per version (extracted from PDF lines like 'CO1:' or entered), linked to topics |
 | SYN-05 | Student records | Partially implemented | Done: student profiles, enrolments, grades, configurable grade scales, CGPA/SGPA (Q-03 default formula), CSV import, own-record view. Topic-level evidence (Q-02) is P7. The official grade scale and formula are still unconfirmed |
 | SYN-06 | NPTEL courses and modules | Implemented and tested | Manual entry, runs (availability), modules, verification + freshness, CSV/Excel import with create-or-update. **Real NPTEL dataset still needed (Q-05)**; only fictional samples are loaded |
-| SYN-07 | Academic Knowledge Graph | Not implemented | P9 |
-| SYN-08 | Dynamic pipeline | Not implemented | P9 |
+| SYN-07 | Academic Knowledge Graph | Implemented and tested | NetworkX MultiDiGraph of 10 node types / 13 edge types from the DB (approved syllabi only; latest matching run; human prerequisites); counts verified against independent SQL; health report; explorer page (SVG, no library) |
+| SYN-08 | Dynamic pipeline | Implemented and tested | Graph rebuilt from current DB on every request; paths flagged 'outdated' when recommendations change and rebuilt on demand |
 | SYN-09 | Faculty teaching needs | Implemented and tested | Faculty flag approved topics with a priority and note (Q-12 default). Use in ranking is P8 |
 | SYN-10 | Student dashboard | Not implemented | P11 |
 | SYN-11 | Honours eligibility | Blocked by missing information | Q-01. Placeholder rule set (no rules) stored and tested; engine in P10 |
@@ -80,7 +86,7 @@ Manual browser check (P2):
 | SYN-14 | Competency gaps | Implemented and tested | Topic evidence (manual, CSV/Excel, or per CO applied to linked topics); mastery = marks ÷ max per topic; gaps below threshold; 'Insufficient evidence' otherwise; student and faculty views. **Real assessment data format still to confirm (Q-02)** |
 | SYN-15 | Ranking | Implemented and tested | Factors: gap coverage (need-weighted), prerequisite fit, redundancy penalty, availability, data freshness, faculty priority; versioned admin weights; all candidates stored with factors/contributions, reproducible |
 | SYN-16 | NPTEL course recommendation | Implemented and tested | Top-K per run for a student (student self, faculty, admin); explicit reasons when nothing can be recommended (no evidence / no gaps / not matched / no candidates). Confidence score comes in P10 |
-| SYN-17 | Learning paths | Not implemented | P9 |
+| SYN-17 | Learning paths | Implemented and tested | Recommended NPTEL courses + needed NPTEL prerequisites, topologically ordered, scheduled on usable runs after prerequisites end; feasible / feasible-with-unknowns / infeasible with reasons; cycles reported; stored snapshots |
 | SYN-18 | Confidence score (heuristic) | Not implemented | P10 |
 | SYN-19 | Explanations, including "why not" | Not implemented | P10 |
 | SYN-20 | Uncertainty awareness | Not implemented | P10 |
@@ -114,5 +120,5 @@ Manual browser check (P2):
 | BRF-17 | Prerequisite graph rules | Implemented and tested | See SYN-21 |
 | BRF-18 | Model fallback | Implemented and tested | Loads from models/ offline; optional one-time download; if unavailable, matching/evaluation return 503 with fix instructions and everything else works; admin status page; docs/OFFLINE_MODEL.md |
 | BRF-19 | No hardcoded dashboard values | Implemented not fully tested | Landing page shows API values only; dashboards in P11 |
-| BRF-20 | Tests + STATUS | Implemented and tested | pytest suite, 335 tests |
+| BRF-20 | Tests + STATUS | Implemented and tested | pytest suite, 380 tests |
 | BRF-21 | Folder structure | Implemented and tested | Created per CLAUDE.md (empty packages for later phases) |
