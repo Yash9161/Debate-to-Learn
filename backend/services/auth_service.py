@@ -11,6 +11,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from backend.database.db import transaction
 from backend.models import login_attempts, settings, users
 from backend.services.audit_service import log_event
+from backend.services.errors import ServiceError
 
 ROLES = ("student", "faculty", "admin")
 PASSWORD_MIN_LENGTH = 8
@@ -18,10 +19,9 @@ PASSWORD_MAX_LENGTH = 128
 USERNAME_MAX_LENGTH = 64
 
 
-class AuthError(Exception):
+class AuthError(ServiceError):
     def __init__(self, code: str, message: str, status: int = 400):
-        super().__init__(message)
-        self.code, self.message, self.status = code, message, status
+        super().__init__(code, message, status)
 
 
 @dataclass
@@ -117,29 +117,66 @@ def change_password(conn: sqlite3.Connection, user_id: int, current_password: st
     if check_password_hash(stored, new_password):
         raise AuthError("weak_password", "New password must differ from the current password.")
     with transaction(conn):
-        users.set_password_hash(conn, user_id, generate_password_hash(new_password))
+        users.set_password_hash(conn, user_id, generate_password_hash(new_password), must_change=False)
         nonce = revoke_sessions(conn, user_id)
         log_event(conn, "password_changed", user_id=user_id)
     return nonce
 
 
-def create_user(conn: sqlite3.Connection, *, username: str, password: str, role: str, full_name: str,
-                email: str | None = None, created_by: int | None = None) -> int:
+def generate_temporary_password() -> str:
+    return secrets.token_urlsafe(9)  # 12 characters, ~72 bits
+
+
+def validate_username(username: str) -> str:
     username = (username or "").strip()
-    full_name = (full_name or "").strip()
-    if role not in ROLES:
-        raise AuthError("invalid_role", f"Role must be one of: {', '.join(ROLES)}.")
     if not 3 <= len(username) <= USERNAME_MAX_LENGTH or not all(c.isalnum() or c in "._-" for c in username):
         raise AuthError("invalid_username",
                         "Username must be 3-64 characters: letters, digits, dot, underscore or hyphen.")
+    return username
+
+
+def create_user(conn: sqlite3.Connection, *, username: str, password: str | None, role: str, full_name: str,
+                email: str | None = None, created_by: int | None = None,
+                must_change_password: bool = False) -> int:
+    """Create an account. password=None creates an account that cannot sign in
+    until an admin sets a password."""
+    username = validate_username(username)
+    full_name = (full_name or "").strip()
+    if role not in ROLES:
+        raise AuthError("invalid_role", f"Role must be one of: {', '.join(ROLES)}.")
     if not full_name:
         raise AuthError("invalid_name", "Full name is required.")
-    validate_new_password(password, username)
+    if len(full_name) > 200:
+        raise AuthError("invalid_name", "Full name must be at most 200 characters.")
+    if password is not None:
+        validate_new_password(password, username)
     with transaction(conn):
         if users.exists(conn, username):
-            raise AuthError("username_taken", "That username is already in use.", 409)
-        user_id = users.insert(conn, username=username, password_hash=generate_password_hash(password),
-                               role=role, full_name=full_name, email=email)
+            raise AuthError("username_taken", f"The username '{username}' is already in use.", 409)
+        user_id = users.insert(conn, username=username,
+                               password_hash=generate_password_hash(password) if password is not None else None,
+                               role=role, full_name=full_name, email=email,
+                               must_change_password=must_change_password and password is not None)
         log_event(conn, "user_created", user_id=created_by, entity_type="user", entity_id=user_id,
                   details={"username": username, "role": role})
     return user_id
+
+
+def admin_set_password(conn: sqlite3.Connection, user_id: int, password: str | None, *, admin_id: int) -> str | None:
+    """Set (or generate) a password for another user. The user must change it at next sign-in,
+    and all of their sessions end. Returns the generated password, if one was generated."""
+    user = users.get_by_id(conn, user_id)
+    if user is None:
+        raise AuthError("not_found", "User not found.", 404)
+    if user_id == admin_id:
+        raise AuthError("use_change_password", "Use 'Change password' to change your own password.")
+    generated = None
+    if password is None:
+        password = generated = generate_temporary_password()
+    validate_new_password(password, user["username"])
+    with transaction(conn):
+        users.set_password_hash(conn, user_id, generate_password_hash(password), must_change=True)
+        revoke_sessions(conn, user_id)
+        log_event(conn, "password_reset_by_admin", user_id=admin_id, entity_type="user", entity_id=user_id,
+                  details={"username": user["username"], "generated": generated is not None})
+    return generated

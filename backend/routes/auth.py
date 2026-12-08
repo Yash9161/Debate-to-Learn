@@ -19,6 +19,7 @@ def _user_json(row) -> dict:
     return {
         "id": row["id"], "username": row["username"], "full_name": row["full_name"],
         "role": row["role"], "is_sample": bool(row["is_sample"]), "last_login_at": row["last_login_at"],
+        "must_change_password": bool(row["must_change_password"]),
         "home": ROLE_HOME[row["role"]],
     }
 

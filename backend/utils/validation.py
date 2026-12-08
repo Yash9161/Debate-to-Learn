@@ -5,11 +5,12 @@ from typing import Any
 
 from flask import request
 
+from backend.services.errors import ServiceError
 
-class ValidationError(Exception):
+
+class ValidationError(ServiceError):
     def __init__(self, message: str, field: str | None = None):
-        super().__init__(message)
-        self.message, self.field = message, field
+        super().__init__("invalid_request", message, 400, field)
 
 
 def json_body() -> dict[str, Any]:

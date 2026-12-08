@@ -2,6 +2,13 @@
 // Usage: DLE.initShell("student").then((user) => { ...page code... })
 (function () {
   const ROLE_LABEL = { student: "Student", faculty: "Faculty", admin: "Admin" };
+  const NAV = {
+    admin: [["Activity", "/admin/index.html"], ["Users", "/admin/users.html"], ["Institution", "/admin/institution.html"],
+            ["Courses", "/admin/courses.html"], ["Faculty", "/admin/faculty.html"], ["Students", "/admin/students.html"],
+            ["Import", "/admin/import.html"]],
+    faculty: [["My profile", "/faculty/index.html"]],
+    student: [["My records", "/student/index.html"]],
+  };
 
   function el(tag, attrs = {}, text) {
     const node = document.createElement(tag);
@@ -14,7 +21,16 @@
     const nav = el("nav", { class: "navbar navbar-expand bg-dark", "data-bs-theme": "dark" });
     const wrap = el("div", { class: "container" });
     wrap.append(el("a", { class: "navbar-brand", href: user.home }, "DeepLearnEdu"));
-    const right = el("div", { class: "d-flex align-items-center gap-2 ms-auto" });
+    const links = el("ul", { class: "navbar-nav me-auto flex-wrap" });
+    for (const [label, href] of NAV[user.role] || []) {
+      const a = el("a", { class: "nav-link", href }, label);
+      if (window.location.pathname === href) { a.classList.add("active"); a.setAttribute("aria-current", "page"); }
+      const li = el("li", { class: "nav-item" });
+      li.append(a);
+      links.append(li);
+    }
+    wrap.append(links);
+    const right = el("div", { class: "d-flex align-items-center gap-2 ms-auto flex-wrap" });
     if (user.is_sample) right.append(el("span", { class: "badge text-bg-warning" }, "SAMPLE DATA"));
     right.append(el("span", { class: "navbar-text me-2" }, user.full_name + " · " + ROLE_LABEL[user.role]));
     const pwBtn = el("button", { class: "btn btn-outline-light btn-sm", type: "button", id: "btn-change-password" },
@@ -60,8 +76,8 @@
     return modal;
   }
 
-  function wirePasswordModal(modalNode) {
-    const modal = new bootstrap.Modal(modalNode);
+  function wirePasswordModal(modalNode, forced) {
+    const modal = new bootstrap.Modal(modalNode, forced ? { backdrop: "static", keyboard: false } : {});
     const form = modalNode.querySelector("#password-form");
     const msg = modalNode.querySelector("#pw-message");
     const show = (text, kind) => {
@@ -84,11 +100,17 @@
       });
       if (res.ok) {
         form.reset();
+        if (forced) { window.location.reload(); return; }
         show("Password changed.", "success");
       } else {
         show((res.data && res.data.error) || "Could not change password.", "danger");
       }
     });
+    if (forced) {
+      modalNode.querySelectorAll("[data-bs-dismiss]").forEach((b) => b.remove());
+      show("Your password was set by an administrator. Choose a new password to continue.", "warning");
+      modal.show();
+    }
   }
 
   async function logout() {
@@ -115,9 +137,11 @@
     document.body.prepend(buildNavbar(info.user));
     const modalNode = buildPasswordModal();
     document.body.append(modalNode);
-    wirePasswordModal(modalNode);
+    const forced = !!info.user.must_change_password;
+    wirePasswordModal(modalNode, forced);
     document.getElementById("btn-logout").addEventListener("click", logout);
     document.querySelectorAll("[data-user-name]").forEach((n) => { n.textContent = info.user.full_name; });
+    if (forced) return new Promise(() => {}); // page content loads after the password is changed
     return info.user;
   }
 

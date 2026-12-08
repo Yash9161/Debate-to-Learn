@@ -1,5 +1,6 @@
 import io
 import json
+import re
 
 import pytest
 from flask import jsonify
@@ -272,8 +273,12 @@ def test_every_protected_route_rejects_anonymous(app):
     client = new_client(app)
     for rule in app.url_map.iter_rules():
         view = app.view_functions[rule.endpoint]
-        if rule.rule.startswith("/api/") and getattr(view, "_auth_required", False) and "GET" in rule.methods:
-            assert client.get(rule.rule).status_code == 401, rule.rule
+        if rule.rule.startswith("/api/") and getattr(view, "_auth_required", False):
+            url = re.sub(r"<[^>]+>", "1", rule.rule)
+            for method in sorted(rule.methods - {"HEAD", "OPTIONS"}):
+                headers = {} if method == "GET" else {"X-CSRF-Token": token(client)}
+                status = client.open(url, method=method, headers=headers, json={}).status_code
+                assert status == 401, (method, url, status)
 
 
 def test_role_required_validates_roles():

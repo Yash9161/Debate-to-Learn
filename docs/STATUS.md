@@ -1,8 +1,17 @@
 # Status
 
-Last updated: 2026-12-08, end of **Phase 2 (authentication, roles, security baseline)**.
+Last updated: 2026-12-08, end of **Phase 3 (academic data)**.
 
-Test run: `.venv\Scripts\python.exe -m pytest -q` → **109 passed** (Python 3.13.7, SQLite 3.50.4).
+Test run: `.venv\Scripts\python.exe -m pytest -q` → **181 passed** (Python 3.13.7, SQLite 3.50.4).
+
+Manual browser check (P3):
+- Institution, students, import, faculty and student pages load real DB rows with SAMPLE DATA badges.
+- A duplicate department code (different letter case) is rejected in the form.
+- Student record CGPA is 8.00 for an A in a 4-credit course; a student with only an F shows "Not available" plus 1 backlog.
+- An import preview with 2 bad rows lists them by line and column, and nothing is written (Import stays disabled).
+- The faculty page offers only the 7 approved topics (draft topics hidden).
+- A student gets 403 on the student list.
+- No server errors.
 
 Manual browser check (P2):
 - Failed sign-in shows a generic error.
@@ -18,15 +27,15 @@ Manual browser check (P2):
 
 | Req ID | Requirement (short) | Status | Notes |
 |---|---|---|---|
-| SYN-01 | Faculty profiles | Not implemented | Schema ready (`faculty`, `faculty_courses`) — P3 |
-| SYN-02 | Courses | Not implemented | Schema ready — P3 |
+| SYN-01 | Faculty profiles | Implemented and tested | Admin create/edit, teaching assignments, faculty self-edit (designation, expertise), CSV import |
+| SYN-02 | Courses | Implemented and tested | Departments, programs, periods, courses: CRUD + CSV import; read for all signed-in users, write admin only |
 | SYN-03 | Versioned syllabi | Partially implemented | Schema + immutability triggers tested; upload/review UI in P4 |
 | SYN-04 | Learning outcomes | Not implemented | Schema ready — P4 |
-| SYN-05 | Student records | Blocked by missing information | Q-02/Q-03 (proceeding with defaults); schema ready — P3 |
+| SYN-05 | Student records | Partially implemented | Done: student profiles, enrolments, grades, configurable grade scales, CGPA/SGPA (Q-03 default formula), CSV import, own-record view. Topic-level evidence (Q-02) is P7. The official grade scale and formula are still unconfirmed |
 | SYN-06 | NPTEL courses and modules | Blocked by missing information | Q-05 (proceeding with defaults); schema ready — P5 |
 | SYN-07 | Academic Knowledge Graph | Not implemented | P9 |
 | SYN-08 | Dynamic pipeline | Not implemented | P9 |
-| SYN-09 | Faculty teaching needs | Not implemented | Schema ready (`faculty_needs`) — P3 |
+| SYN-09 | Faculty teaching needs | Implemented and tested | Faculty flag approved topics with a priority and note (Q-12 default). Use in ranking is P8 |
 | SYN-10 | Student dashboard | Not implemented | P11 |
 | SYN-11 | Honours eligibility | Blocked by missing information | Q-01. Placeholder rule set (no rules) stored and tested; engine in P10 |
 | SYN-12 | Semantic alignment | Not implemented | P6 |
@@ -53,7 +62,7 @@ Manual browser check (P2):
 | BRF-04 | Role decorators | Implemented and tested | `@login_required`, `@role_required`, `@public`. Tests cover the role matrix, a sweep requiring every `/api` route to declare its access, and role pages gated on the server (case/`./` bypass tested) |
 | BRF-05 | Hashed passwords, secrets in .env | Implemented and tested | werkzeug scrypt hashes; password policy; `create_admin.py` prompts (no default password) |
 | BRF-06 | Security controls | Partially implemented | **Done (tested):** CSRF header token on all unsafe `/api` methods; HttpOnly + SameSite=Lax cookies (Secure via `.env`); login rate limit (per user and per IP); activity log; session revocation on logout, password change, role change and deactivation; CSP/nosniff/frame headers; JSON body validation; no stack traces. **Not yet:** upload validation (P4) |
-| BRF-22 | Admin functions | Partially implemented | Activity-log viewer (API + page, tested). User management in P3 |
+| BRF-22 | Admin functions | Implemented and tested | Activity log; users (create admin, activate/deactivate, set/generate password with forced change, last-admin protection); institution, courses, faculty, students, enrolments; CSV import. Config editing (thresholds/weights) comes with P6/P8 |
 | BRF-07 | Sample data flagged + badge | Partially implemented | Seed/remove with `is_sample=1` tested; UI badge in P11 (landing page shows sample presence) |
 | BRF-08 | NPTEL import with verified/freshness fields | Not implemented | Schema ready (CHECK: a sample row can't be marked verified; verified requires a date) — P5 |
 | BRF-09 | PDF extraction = draft | Not implemented | Status values ready — P4 |
@@ -67,5 +76,5 @@ Manual browser check (P2):
 | BRF-17 | Prerequisite graph rules | Partially implemented | See SYN-21 |
 | BRF-18 | Model fallback | Not implemented | P6 |
 | BRF-19 | No hardcoded dashboard values | Implemented not fully tested | Landing page shows API values only; dashboards in P11 |
-| BRF-20 | Tests + STATUS | Implemented and tested | pytest suite, 109 tests |
+| BRF-20 | Tests + STATUS | Implemented and tested | pytest suite, 181 tests |
 | BRF-21 | Folder structure | Implemented and tested | Created per CLAUDE.md (empty packages for later phases) |

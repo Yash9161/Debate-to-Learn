@@ -6,8 +6,8 @@ Nothing is ticked yet. An item is ticked only when it meets the Definition of Do
 
 ## Student
 - [x] Log in and out; change own password (BRF-04, BRF-05) — P2
-- [ ] View profile: department, semester, program (SYN-05)
-- [ ] View academic records: courses, grades, CGPA. The CGPA formula is per Q-03 (SYN-05)
+- [x] View profile: department, semester, program (SYN-05) — P3
+- [x] View academic records: courses, grades, CGPA. The CGPA formula is per Q-03 (SYN-05) — P3
 - [ ] View topic-level competency status, or "Insufficient evidence" (SYN-14, BRF-11)
 - [ ] View the list of competency gaps (SYN-14)
 - [ ] View recommended NPTEL courses with a heuristic confidence score (SYN-16, SYN-18)
@@ -20,8 +20,8 @@ Nothing is ticked yet. An item is ticked only when it meets the Definition of Do
 
 ## Faculty
 - [x] Log in and out (BRF-04) — P2
-- [ ] Manage own profile: expertise, courses taught (SYN-01)
-- [ ] Record teaching needs: topics or courses wanting NPTEL support (SYN-09) (Q-12)
+- [x] Manage own profile: expertise, courses taught (SYN-01) — P3
+- [x] Record teaching needs: topics or courses wanting NPTEL support (SYN-09) (Q-12) — P3
 - [ ] Upload a syllabus PDF, validated for type, magic bytes and size (SYN-03, BRF-06)
 - [ ] Review the extracted draft topics: edit, add, delete, then **approve** (BRF-09)
 - [ ] See a clear error when extraction fails, with manual topic entry as the fallback (BRF-09)
@@ -36,11 +36,11 @@ Nothing is ticked yet. An item is ticked only when it meets the Definition of Do
 - [ ] View the class gap summary (I)
 
 ## Admin
-- [ ] Manage users: create, deactivate, reset password, assign role (BRF-22)
-- [ ] Manage departments, programs, semesters and academic periods (SYN-02) (Q-06)
+- [x] Manage users: create, deactivate, reset password, assign role (BRF-22) — P3
+- [x] Manage departments, programs, semesters and academic periods (SYN-02) (Q-06) — P3
 - [ ] Import NPTEL courses and modules from CSV/Excel, preview them, and see per-row validation errors (SYN-06, BRF-08)
 - [ ] Add and edit NPTEL courses manually, including `last_verified_date` and the verified/sample flag (BRF-08)
-- [ ] Import students, courses and grades from CSV (SYN-05) (I)
+- [x] Import students, courses and grades from CSV (SYN-05) (I) — P3
 - [ ] Configure similarity thresholds (BRF-10)
 - [ ] Configure recommendation weights (BRF-12)
 - [ ] Configure Honours rules, with a status per rule (BRF-14)

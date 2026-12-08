@@ -65,6 +65,18 @@ def _load_current_user() -> None:
     g.user = row
 
 
+PASSWORD_CHANGE_ALLOWED = {"/api/auth/me", "/api/auth/logout", "/api/auth/change-password", "/api/health"}
+
+
+def _password_change_gate():
+    """A user whose password was set by an admin must change it before using the API."""
+    user = g.get("user")
+    if (user is not None and user["must_change_password"] and request.path.startswith("/api/")
+            and request.path not in PASSWORD_CHANGE_ALLOWED):
+        return error_response(403, "password_change_required", "Please change your password to continue.")
+    return None
+
+
 def _check_csrf():
     if request.method not in UNSAFE_METHODS or not request.path.startswith("/api/"):
         return None
@@ -94,6 +106,7 @@ def init_security(app: Flask) -> None:
     app.config.setdefault("SESSION_COOKIE_NAME", "dle_session")
     app.before_request(_load_current_user)
     app.before_request(_check_csrf)
+    app.before_request(_password_change_gate)
     app.after_request(_security_headers)
 
 

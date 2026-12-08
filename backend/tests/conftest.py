@@ -1,4 +1,5 @@
 import importlib.util
+import io
 
 import pytest
 
@@ -52,3 +53,72 @@ def make_app(db_path):
 @pytest.fixture
 def client(db_path):
     return make_app(db_path).test_client()
+
+
+# ---------------------------------------------------------------- signed-in clients
+PW = "Correct-horse-1"
+
+
+def new_client(app, ip="10.0.0.1"):
+    c = app.test_client()
+    c.environ_base["REMOTE_ADDR"] = ip
+    return c
+
+
+def csrf(client):
+    return client.get("/api/auth/me").get_json()["csrf_token"]
+
+
+def sign_in(app, username, password=PW):
+    c = new_client(app)
+    res = c.post("/api/auth/login", json={"username": username, "password": password},
+                 headers={"X-CSRF-Token": csrf(c)})
+    assert res.status_code == 200, res.get_json()
+    return c
+
+
+class Api:
+    """Signed-in JSON client: api.get/post/patch/put/delete(path, body)."""
+
+    def __init__(self, client):
+        self.c = client
+
+    def _send(self, method, path, body=None, **kw):
+        headers = {} if method == "GET" else {"X-CSRF-Token": csrf(self.c)}
+        return self.c.open(path, method=method, json=body, headers=headers, **kw)
+
+    def get(self, path):
+        return self._send("GET", path)
+
+    def post(self, path, body=None):
+        return self._send("POST", path, body if body is not None else {})
+
+    def patch(self, path, body):
+        return self._send("PATCH", path, body)
+
+    def put(self, path, body):
+        return self._send("PUT", path, body)
+
+    def delete(self, path):
+        return self._send("DELETE", path)
+
+    def upload(self, path, data: bytes, filename="data.csv", form=None):
+        payload = {"file": (io.BytesIO(data), filename), **(form or {})}
+        return self.c.post(path, data=payload, content_type="multipart/form-data",
+                           headers={"X-CSRF-Token": csrf(self.c)})
+
+
+@pytest.fixture
+def app3(db_path):
+    """App with one user per role (no profiles)."""
+    from backend.services.auth_service import create_user
+    c = connect(db_path)
+    for username, role in {"admin1": "admin", "fac1": "faculty", "stu1": "student"}.items():
+        create_user(c, username=username, password=PW, role=role, full_name=f"{role} user")
+    c.close()
+    return make_app(db_path)
+
+
+@pytest.fixture
+def admin(app3):
+    return Api(sign_in(app3, "admin1"))
