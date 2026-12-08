@@ -18,6 +18,8 @@ sentence-transformers==6.3.0
 transformers==5.27.0
 numpy==2.5.5
 scikit-learn==1.9.1
+# Prerequisite graph (Phase 8). License: BSD-3-Clause.
+networkx==3.7
 
 # Development / testing
 pytest==9.2.0

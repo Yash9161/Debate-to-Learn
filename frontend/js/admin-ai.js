@@ -103,4 +103,47 @@ DLE.initShell("admin").then(async () => {
       el("p", { class: "small text-secondary" }, d.definition));
     loadThresholds();
   });
+
+  // ---------------------------------------------------------------- recommendation weights
+  const W = [["coverage", "Gap coverage"], ["prereq_fit", "Prerequisite fit"], ["availability", "Availability"],
+    ["freshness", "Data freshness"], ["faculty_priority", "Faculty priority"], ["redundancy_penalty", "Redundancy penalty"]];
+  const wMsg = el("div");
+  const wInputs = Object.fromEntries(W.map(([k]) => [k, el("input", { class: "form-control form-control-sm", type: "number",
+    step: "0.05", min: 0, max: 10, id: `w-${k}` })]));
+  const wNote = el("input", { class: "form-control form-control-sm", id: "w-note", maxlength: 500, placeholder: "Why the change (optional)" });
+  const wSave = el("button", { class: "btn btn-sm btn-primary", type: "button" }, "Save as new active weights");
+  const wTable = el("tbody");
+  page.append(el("section", { class: "card mb-4" }, el("div", { class: "card-body" },
+    el("h2", { class: "h5" }, "Recommendation weights"),
+    el("p", { class: "small text-secondary" }, "Weights of the heuristic recommendation score. The score divides by the sum of the five positive weights, " +
+      "so only their ratios matter; redundancy is subtracted. Each change is kept as a new version and each recommendation run records the set it used."),
+    wMsg,
+    el("div", { class: "row g-2 align-items-end mb-3" },
+      ...W.map(([k, l]) => el("div", { class: "col-6 col-md-2" }, el("label", { class: "form-label small", for: `w-${k}` }, l), wInputs[k])),
+      el("div", { class: "col-md-8" }, el("label", { class: "form-label small", for: "w-note" }, "Note"), wNote),
+      el("div", { class: "col-md-4" }, wSave)),
+    el("div", { class: "table-responsive" }, el("table", { class: "table table-sm align-middle mb-0" },
+      el("thead", {}, el("tr", {}, ["", "#", ...W.map(([, l]) => l), "Source", "Created", "Note"].map((h) => el("th", {}, h)))), wTable)))));
+
+  async function loadWeights() {
+    const r = await DLE.api("/api/config/weights");
+    if (!r.ok) { setAlert(wMsg, "danger", r.data.error); return; }
+    wTable.replaceChildren(...r.data.items.map((w) => el("tr", {},
+      el("td", {}, w.active ? el("span", { class: "badge text-bg-success" }, "active") : ""), el("td", {}, String(w.id)),
+      ...W.map(([k]) => el("td", {}, String(w[k]))), el("td", {}, w.source),
+      el("td", { class: "small" }, `${String(w.created_at).slice(0, 10)} ${w.created_by_name ? "· " + w.created_by_name : ""}`),
+      el("td", { class: "small" }, fmt(w.note)))));
+    const active = r.data.items.find((w) => w.active);
+    if (active) for (const [k] of W) wInputs[k].value = active[k];
+  }
+  wSave.addEventListener("click", async () => {
+    const body = Object.fromEntries(W.map(([k]) => [k, wInputs[k].value]));
+    body.note = wNote.value;
+    const r = await DLE.api("/api/config/weights", { method: "POST", body });
+    if (!r.ok) { setAlert(wMsg, "danger", r.data.error); return; }
+    setAlert(wMsg, null, ""); wNote.value = "";
+    DLE.toast("New weights are active. Regenerate recommendations to apply them.");
+    loadWeights();
+  });
+  loadWeights();
 });

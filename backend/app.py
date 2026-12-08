@@ -16,6 +16,7 @@ from backend.routes.competency import bp as competency_bp
 from backend.routes.health import bp as health_bp
 from backend.routes.nptel import bp as nptel_bp
 from backend.routes.people import bp as people_bp
+from backend.routes.recommendations import bp as recommendations_bp
 from backend.routes.reference import bp as reference_bp
 from backend.routes.self_service import bp as self_service_bp
 from backend.routes.syllabus import bp as syllabus_bp
@@ -47,6 +48,7 @@ def create_app(config: Config | None = None) -> Flask:
     app.register_blueprint(nptel_bp)
     app.register_blueprint(alignment_bp)
     app.register_blueprint(competency_bp)
+    app.register_blueprint(recommendations_bp)
 
     frontend_dir = Path(app.config["FRONTEND_DIR"])
 

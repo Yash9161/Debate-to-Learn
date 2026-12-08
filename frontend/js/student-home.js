@@ -15,5 +15,18 @@ DLE.initShell("student").then(async () => {
   const comp = await DLE.api("/api/student/me/competency");
   if (!comp.ok) setAlert(compBody, "warning", comp.data.error); else DLE.renderCompetency(compBody, comp.data);
 
-  page.append(el("p", { class: "text-secondary small mt-3" }, "Recommendations and Honours eligibility appear here in later phases."));
+  const recBody = el("div", { class: "card-body" }, "Loading…");
+  page.append(el("section", { class: "card shadow-sm mt-3" }, el("div", { class: "card-body pb-0" },
+    el("h2", { class: "h5 mb-0" }, "Recommended NPTEL courses")), recBody));
+  async function showRecs(data) {
+    DLE.renderRecommendations(recBody, data, { onRun: async () => {
+      const r = await DLE.api("/api/student/me/recommendations/run", { method: "POST" });
+      if (!r.ok) { setAlert(recBody, "danger", r.data.error); return; }
+      showRecs(r.data);
+    } });
+  }
+  const recs = await DLE.api("/api/student/me/recommendations");
+  if (!recs.ok) setAlert(recBody, "warning", recs.data.error); else showRecs(recs.data);
+
+  page.append(el("p", { class: "text-secondary small mt-3" }, "Honours eligibility appears here in a later phase."));
 });

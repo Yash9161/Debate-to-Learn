@@ -1,8 +1,14 @@
 # Status
 
-Last updated: 2026-12-08, end of **Phase 7 (competency assessment)**.
+Last updated: 2026-12-08, end of **Phase 8 (recommendation engine)**.
 
-Test run: `.venv\Scripts\python.exe -m pytest -q` → **321 passed** (includes one integration test with the real all-MiniLM-L6-v2 model; it is skipped automatically if the model is not installed) (Python 3.13.7, SQLite 3.50.4).
+Test run: `.venv\Scripts\python.exe -m pytest -q` → **335 passed** (includes one integration test with the real all-MiniLM-L6-v2 model; it is skipped automatically if the model is not installed) (Python 3.13.7, SQLite 3.50.4).
+
+Manual browser check (P8), real-model matching from P6:
+- sample_student1 generated recommendations. #1 was "SAMPLE – Data Structures Primer", addressing both gaps: Stacks and queues (40%) matched "Stacks, queues and deques" at 0.90 strong; Heaps (30%) matched "Heaps" at 0.63 partial.
+- Uncertainty shown: no prerequisite data, unknown availability, sample data, single-assessment gaps.
+- Score 0.50, labelled heuristic.
+- No server errors.
 
 Manual browser check (P7):
 - Student page: 7 topics, 2 met, 2 gaps (lowest first), 3 "Insufficient evidence" with no score.
@@ -72,13 +78,13 @@ Manual browser check (P2):
 | SYN-12 | Semantic alignment | Implemented and tested | all-MiniLM-L6-v2 (local CPU) cosine similarity of APPROVED topics vs NPTEL modules and courses; top-5 per topic stored per run with band; embedding cache; faculty matching page |
 | SYN-13 | Cross-period comparison | Not implemented | P12 |
 | SYN-14 | Competency gaps | Implemented and tested | Topic evidence (manual, CSV/Excel, or per CO applied to linked topics); mastery = marks ÷ max per topic; gaps below threshold; 'Insufficient evidence' otherwise; student and faculty views. **Real assessment data format still to confirm (Q-02)** |
-| SYN-15 | Ranking | Not implemented | P8 |
-| SYN-16 | NPTEL course recommendation | Not implemented | P8 |
+| SYN-15 | Ranking | Implemented and tested | Factors: gap coverage (need-weighted), prerequisite fit, redundancy penalty, availability, data freshness, faculty priority; versioned admin weights; all candidates stored with factors/contributions, reproducible |
+| SYN-16 | NPTEL course recommendation | Implemented and tested | Top-K per run for a student (student self, faculty, admin); explicit reasons when nothing can be recommended (no evidence / no gaps / not matched / no candidates). Confidence score comes in P10 |
 | SYN-17 | Learning paths | Not implemented | P9 |
 | SYN-18 | Confidence score (heuristic) | Not implemented | P10 |
 | SYN-19 | Explanations, including "why not" | Not implemented | P10 |
 | SYN-20 | Uncertainty awareness | Not implemented | P10 |
-| SYN-21 | Prerequisite modelling | Partially implemented | Edge table: endpoint-existence trigger, self-loop check and cleanup on delete, all tested. NetworkX cycle checks in P8 |
+| SYN-21 | Prerequisite modelling | Implemented and tested | NetworkX graph from stored edges; cycle-creating edges refused with the path; existing cycles reported and flagged; NPTEL courses without data listed; never inferred. Learning paths in P9 |
 | SYN-22 | Faculty accept/reject/correct | Not implemented | Schema ready — P12 |
 | SYN-23 | Feedback-driven improvement | Not implemented | P12 |
 | SYN-24 | Alignment P/R/F1 | Implemented and tested | Against faculty labels (majority; ties excluded) at the strong/partial/weak cut-offs; withheld below 20 labelled pairs. **No real labels exist yet** |
@@ -100,13 +106,13 @@ Manual browser check (P2):
 | BRF-09 | PDF extraction = draft | Implemented and tested | PyMuPDF text + heuristic parser into a DRAFT; failures (scanned, encrypted, damaged, too many pages, no headings) shown as 'extraction_failed' with no topics; only approved topics are offered downstream. Not tuned on real institutional PDFs yet (Q-04) |
 | BRF-10 | Configurable thresholds | Implemented and tested | Versioned thresholds (admin), each run records the set it used; marked 'uncalibrated' until evaluated with enough faculty labels |
 | BRF-11 | Insufficient evidence | Implemented and tested | Below `competency.min_assessments_per_topic` a topic shows 'Insufficient evidence' and no score; never counted as a gap; grades/CGPA never used |
-| BRF-12 | Heuristic configurable weights | Partially implemented | Versioned `weight_sets`, single active (tested) — P8 |
+| BRF-12 | Heuristic configurable weights | Implemented and tested | Admin-edited versioned weight sets; formula documented; scores labelled heuristic, never probability |
 | BRF-13 | Explanation factors | Not implemented | P10 |
 | BRF-14 | Honours rules in DB, placeholder | Partially implemented | Placeholder set "Awaiting institutional confirmation" with zero rules (tested) — P10 |
 | BRF-15 | Feedback learning gated | Not implemented | Config keys (disabled, min 30) — P12 |
 | BRF-16 | Curriculum versions immutable | Implemented and tested | DB triggers + service checks; UI is read-only for approved versions, with 'Create new version from this' |
-| BRF-17 | Prerequisite graph rules | Partially implemented | See SYN-21 |
+| BRF-17 | Prerequisite graph rules | Implemented and tested | See SYN-21 |
 | BRF-18 | Model fallback | Implemented and tested | Loads from models/ offline; optional one-time download; if unavailable, matching/evaluation return 503 with fix instructions and everything else works; admin status page; docs/OFFLINE_MODEL.md |
 | BRF-19 | No hardcoded dashboard values | Implemented not fully tested | Landing page shows API values only; dashboards in P11 |
-| BRF-20 | Tests + STATUS | Implemented and tested | pytest suite, 321 tests |
+| BRF-20 | Tests + STATUS | Implemented and tested | pytest suite, 335 tests |
 | BRF-21 | Folder structure | Implemented and tested | Created per CLAUDE.md (empty packages for later phases) |

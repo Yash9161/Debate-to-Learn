@@ -10,7 +10,7 @@ Nothing is ticked yet. An item is ticked only when it meets the Definition of Do
 - [x] View academic records: courses, grades, CGPA. The CGPA formula is per Q-03 (SYN-05) — P3
 - [x] View topic-level competency status, or "Insufficient evidence" (SYN-14, BRF-11) — P7
 - [x] View the list of competency gaps (SYN-14) — P7
-- [ ] View recommended NPTEL courses with a heuristic confidence score (SYN-16, SYN-18)
+- [x] View recommended NPTEL courses with a heuristic confidence score (SYN-16, SYN-18) — P8 (score shown; confidence in P10)
 - [ ] View the explanation for each recommendation: factors, weight breakdown, data freshness, uncertainty (SYN-19, SYN-20, BRF-13)
 - [ ] View the "why not recommended" explanation for any other NPTEL course (SYN-19)
 - [ ] View a learning path in prerequisite order (SYN-17)
@@ -30,7 +30,7 @@ Nothing is ticked yet. An item is ticked only when it meets the Definition of Do
 - [x] Enter or import topic-level assessment evidence for students (SYN-05) (Q-02) — P7
 - [x] View topic↔NPTEL alignments with similarity score and strong/partial/weak band (SYN-12) — P6
 - [x] Label alignments as correct or incorrect; these labels form the evaluation set (BRF-10, SYN-24) — P6
-- [ ] Define prerequisite edges between courses and topics, with warnings for cycles and missing data (SYN-21, BRF-17)
+- [x] Define prerequisite edges between courses and topics, with warnings for cycles and missing data (SYN-21, BRF-17) — P8
 - [ ] Review student recommendations: **accept / reject / correct**, with a reason (SYN-22)
 - [ ] Compare curriculum versions across academic periods (SYN-13)
 - [x] View the class gap summary (I) — P7
@@ -42,7 +42,7 @@ Nothing is ticked yet. An item is ticked only when it meets the Definition of Do
 - [x] Add and edit NPTEL courses manually, including `last_verified_date` and the verified/sample flag (BRF-08) — P5
 - [x] Import students, courses and grades from CSV (SYN-05) (I) — P3
 - [x] Configure similarity thresholds (BRF-10) — P6
-- [ ] Configure recommendation weights (BRF-12)
+- [x] Configure recommendation weights (BRF-12) — P8
 - [ ] Configure Honours rules, with a status per rule (BRF-14)
 - [ ] Configure the feedback-learning switch and minimum sample size (BRF-15)
 - [x] View the activity/audit log (BRF-06) — P2
@@ -56,7 +56,7 @@ Nothing is ticked yet. An item is ticked only when it meets the Definition of Do
 - [x] Use cosine similarity between approved topics and NPTEL modules or courses (SYN-12) — P6
 - [x] Assign strong/partial/weak bands from configurable thresholds (BRF-10) — P6
 - [x] Compute competency per student per topic from evidence, or return "Insufficient evidence" (SYN-14, BRF-11) — P7
-- [ ] Score candidate courses on coverage of gaps, prerequisite fit, redundancy penalty, availability and freshness, with configurable weights (SYN-15, BRF-12)
+- [x] Score candidate courses on coverage of gaps, prerequisite fit, redundancy penalty, availability and freshness, with configurable weights (SYN-15, BRF-12) — P8
 - [ ] Compute a confidence score from data completeness, similarity strength and evidence count. It is heuristic (SYN-18) (Q-11)
 - [ ] Generate explanations from stored factor values only, never free text from an LLM (SYN-19, BRF-13)
 - [ ] Explain why a course was not recommended (SYN-19)
@@ -66,8 +66,8 @@ Nothing is ticked yet. An item is ticked only when it meets the Definition of Do
 ## Knowledge graph
 - [ ] Node and edge tables in SQLite (see `ARCHITECTURE.md` §6) (SYN-07)
 - [ ] Build a NetworkX DiGraph from the DB (SYN-07, SYN-08)
-- [ ] Detect cycles in prerequisite edges and report them (BRF-17)
-- [ ] Detect missing prerequisite data: course has no prerequisite info, or an NPTEL prerequisite is not mapped (BRF-17)
+- [x] Detect cycles in prerequisite edges and report them (BRF-17) — P8
+- [x] Detect missing prerequisite data: course has no prerequisite info, or an NPTEL prerequisite is not mapped (BRF-17) — P8
 - [ ] Order learning paths topologically (SYN-17)
 - [ ] Graph visualization in the UI (I). Needs a library; ask before adding it (BRF-01)
 - [ ] Temporal diff between two curriculum versions (SYN-13)
