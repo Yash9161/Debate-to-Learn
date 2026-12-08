@@ -22,11 +22,11 @@ Nothing is ticked yet. An item is ticked only when it meets the Definition of Do
 - [x] Log in and out (BRF-04) — P2
 - [x] Manage own profile: expertise, courses taught (SYN-01) — P3
 - [x] Record teaching needs: topics or courses wanting NPTEL support (SYN-09) (Q-12) — P3
-- [ ] Upload a syllabus PDF, validated for type, magic bytes and size (SYN-03, BRF-06)
-- [ ] Review the extracted draft topics: edit, add, delete, then **approve** (BRF-09)
-- [ ] See a clear error when extraction fails, with manual topic entry as the fallback (BRF-09)
-- [ ] Enter a syllabus manually, without a PDF (SYN-03)
-- [ ] Manage learning outcomes (COs) per course version (SYN-04)
+- [x] Upload a syllabus PDF, validated for type, magic bytes and size (SYN-03, BRF-06) — P4
+- [x] Review the extracted draft topics: edit, add, delete, then **approve** (BRF-09) — P4
+- [x] See a clear error when extraction fails, with manual topic entry as the fallback (BRF-09) — P4
+- [x] Enter a syllabus manually, without a PDF (SYN-03) — P4
+- [x] Manage learning outcomes (COs) per course version (SYN-04) — P4
 - [ ] Enter or import topic-level assessment evidence for students (SYN-05) (Q-02)
 - [ ] View topic↔NPTEL alignments with similarity score and strong/partial/weak band (SYN-12)
 - [ ] Label alignments as correct or incorrect; these labels form the evaluation set (BRF-10, SYN-24)
@@ -79,7 +79,7 @@ Nothing is ticked yet. An item is ticked only when it meets the Definition of Do
 - [x] Role decorators on every route, with tests (BRF-04) — P2
 - [x] Login rate limit (BRF-06) — P2
 - [ ] Server-side input validation (BRF-06)
-- [ ] Uploads: `secure_filename`, `%PDF-` magic bytes, size limit, storage outside static paths (BRF-06)
+- [x] Uploads: `secure_filename`, `%PDF-` magic bytes, size limit, storage outside static paths (BRF-06) — P4
 - [ ] Activity logging (BRF-06)
 - [x] Generic error pages and JSON errors, with no stack traces shown (BRF-06) — P2
 - [x] Secrets in `.env`; `.env.example` committed (BRF-05) — P2

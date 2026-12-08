@@ -45,9 +45,27 @@ def seeded_conn(conn, seed_mod):
     return conn
 
 
-def make_app(db_path):
-    cfg = Config(DATABASE_PATH=db_path, TESTING=True, SECRET_KEY="test-secret", SECRET_KEY_IS_EPHEMERAL=False)
+def make_app(db_path, **overrides):
+    # Uploads go to a temp folder next to the test DB, never into the project's uploads/.
+    cfg = Config(DATABASE_PATH=db_path, TESTING=True, SECRET_KEY="test-secret", SECRET_KEY_IS_EPHEMERAL=False,
+                 UPLOAD_DIR=db_path.parent / "uploads", **overrides)
     return create_app(cfg)
+
+
+def make_pdf(pages: list[str], *, encrypt: bool = False) -> bytes:
+    """Build a real PDF with one text block per page (empty string = blank page)."""
+    import pymupdf
+    doc = pymupdf.open()
+    for text in pages:
+        page = doc.new_page()
+        if text:
+            page.insert_textbox(pymupdf.Rect(40, 40, 560, 800), text, fontsize=10)
+    kwargs = {}
+    if encrypt:
+        kwargs = {"encryption": pymupdf.PDF_ENCRYPT_AES_256, "user_pw": "secret", "owner_pw": "owner"}
+    data = doc.tobytes(**kwargs)
+    doc.close()
+    return data
 
 
 @pytest.fixture

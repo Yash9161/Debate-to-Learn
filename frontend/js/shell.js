@@ -10,7 +10,7 @@
       ["Academics", [["Institution", "/admin/institution.html"], ["Courses", "/admin/courses.html"]]],
       ["Data", [["CSV import", "/admin/import.html"]]],
     ],
-    faculty: [["Faculty", [["My profile & needs", "/faculty/index.html"]]]],
+    faculty: [["Faculty", [["My profile & needs", "/faculty/index.html"], ["Syllabi", "/faculty/syllabi.html"]]]],
     student: [["Student", [["My records", "/student/index.html"]]]],
   };
 

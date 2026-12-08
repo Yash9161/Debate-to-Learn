@@ -161,4 +161,13 @@ body { min-height: 100vh; background: var(--dle-canvas); }
 /* ---------------------------------------------------------------- misc */
 #log-rows td:nth-child(4) { max-width: 28rem; word-break: break-word; font-size: .82rem; }
 .toast-container { z-index: 1090; }
+
+/* Syllabus editor */
+.syllabus-table .unit-no { width: 4.5rem; }
+.syllabus-table td:nth-child(2) { min-width: 9rem; }
+.syllabus-table td:nth-child(3) { min-width: 16rem; }
+.syllabus-table td:nth-child(4) { min-width: 7rem; }
+.extracted-text { white-space: pre-wrap; max-height: 70vh; overflow: auto; background: var(--dle-canvas);
+  border: 1px solid var(--dle-border); border-radius: .4rem; padding: .75rem; font-size: .8rem; }
 details > summary { cursor: pointer; }
+.form-control::placeholder { color: #9aa3b2; opacity: 1; }
