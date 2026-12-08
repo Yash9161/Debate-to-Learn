@@ -6,10 +6,8 @@
 
   function addRow(label, value) {
     const dt = document.createElement("dt");
-    dt.className = "col-sm-5";
     dt.textContent = label;
     const dd = document.createElement("dd");
-    dd.className = "col-sm-7";
     dd.textContent = value;
     details.append(dt, dd);
   }

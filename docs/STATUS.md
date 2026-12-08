@@ -63,7 +63,7 @@ Manual browser check (P2):
 | BRF-05 | Hashed passwords, secrets in .env | Implemented and tested | werkzeug scrypt hashes; password policy; `create_admin.py` prompts (no default password) |
 | BRF-06 | Security controls | Partially implemented | **Done (tested):** CSRF header token on all unsafe `/api` methods; HttpOnly + SameSite=Lax cookies (Secure via `.env`); login rate limit (per user and per IP); activity log; session revocation on logout, password change, role change and deactivation; CSP/nosniff/frame headers; JSON body validation; no stack traces. **Not yet:** upload validation (P4) |
 | BRF-22 | Admin functions | Implemented and tested | Activity log; users (create admin, activate/deactivate, set/generate password with forced change, last-admin protection); institution, courses, faculty, students, enrolments; CSV import. Config editing (thresholds/weights) comes with P6/P8 |
-| BRF-07 | Sample data flagged + badge | Partially implemented | Seed/remove with `is_sample=1` tested; UI badge in P11 (landing page shows sample presence) |
+| BRF-07 | Sample data flagged + badge | Implemented not fully tested | Seed/remove with `is_sample=1` tested. UI: SAMPLE DATA badge on every sample row in all lists and records, plus a site-wide banner when sample data is loaded (checked in browser; no automated UI test) |
 | BRF-08 | NPTEL import with verified/freshness fields | Not implemented | Schema ready (CHECK: a sample row can't be marked verified; verified requires a date) — P5 |
 | BRF-09 | PDF extraction = draft | Not implemented | Status values ready — P4 |
 | BRF-10 | Configurable thresholds | Partially implemented | Table + one active "uncalibrated" default (tested) — P6 |

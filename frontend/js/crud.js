@@ -64,10 +64,11 @@
   DLE.crud = function (cfg) {
     const status = el("div");
     const tbody = el("tbody");
-    const addBtn = cfg.createUrl ? el("button", { class: "btn btn-primary btn-sm", type: "button" }, "Add " + (cfg.singular || "")) : null;
+    const addBtn = cfg.createUrl ? el("button", { class: "btn btn-primary btn-sm", type: "button" }, "+ Add " + (cfg.singular || "")) : null;
     const section = el("section", { class: "card shadow-sm mb-4" },
       el("div", { class: "card-body" },
-        el("div", { class: "d-flex align-items-center mb-2" }, el("h2", { class: "h5 me-auto mb-0" }, cfg.title), addBtn),
+        el("div", { class: "d-flex align-items-center flex-wrap gap-2 mb-2" }, el("h2", { class: "h5 me-auto mb-0" }, cfg.title),
+          el("span", { class: "badge rounded-pill text-bg-light border", "data-count": "" }, ""), addBtn),
         cfg.intro ? el("p", { class: "text-secondary small" }, cfg.intro) : null,
         status,
         el("div", { class: "table-responsive" },
@@ -83,9 +84,10 @@
       if (!res.ok) { setAlert(status, "danger", res.data.error || "Could not load data."); return; }
       setAlert(status, null, "");
       rowsCache = res.data.items;
+      section.querySelector("[data-count]").textContent = rowsCache.length + (rowsCache.length === 1 ? " record" : " records");
       tbody.replaceChildren();
       if (!rowsCache.length) {
-        tbody.append(el("tr", {}, el("td", { colspan: cfg.columns.length + 1, class: "text-secondary" }, cfg.emptyText || "Nothing here yet.")));
+        tbody.append(el("tr", { class: "table-empty" }, el("td", { colspan: cfg.columns.length + 1 }, cfg.emptyText || "Nothing here yet.")));
       }
       for (const row of rowsCache) {
         const cells = cfg.columns.map((c, i) => {
@@ -95,7 +97,7 @@
           return td;
         });
         const buttons = el("div", { class: "btn-group btn-group-sm" });
-        if (cfg.canEdit !== false && cfg.itemUrl) buttons.append(el("button", { class: "btn btn-outline-secondary", type: "button", onclick: () => openForm(row) }, "Edit"));
+        if (cfg.canEdit !== false && cfg.itemUrl) buttons.append(el("button", { class: "btn btn-outline-secondary", type: "button", "aria-label": "Edit", onclick: () => openForm(row) }, "Edit"));
         for (const a of cfg.actions || []) {
           if (a.visible && !a.visible(row)) continue;
           buttons.append(el("button", { class: "btn btn-outline-secondary", type: "button", onclick: () => a.onClick(row, reload) }, a.label));
@@ -109,7 +111,8 @@
       const name = row.code || row.name || row.username || row.roll_no || ("#" + row.id);
       if (!window.confirm(`Delete ${name}? This cannot be undone.`)) return;
       const res = await DLE.api(cfg.itemUrl(row), { method: "DELETE" });
-      if (!res.ok) { setAlert(status, "danger", res.data.error || "Delete failed."); return; }
+      if (!res.ok) { DLE.toast(res.data.error || "Delete failed.", "danger"); return; }
+      DLE.toast(`Deleted ${name}.`);
       reload();
     }
 
@@ -121,7 +124,7 @@
       const form = el("form", { novalidate: true });
       for (const f of fields) form.append(await buildInput(f, editing ? row[f.name] : f.default));
       m.body.append(msg, form);
-      m.footer.append(el("button", { class: "btn btn-secondary", type: "button", "data-bs-dismiss": "modal" }, "Cancel"),
+      m.footer.append(el("button", { class: "btn btn-outline-secondary", type: "button", "data-bs-dismiss": "modal" }, "Cancel"),
         el("button", { class: "btn btn-primary", type: "button", onclick: () => form.requestSubmit() }, editing ? "Save" : "Add"));
       form.append(el("button", { type: "submit", class: "d-none" }));
       form.addEventListener("submit", async (e) => {
@@ -133,6 +136,7 @@
           : await DLE.api(cfg.createUrl, { method: "POST", body: data });
         if (!res.ok) { setAlert(msg, "danger", res.data.error || "Save failed."); showFieldError(form, res); return; }
         m.hide();
+        DLE.toast((editing ? "Saved " : "Added ") + (cfg.singular || "record") + ".");
         await reload();
         if (!editing && cfg.onCreated) cfg.onCreated(res.data, reload);
       });

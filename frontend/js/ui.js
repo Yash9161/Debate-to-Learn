@@ -17,7 +17,7 @@
   }
 
   function sampleBadge() {
-    return el("span", { class: "badge text-bg-warning ms-1", title: "Sample data from the seed script" }, "SAMPLE DATA");
+    return el("span", { class: "badge badge-sample ms-2", title: "Fictional sample record from the seed script" }, "SAMPLE DATA");
   }
 
   function alertBox(kind, message) {
