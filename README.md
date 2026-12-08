@@ -2,7 +2,7 @@
 
 Explainable, competency-based academic recommendation platform (final-year project).
 
-Status: **Phase 4 of 14 complete** (database, sign-in and security, academic data, syllabus upload with draft extraction and approval). See `docs/STATUS.md` and `docs/PHASES.md`.
+Status: **Phase 5 of 14 complete** (database, sign-in and security, academic data, syllabi with PDF extraction, NPTEL data with CSV/Excel import). See `docs/STATUS.md` and `docs/PHASES.md`.
 
 ## Requirements
 - Windows 10/11, Python 3.10–3.13 (64-bit, from python.org)

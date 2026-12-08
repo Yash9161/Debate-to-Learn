@@ -8,7 +8,7 @@
       ["Overview", [["Activity log", "/admin/index.html"]]],
       ["People", [["Users", "/admin/users.html"], ["Faculty", "/admin/faculty.html"], ["Students", "/admin/students.html"]]],
       ["Academics", [["Institution", "/admin/institution.html"], ["Courses", "/admin/courses.html"]]],
-      ["Data", [["CSV import", "/admin/import.html"]]],
+      ["Data", [["NPTEL courses", "/admin/nptel.html"], ["CSV / Excel import", "/admin/import.html"]]],
     ],
     faculty: [["Faculty", [["My profile & needs", "/faculty/index.html"], ["Syllabi", "/faculty/syllabi.html"]]]],
     student: [["Student", [["My records", "/student/index.html"]]]],

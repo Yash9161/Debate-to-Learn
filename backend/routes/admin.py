@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import json
 
-from flask import Blueprint, g, jsonify, request
+from flask import Blueprint, Response, g, jsonify, request
 
 from backend.database.db import get_db
 from backend.models import activity_log, users
@@ -89,12 +89,20 @@ def import_csv(kind: str):
     upload = request.files.get("file")
     if upload is None or not upload.filename:
         raise ValidationError("Choose a CSV file to upload.", "file")
-    if not upload.filename.lower().endswith(".csv"):
-        raise ValidationError("Only .csv files are accepted.", "file")
+    if not upload.filename.lower().endswith((".csv", ".xlsx")):
+        raise ValidationError("Only .csv and .xlsx files are accepted.", "file")
     generate = request.form.get("generate_passwords") in ("1", "true", "on")
     result = import_service.run_import(get_db(), kind, upload.read(), commit=mode == "commit",
-                                       admin_id=g.user["id"], generate_passwords=generate)
+                                       admin_id=g.user["id"], generate_passwords=generate,
+                                       filename=upload.filename)
     return jsonify(result)
+
+
+@bp.get("/import/<kind>/template")
+@role_required("admin")
+def import_template(kind: str):
+    data, mimetype, name = import_service.template(kind, request.args.get("format", "csv"))
+    return Response(data, mimetype=mimetype, headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
 
 @bp.get("/import/<kind>/columns")

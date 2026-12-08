@@ -38,8 +38,8 @@ Nothing is ticked yet. An item is ticked only when it meets the Definition of Do
 ## Admin
 - [x] Manage users: create, deactivate, reset password, assign role (BRF-22) — P3
 - [x] Manage departments, programs, semesters and academic periods (SYN-02) (Q-06) — P3
-- [ ] Import NPTEL courses and modules from CSV/Excel, preview them, and see per-row validation errors (SYN-06, BRF-08)
-- [ ] Add and edit NPTEL courses manually, including `last_verified_date` and the verified/sample flag (BRF-08)
+- [x] Import NPTEL courses and modules from CSV/Excel, preview them, and see per-row validation errors (SYN-06, BRF-08) — P5
+- [x] Add and edit NPTEL courses manually, including `last_verified_date` and the verified/sample flag (BRF-08) — P5
 - [x] Import students, courses and grades from CSV (SYN-05) (I) — P3
 - [ ] Configure similarity thresholds (BRF-10)
 - [ ] Configure recommendation weights (BRF-12)

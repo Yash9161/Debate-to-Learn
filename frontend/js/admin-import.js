@@ -7,11 +7,19 @@ DLE.initShell("admin").then(() => {
     faculty: "Departments (if given) must exist first. Accounts are created for each row.",
     students: "Department, program and grade scale (by exact name) must exist first. Username defaults to the roll number.",
     enrolments: "Students, courses and periods must exist first. grade: blank = in progress; withdrawn: yes/no.",
+    nptel_courses: "Matched by nptel_course_id: new IDs are created, existing ones are updated (never duplicated). " +
+      "Optional run_period with start/end/exam dates adds or updates that run. verified: yes needs last_verified_date. " +
+      "Only enter values copied from the official NPTEL listing.",
+    nptel_modules: "The NPTEL course must exist first (import nptel_courses before modules). " +
+      "Matched by course + week_no + module_title; module_topics are updated when they change.",
   };
 
   const kind = el("select", { class: "form-select", id: "imp-kind" },
-    ["courses", "faculty", "students", "enrolments"].map((k) => el("option", { value: k }, k)));
-  const file = el("input", { class: "form-control", type: "file", id: "imp-file", accept: ".csv,text/csv" });
+    [["courses", "Courses"], ["faculty", "Faculty"], ["students", "Students"], ["enrolments", "Enrolments & grades"],
+     ["nptel_courses", "NPTEL courses (+ runs)"], ["nptel_modules", "NPTEL modules"]].map(([k, l]) => el("option", { value: k }, l)));
+  const file = el("input", { class: "form-control", type: "file", id: "imp-file",
+    accept: ".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+  const templates = el("div", { class: "small mt-1" });
   const gen = el("input", { class: "form-check-input", type: "checkbox", id: "imp-gen" });
   const genWrap = el("div", { class: "form-check" }, gen, el("label", { class: "form-check-label", for: "imp-gen" },
     "Generate a temporary password for each new account (shown once after import)"));
@@ -24,7 +32,7 @@ DLE.initShell("admin").then(() => {
   page.append(el("section", { class: "card shadow-sm" }, el("div", { class: "card-body" },
     el("div", { class: "row g-3" },
       el("div", { class: "col-md-3" }, el("label", { class: "form-label", for: "imp-kind" }, "What to import"), kind),
-      el("div", { class: "col-md-9" }, el("label", { class: "form-label", for: "imp-file" }, "CSV file (UTF-8, first row = column names)"), file)),
+      el("div", { class: "col-md-9" }, el("label", { class: "form-label", for: "imp-file" }, "CSV (UTF-8) or Excel .xlsx – first row = column names, first sheet only"), file, templates)),
     el("div", { class: "mt-2" }, columns), el("div", { class: "mt-2" }, genWrap),
     el("div", { class: "mt-3 d-flex gap-2" }, preview, commit), status, errors)));
 
@@ -36,6 +44,9 @@ DLE.initShell("admin").then(() => {
         el("div", {}, el("strong", {}, "Optional: "), res.data.optional.join(", ") || "none"),
         el("div", {}, HELP[kind.value]));
     }
+    templates.replaceChildren("Empty template: ",
+      el("a", { href: `/api/admin/import/${kind.value}/template?format=csv` }, "CSV"), " · ",
+      el("a", { href: `/api/admin/import/${kind.value}/template?format=xlsx` }, "Excel"));
     genWrap.hidden = !["faculty", "students"].includes(kind.value);
     reset();
   }
@@ -82,7 +93,9 @@ DLE.initShell("admin").then(() => {
       setAlert(status, "danger", `${d.total_rows} row(s) checked: ${d.error_count} problem(s). Nothing can be imported until every row is valid.`);
       renderErrors(d.errors, d.errors_truncated);
     } else {
-      setAlert(status, "success", `All ${d.total_rows} row(s) are valid. Nothing has been written yet. Click Import to save them.`);
+      const c = d.counts || {};
+      const detail = (c.updated || c.unchanged) ? ` (${c.created} new, ${c.updated} to update, ${c.unchanged} unchanged)` : "";
+      setAlert(status, "success", `All ${d.total_rows} row(s) are valid${detail}. Nothing has been written yet. Click Import to save them.`);
       commit.disabled = false;
     }
   });
@@ -96,7 +109,9 @@ DLE.initShell("admin").then(() => {
       renderErrors(res.data.errors, res.data.errors_truncated);
       return;
     }
-    setAlert(status, "success", `Imported ${res.data.created} row(s).`);
+    const r = res.data;
+    setAlert(status, "success", (r.updated || r.unchanged)
+      ? `Imported: ${r.created} created, ${r.updated} updated, ${r.unchanged} unchanged.` : `Imported ${r.created} row(s).`);
     file.value = "";
     if (res.data.temporary_passwords && res.data.temporary_passwords.length) {
       DLE.showSecrets(res.data.temporary_passwords, `Imported ${res.data.created} account(s).`);

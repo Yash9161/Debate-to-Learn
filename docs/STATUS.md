@@ -1,8 +1,15 @@
 # Status
 
-Last updated: 2026-12-08, end of **Phase 4 (syllabus management and PDF extraction)**.
+Last updated: 2026-12-08, end of **Phase 5 (NPTEL data)**.
 
-Test run: `.venv\Scripts\python.exe -m pytest -q` → **241 passed** (Python 3.13.7, SQLite 3.50.4).
+Test run: `.venv\Scripts\python.exe -m pytest -q` → **280 passed** (Python 3.13.7, SQLite 3.50.4).
+
+Manual browser check (P5), as sample_admin, nothing written:
+- The NPTEL page lists the 3 sample courses with "Sample (not real data)" and "Run dates not recorded" badges.
+- The detail view shows runs and modules; a sample course shows "can never be marked verified".
+- Import preview of NPTEL courses: a new row passes, and a row trying to update a sample course without the sample flag is rejected on line 3 / is_sample.
+- The Excel template downloads (.xlsx).
+- The DB is unchanged afterwards; no server errors.
 
 Manual browser check (P4), as sample_faculty2:
 - Uploaded a 2-page test PDF; it became a draft with 9 topics, 2 outcomes and the warning "Unit 4 has no topics".
@@ -41,7 +48,7 @@ Manual browser check (P2):
 | SYN-03 | Versioned syllabi | Implemented and tested | Draft → review → approve, plus revise-from-approved (parent link) and delete draft; PDF upload or manual entry; faculty pages. Approved versions are frozen (DB triggers + service) |
 | SYN-04 | Learning outcomes | Implemented and tested | COs per version (extracted from PDF lines like 'CO1:' or entered), linked to topics |
 | SYN-05 | Student records | Partially implemented | Done: student profiles, enrolments, grades, configurable grade scales, CGPA/SGPA (Q-03 default formula), CSV import, own-record view. Topic-level evidence (Q-02) is P7. The official grade scale and formula are still unconfirmed |
-| SYN-06 | NPTEL courses and modules | Blocked by missing information | Q-05 (proceeding with defaults); schema ready — P5 |
+| SYN-06 | NPTEL courses and modules | Implemented and tested | Manual entry, runs (availability), modules, verification + freshness, CSV/Excel import with create-or-update. **Real NPTEL dataset still needed (Q-05)**; only fictional samples are loaded |
 | SYN-07 | Academic Knowledge Graph | Not implemented | P9 |
 | SYN-08 | Dynamic pipeline | Not implemented | P9 |
 | SYN-09 | Faculty teaching needs | Implemented and tested | Faculty flag approved topics with a priority and note (Q-12 default). Use in ranking is P8 |
@@ -73,7 +80,7 @@ Manual browser check (P2):
 | BRF-06 | Security controls | Partially implemented | **Done (tested):** CSRF header token on all unsafe `/api` methods; HttpOnly + SameSite=Lax cookies (Secure via `.env`); login rate limit (per user and per IP); activity log; session revocation on logout, password change, role change and deactivation; CSP/nosniff/frame headers; JSON body validation; no stack traces. PDF uploads: extension + %PDF- magic bytes, size limit (413), page limit, random stored names outside static files, path-traversal-safe download, SHA-256 logged |
 | BRF-22 | Admin functions | Implemented and tested | Activity log; users (create admin, activate/deactivate, set/generate password with forced change, last-admin protection); institution, courses, faculty, students, enrolments; CSV import. Config editing (thresholds/weights) comes with P6/P8 |
 | BRF-07 | Sample data flagged + badge | Implemented not fully tested | Seed/remove with `is_sample=1` tested. UI: SAMPLE DATA badge on every sample row in all lists and records, plus a site-wide banner when sample data is loaded (checked in browser; no automated UI test) |
-| BRF-08 | NPTEL import with verified/freshness fields | Not implemented | Schema ready (CHECK: a sample row can't be marked verified; verified requires a date) — P5 |
+| BRF-08 | NPTEL import with verified/freshness fields | Implemented and tested | Manual + CSV/.xlsx import; `last_verified_date` + verified flag (no future dates; samples can never be verified); stale after `nptel.freshness_max_age_days` (180); availability derived only from stored run dates |
 | BRF-09 | PDF extraction = draft | Implemented and tested | PyMuPDF text + heuristic parser into a DRAFT; failures (scanned, encrypted, damaged, too many pages, no headings) shown as 'extraction_failed' with no topics; only approved topics are offered downstream. Not tuned on real institutional PDFs yet (Q-04) |
 | BRF-10 | Configurable thresholds | Partially implemented | Table + one active "uncalibrated" default (tested) — P6 |
 | BRF-11 | Insufficient evidence | Not implemented | Config key `competency.min_assessments_per_topic` — P7 |
@@ -85,5 +92,5 @@ Manual browser check (P2):
 | BRF-17 | Prerequisite graph rules | Partially implemented | See SYN-21 |
 | BRF-18 | Model fallback | Not implemented | P6 |
 | BRF-19 | No hardcoded dashboard values | Implemented not fully tested | Landing page shows API values only; dashboards in P11 |
-| BRF-20 | Tests + STATUS | Implemented and tested | pytest suite, 241 tests |
+| BRF-20 | Tests + STATUS | Implemented and tested | pytest suite, 280 tests |
 | BRF-21 | Folder structure | Implemented and tested | Created per CLAUDE.md (empty packages for later phases) |
