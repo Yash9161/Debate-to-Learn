@@ -32,8 +32,8 @@ Nothing is ticked yet. An item is ticked only when it meets the Definition of Do
 - [x] View topic↔NPTEL alignments with similarity score and strong/partial/weak band (SYN-12) — P6
 - [x] Label alignments as correct or incorrect; these labels form the evaluation set (BRF-10, SYN-24) — P6
 - [x] Define prerequisite edges between courses and topics, with warnings for cycles and missing data (SYN-21, BRF-17) — P8
-- [ ] Review student recommendations: **accept / reject / correct**, with a reason (SYN-22)
-- [ ] Compare curriculum versions across academic periods (SYN-13)
+- [x] Review student recommendations: **accept / reject / correct**, with a reason (SYN-22) — P12
+- [x] Compare curriculum versions across academic periods (SYN-13) — P12
 - [x] View the class gap summary (I) — P7
 - [x] View a dashboard: courses, class competency chart, most common gaps, labels and flags (SYN-10, I) — P11
 
@@ -46,7 +46,7 @@ Nothing is ticked yet. An item is ticked only when it meets the Definition of Do
 - [x] Configure similarity thresholds (BRF-10) — P6
 - [x] Configure recommendation weights (BRF-12) — P8
 - [x] Configure Honours rules, with a status per rule (BRF-14) — P10
-- [ ] Configure the feedback-learning switch and minimum sample size (BRF-15)
+- [x] Configure the feedback-learning switch and minimum sample size (BRF-15) — P12
 - [x] View the activity/audit log (BRF-06) — P2
 - [x] View a system dashboard: users, data, freshness, evidence, runs, paths, matching, Honours, 14-day activity (BRF-19, I) — P11
 - [x] Check model status: loaded, missing, offline-install instructions (BRF-18) — P6
@@ -63,7 +63,7 @@ Nothing is ticked yet. An item is ticked only when it meets the Definition of Do
 - [x] Compute a confidence score from data completeness, similarity strength and evidence count. It is heuristic (SYN-18) (Q-11) — P10
 - [x] Generate explanations from stored factor values only, never free text from an LLM (SYN-19, BRF-13) — P10
 - [x] Explain why a course was not recommended (SYN-19) — P10
-- [ ] Re-weight from feedback once the minimum sample size is met, with tests (SYN-23, BRF-15) (Q-13)
+- [x] Re-weight from feedback once the minimum sample size is met, with tests (SYN-23, BRF-15) (Q-13) — P12
 - [ ] Run the evaluation metric functions (SYN-24…28)
 
 ## Knowledge graph
@@ -73,7 +73,7 @@ Nothing is ticked yet. An item is ticked only when it meets the Definition of Do
 - [x] Detect missing prerequisite data: course has no prerequisite info, or an NPTEL prerequisite is not mapped (BRF-17) — P8
 - [x] Order learning paths topologically (SYN-17) — P9
 - [x] Graph visualization in the UI (I). Needs a library; ask before adding it (BRF-01) — P9 (plain SVG explorer, no library)
-- [ ] Temporal diff between two curriculum versions (SYN-13)
+- [x] Temporal diff between two curriculum versions (SYN-13) — P12 (comparison of stored versions; no graph-level time series)
 
 ## Security
 - [x] Password hashing (werkzeug) (BRF-05) — P2

@@ -38,8 +38,22 @@ DLE.initShell("faculty").then(async () => {
   const wanted = new URLSearchParams(window.location.search).get("student");
   if (wanted && [...sel.options].some((o) => o.value === wanted)) sel.value = wanted;
 
-  function show(data) {
-    DLE.renderRecommendations(body, data, { whyNotUrl: (id) => `/api/students/${sel.value}/why-not/${id}`, onRun: async () => {
+  let nptelCourses = null;
+  let lastData = null;
+  async function feedbackOpts() {
+    if (!nptelCourses) {
+      const n = await DLE.api("/api/nptel/courses");
+      nptelCourses = n.ok ? n.data.items : [];
+    }
+    const [fb, sum] = await Promise.all([DLE.api(`/api/students/${sel.value}/recommendations/feedback`), DLE.api("/api/feedback/summary")]);
+    if (!fb.ok || !sum.ok) return null;
+    return { items: fb.data.items, courses: nptelCourses, mode: sum.data.mode, onSaved: () => show(lastData) };
+  }
+
+  async function show(data) {
+    lastData = data;
+    const feedback = data.run ? await feedbackOpts() : null;
+    DLE.renderRecommendations(body, data, { feedback, whyNotUrl: (id) => `/api/students/${sel.value}/why-not/${id}`, onRun: async () => {
       const r = await DLE.api(`/api/students/${sel.value}/recommendations/run`, { method: "POST" });
       if (!r.ok) { setAlert(body, "danger", r.data.error); return; }
       DLE.toast("Recommendations generated.");

@@ -1,8 +1,16 @@
 # Status
 
-Last updated: 2026-12-09, end of **Phase 11 (role dashboards)**.
+Last updated: 2026-12-09, end of **Phase 12 (feedback and curriculum comparison)**.
 
-Test run: `.venv\Scripts\python.exe -m pytest -q` → **409 passed** (includes `node --check` of every frontend script) (includes one integration test with the real all-MiniLM-L6-v2 model; it is skipped automatically if the model is not installed) (Python 3.13.7, SQLite 3.50.4).
+Test run: `.venv\Scripts\python.exe -m pytest -q` → **429 passed** (includes `node --check` of every frontend script) (includes one integration test with the real all-MiniLM-L6-v2 model; it is skipped automatically if the model is not installed) (Python 3.13.7, SQLite 3.50.4).
+
+Manual browser check (P12), 1280×900, nothing written to the real data:
+- Migration 012 applied to the real database (backup taken first); the existing data, including the user-created version "r", is unchanged.
+- Compare page (sample_faculty1), SMP201 SAMPLE-R2025-v1 → r: 7 unchanged, 0 moved/reworded/added/removed, outcomes unchanged; "Version r has not been matched with NPTEL, so mapping changes cannot be shown for it."
+- Recommendations page: the feedback panel shows on each recommended course; "Better course" appears only for Correct; saving a correction without a reason shows "Give a reason…" and nothing is stored (feedback total still 0); the "stored for evaluation only … switched off" note is shown.
+- Admin "Matching & model": the feedback panel shows 0 records, the switch is off, the minimum is 30, and "Create weight set from feedback" is disabled; each inactive weight set gets an "Activate" button.
+- Fixed: a stray "null" text in the admin feedback panel.
+- No server or console errors.
 
 Manual browser check (P11), 1280×900:
 - sample_student1: CGPA 8.00, 2 topic gaps (2 met, 3 without evidence), 1 recommended course (confidence 43/100), Honours "Not determined", path "Feasible with unknowns (outdated)". Evidence coverage 57% (4 of 7 topics). The figures match the detail sections below the dashboard.
@@ -99,7 +107,7 @@ Manual browser check (P2):
 | SYN-10 | Student dashboard | Implemented and tested | P11: stat cards (CGPA, gaps, recommendations, Honours, path) and SGPA / competency charts, all from `/api/dashboard/student`; faculty and admin dashboards too. `test_dashboard.py` checks each figure against the services and SQL, empty DB, and permissions |
 | SYN-11 | Honours eligibility | Implemented and tested (blocked on Q-01 for real criteria) | Rules engine over admin-entered rule sets (CGPA, backlogs, credits, semester); placeholder → 'Cannot be determined … Awaiting institutional confirmation'; provisional until confirmed with a source document; confirmed sets locked; advisory wording. **No official criteria entered yet** |
 | SYN-12 | Semantic alignment | Implemented and tested | all-MiniLM-L6-v2 (local CPU) cosine similarity of APPROVED topics vs NPTEL modules and courses; top-5 per topic stored per run with band; embedding cache; faculty matching page |
-| SYN-13 | Cross-period comparison | Not implemented | P12 |
+| SYN-13 | Cross-period comparison | Implemented and tested | P12: two versions of one course; topics unchanged / moved / reworded (difflib ratio ≥ 0.60, configurable) / added / removed, outcomes, topic↔outcome links, NPTEL mappings from each version's latest matching run (not shown, never guessed, for an unmatched version). Runs under `PRAGMA query_only`; a test checks both versions are byte-identical afterwards |
 | SYN-14 | Competency gaps | Implemented and tested | Topic evidence (manual, CSV/Excel, or per CO applied to linked topics); mastery = marks ÷ max per topic; gaps below threshold; 'Insufficient evidence' otherwise; student and faculty views. **Real assessment data format still to confirm (Q-02)** |
 | SYN-15 | Ranking | Implemented and tested | Factors: gap coverage (need-weighted), prerequisite fit, redundancy penalty, availability, data freshness, faculty priority; versioned admin weights; all candidates stored with factors/contributions, reproducible |
 | SYN-16 | NPTEL course recommendation | Implemented and tested | Top-K per run for a student (student self, faculty, admin); explicit reasons when nothing can be recommended (no evidence / no gaps / not matched / no candidates). Confidence score comes in P10 |
@@ -108,8 +116,8 @@ Manual browser check (P2):
 | SYN-19 | Explanations, including "why not" | Implemented and tested | Template sentences from stored factors only (test asserts every number in the text is a stored value); why-not for recommended / ranked-lower / not-candidate (closest sub-threshold match) / nothing-recommended |
 | SYN-20 | Uncertainty awareness | Implemented and tested | Uncertainty flags per recommendation, confidence level, 'Insufficient evidence', 'date unknown', provisional Honours |
 | SYN-21 | Prerequisite modelling | Implemented and tested | NetworkX graph from stored edges; cycle-creating edges refused with the path; existing cycles reported and flagged; NPTEL courses without data listed; never inferred. Learning paths in P9 |
-| SYN-22 | Faculty accept/reject/correct | Not implemented | Schema ready — P12 |
-| SYN-23 | Feedback-driven improvement | Not implemented | P12 |
+| SYN-22 | Faculty accept/reject/correct | Implemented and tested | P12: on recommended courses only, from the faculty Recommendations page; reason required for reject/correct, correct names another NPTEL course; one record per faculty member per recommendation (re-saving updates it); logged; consensus shown |
+| SYN-23 | Feedback-driven improvement | Implemented and tested | P12: bounded (±20%) per-factor weight update from accepted vs rejected factor means; creates a new, logged weight set that can be reverted by re-activating an earlier set. **Off by default**; with the default settings, feedback is stored for evaluation only. Not yet exercised on real feedback (none exists) |
 | SYN-24 | Alignment P/R/F1 | Implemented and tested | Against faculty labels (majority; ties excluded) at the strong/partial/weak cut-offs; withheld below 20 labelled pairs. **No real labels exist yet** |
 | SYN-25…28 | Other evaluation metrics | Not implemented | P13 |
 
@@ -132,7 +140,7 @@ Manual browser check (P2):
 | BRF-12 | Heuristic configurable weights | Implemented and tested | Admin-edited versioned weight sets; formula documented; scores labelled heuristic, never probability |
 | BRF-13 | Explanation factors | Implemented and tested | Matched/unmatched topics, gaps addressed, prerequisite fit, availability, weight breakdown with shares, data freshness (generation, matching run, latest evidence, NPTEL verification), uncertainty |
 | BRF-14 | Honours rules in DB, placeholder | Implemented and tested | See SYN-11 |
-| BRF-15 | Feedback learning gated | Not implemented | Config keys (disabled, min 30) — P12 |
+| BRF-15 | Feedback learning gated | Implemented and tested | Gates: switch on, ≥ N validated unused records (default 30, admin may set ≥ 10), both accepted and rejected present. Tests cover N−1 / N, all-reject, conflicting votes, no reuse, revert |
 | BRF-16 | Curriculum versions immutable | Implemented and tested | DB triggers + service checks; UI is read-only for approved versions, with 'Create new version from this' |
 | BRF-17 | Prerequisite graph rules | Implemented and tested | See SYN-21 |
 | BRF-18 | Model fallback | Implemented and tested | Loads from models/ offline; optional one-time download; if unavailable, matching/evaluation return 503 with fix instructions and everything else works; admin status page; docs/OFFLINE_MODEL.md |

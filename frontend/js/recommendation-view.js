@@ -57,7 +57,54 @@
     return el("div", { class: "mb-2" }, btn, box);
   }
 
-  function card(item, run) {
+  // Faculty feedback (accept / reject / correct with a reason) on one recommended course.
+  const DECISION = { accept: "Accept", reject: "Reject", correct: "Correct (suggest another course)" };
+  const CONSENSUS = { accepted: "text-bg-success", rejected: "text-bg-danger", conflicting: "text-bg-warning" };
+  function feedbackBox(item, fb) {
+    const entry = fb.items[item.id] || { all: [], mine: null, consensus: null };
+    const mine = entry.mine || {};
+    const uid = "fb-" + item.id;
+    const decision = el("select", { class: "form-select form-select-sm", id: uid + "-d" },
+      el("option", { value: "" }, "Choose…"), ...Object.entries(DECISION).map(([k, l]) => el("option", { value: k }, l)));
+    decision.value = mine.decision || "";
+    const course = el("select", { class: "form-select form-select-sm", id: uid + "-c" },
+      el("option", { value: "" }, "Choose the better NPTEL course…"),
+      ...fb.courses.filter((n) => n.id !== item.nptel_course_id).map((n) => el("option", { value: n.id }, n.title)));
+    course.value = mine.corrected_nptel_course_id ? String(mine.corrected_nptel_course_id) : "";
+    const courseWrap = el("div", { class: "col-md-5" }, el("label", { class: "form-label small", for: uid + "-c" }, "Better course"), course);
+    const reason = el("textarea", { class: "form-control form-control-sm", id: uid + "-r", rows: 2, maxlength: 1000,
+      placeholder: "Required when rejecting or correcting" });
+    reason.value = mine.reason || "";
+    const save = el("button", { class: "btn btn-sm btn-outline-primary", type: "button" }, entry.mine ? "Update my feedback" : "Save feedback");
+    const msg = el("div", { class: "small mt-1" });
+    const sync = () => courseWrap.classList.toggle("d-none", decision.value !== "correct");
+    decision.addEventListener("change", sync); sync();
+    save.addEventListener("click", async () => {
+      const body = { decision: decision.value, reason: reason.value };
+      if (decision.value === "correct") body.corrected_nptel_course_id = course.value;
+      save.disabled = true;
+      const r = await DLE.api(`/api/recommendations/${item.id}/feedback`, { method: "PUT", body });
+      save.disabled = false;
+      if (!r.ok) { DLE.setAlert(msg, "danger", r.data.error); return; }
+      DLE.toast("Feedback saved.");
+      if (fb.onSaved) fb.onSaved();
+    });
+    const others = entry.all.length ? el("ul", { class: "small mb-2 ps-3" }, entry.all.map((x) => el("li", {},
+      el("strong", {}, x.by + (x.mine ? " (you)" : "")), `: ${x.decision}`,
+      x.corrected_title ? ` → ${x.corrected_title}` : "", x.reason ? ` — “${x.reason}”` : ""))) : null;
+    return el("details", { class: "mt-2 feedback-box" }, el("summary", { class: "small" }, "Faculty feedback ",
+      entry.consensus ? el("span", { class: `badge badge-status ${CONSENSUS[entry.consensus]}` }, entry.consensus)
+        : el("span", { class: "text-secondary" }, "(none yet)")),
+      el("div", { class: "mt-2" }, others,
+        el("div", { class: "row g-2 align-items-end" },
+          el("div", { class: "col-md-4" }, el("label", { class: "form-label small", for: uid + "-d" }, "Your decision"), decision),
+          courseWrap,
+          el("div", { class: "col-12" }, el("label", { class: "form-label small", for: uid + "-r" }, "Reason"), reason),
+          el("div", { class: "col-12" }, save, msg)),
+        el("p", { class: "small text-secondary mt-2 mb-0" }, fb.mode)));
+  }
+
+  function card(item, run, opts = {}) {
     const gaps = item.matched_gaps.map((g) => el("li", {},
       `${g.course_code}: ${g.text} — your mastery ${pct(g.mastery)}; matched `,
       el("em", {}, g.module_title || "course title"), g.week_no ? ` (week ${g.week_no})` : "",
@@ -85,7 +132,8 @@
       el("details", {}, el("summary", { class: "small" }, "How this score was calculated"),
         el("div", { class: "table-responsive mt-2" }, factorTable(item, run.weights)),
         item.prerequisites.length ? el("div", { class: "small mt-2" }, el("strong", {}, "Prerequisites: "),
-          item.prerequisites.map((p) => `${p.label} (${p.state})`).join("; ")) : null)));
+          item.prerequisites.map((p) => `${p.label} (${p.state})`).join("; ")) : null),
+      opts.feedback ? feedbackBox(item, opts.feedback) : null));
   }
 
   function whyNotBox(urlFor) {
@@ -124,7 +172,7 @@
       container.append(el("div", { class: "alert alert-info" }, d.run.reason_text));
       return;
     }
-    d.recommended.forEach((it) => container.append(card(it, d.run)));
+    d.recommended.forEach((it) => container.append(card(it, d.run, opts)));
     if (opts.whyNotUrl) container.append(whyNotBox(opts.whyNotUrl));
     if (d.other_candidates.length) {
       container.append(el("details", { class: "mt-2" }, el("summary", { class: "small" }, `Other candidates (${d.other_candidates.length})`),

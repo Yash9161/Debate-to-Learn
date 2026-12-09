@@ -11,7 +11,7 @@
       ["Data", [["NPTEL courses", "/admin/nptel.html"], ["CSV / Excel import", "/admin/import.html"]]],
       ["AI", [["Matching & model", "/admin/ai.html"], ["Knowledge graph", "/admin/kg.html"]]],
     ],
-    faculty: [["Faculty", [["Dashboard", "/faculty/index.html"], ["Syllabi", "/faculty/syllabi.html"], ["NPTEL matching", "/faculty/matching.html"], ["Competency", "/faculty/competency.html"], ["Recommendations", "/faculty/recommendations.html"], ["Prerequisites", "/faculty/prerequisites.html"], ["Knowledge graph", "/faculty/kg.html"]]]],
+    faculty: [["Faculty", [["Dashboard", "/faculty/index.html"], ["Syllabi", "/faculty/syllabi.html"], ["NPTEL matching", "/faculty/matching.html"], ["Competency", "/faculty/competency.html"], ["Compare versions", "/faculty/compare.html"], ["Recommendations", "/faculty/recommendations.html"], ["Prerequisites", "/faculty/prerequisites.html"], ["Knowledge graph", "/faculty/kg.html"]]]],
     student: [["Student", [["My records", "/student/index.html"]]]],
   };
 

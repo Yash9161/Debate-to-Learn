@@ -1,5 +1,7 @@
 # Traceability Matrix
 
+> **Current status lives in `docs/STATUS.md`.** The Status column below was written in Phase 0 and is not kept up to date phase by phase; read STATUS.md for what is implemented and tested.
+
 **Sources:**
 - Synopsis keys (`[Abs]`, `[Obj-n]`, `[TL-n]`, `[Title]`) are defined in `SYNOPSIS_ANALYSIS.md`.
 - `[Brief]` = `CLAUDE.md`.
@@ -41,7 +43,7 @@
 | SYN-10 | [Obj-2], [Abs] | **Student dashboard** showing records, recommendations and Honours eligibility | F | SYN-05, SYN-16, SYN-22 | P11 | Implemented and tested |
 | SYN-11 | [Obj-2] | **Recommend B.E. Honours eligibility** from CGPA and academic performance | F | SYN-05, BRF-14, Q-01, Q-03 | P10 | Not implemented |
 | SYN-12 | [Obj-3], [Abs] | **Semantically align** institutional topics and competencies with NPTEL **courses and modules** using sentence embeddings | F | SYN-03 (approved), SYN-06, BRF-18 | P6 | Not implemented |
-| SYN-13 | [Obj-3], [Abs] | **Compare alignments across academic periods** and detect added, removed or changed topics and mappings | F | SYN-12, BRF-16, Q-10 | P12 | Not implemented |
+| SYN-13 | [Obj-3], [Abs] | **Compare alignments across academic periods** and detect added, removed or changed topics and mappings | F | SYN-12, BRF-16, Q-10 | P12 | Implemented and tested |
 | SYN-14 | [Obj-4], [Abs] | **Identify each student's competency gaps** | F | SYN-05, SYN-03, BRF-11, Q-02 | P7 | Not implemented |
 | SYN-15 | [Abs] | **Rank NPTEL courses** by coverage, prerequisites, redundancy and availability | F | SYN-12, SYN-14, SYN-21 | P8 | Not implemented |
 | SYN-16 | [Obj-4] | **Recommend NPTEL courses** that close gaps | F | SYN-15 | P8 | Not implemented |
@@ -50,8 +52,8 @@
 | SYN-19 | [Obj-5] | **Plain-language explanation** of why a course was **or was not** recommended | F | SYN-15, BRF-13 | P10 | Not implemented |
 | SYN-20 | [TL-5] | **Uncertainty-aware** decisions: show uncertainty when data is incomplete | F | SYN-18, BRF-11 | P10 | Not implemented |
 | SYN-21 | [Abs], [Obj-4] | **Prerequisite** modelling and checking | F | BRF-17 | P8 (subgraph) / P9 (full KG) | Not implemented |
-| SYN-22 | [Obj-6], [Abs] | Faculty **accept / reject / correct** recommendations | F | SYN-16, BRF-04 | P12 | Not implemented |
-| SYN-23 | [Obj-6] | **Use feedback to improve the system** (only once tested; see BRF-15) | F | SYN-22, Q-13 | P12 | Not implemented |
+| SYN-22 | [Obj-6], [Abs] | Faculty **accept / reject / correct** recommendations | F | SYN-16, BRF-04 | P12 | Implemented and tested |
+| SYN-23 | [Obj-6] | **Use feedback to improve the system** (only once tested; see BRF-15) | F | SYN-22, Q-13 | P12 | Implemented and tested |
 | SYN-24 | [Abs], [TL-6] | Evaluate **alignment P/R/F1** against faculty-labelled pairs | F | SYN-12, BRF-10 | P12 / P13 | Not implemented |
 | SYN-25 | [Abs] | Evaluate **Precision@K, NDCG@K** | F | SYN-16, SYN-22 | P13 | Not implemented |
 | SYN-26 | [Abs] | Evaluate **path feasibility** | F | SYN-17 | P13 | Not implemented |
@@ -76,7 +78,7 @@
 | BRF-12 | [Brief] Rule 6 | Recommendation scores are heuristic with configurable weights and never labelled as probabilities | C | SYN-15 | P8 | Not implemented |
 | BRF-13 | [Brief] Rule 7 | Explanation factors: matched/unmatched topics, gaps addressed, prerequisite fit, availability, weight breakdown, data freshness, uncertainty | F | SYN-19 | P10 | Not implemented |
 | BRF-14 | [Brief] Rule 8 | Honours rules are configurable in the DB, with a placeholder "Awaiting institutional confirmation" | F | SYN-11, Q-01 | P10 | Not implemented |
-| BRF-15 | [Brief] Rule 9 | Feedback "learning" is claimed only if implemented and tested with a minimum sample size | C | SYN-23 | P12 | Not implemented |
+| BRF-15 | [Brief] Rule 9 | Feedback "learning" is claimed only if implemented and tested with a minimum sample size | C | SYN-23 | P12 | Implemented and tested |
 | BRF-16 | [Brief] Rule 10 | Curriculum versions are immutable; comparison never overwrites | C | SYN-03 | P4 / P12 | Not implemented |
 | BRF-17 | [Brief] Rule 11 | Prerequisites are NetworkX edges with cycle detection and missing-data detection; edges are never guessed | F | SYN-21 | P8 / P9 | Not implemented |
 | BRF-18 | [Brief] Rule 12 | Model missing → degrade gracefully, show a clear error, provide an offline-install path | NF | SYN-12, Q-08 | P6 / P14 | Not implemented |
