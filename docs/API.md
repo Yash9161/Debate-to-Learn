@@ -229,6 +229,18 @@ Graph summary, neighbourhood and search.
 | `GET` | `/api/kg/search` | faculty, admin |
 | `GET` | `/api/kg/summary` | faculty, admin |
 
+## Course catalogue collection
+
+Collects NPTEL and MIT OpenCourseWare courses from their official sites (robots.txt obeyed, 1 request per second). `collect` returns `202` with a run id at once; poll `status` for progress. Collected records are unverified and keep their source URL and date.
+
+| Method | Path | Access |
+|---|---|---|
+| `POST` | `/api/catalog/collect` | admin |
+| `POST` | `/api/catalog/courses/<int:course_id>/hidden` | admin |
+| `POST` | `/api/catalog/runs/<int:run_id>/stop` | admin |
+| `POST` | `/api/catalog/settings` | admin |
+| `GET` | `/api/catalog/status` | admin |
+
 ## Dashboards
 
 One summary per role; every number comes from the database.

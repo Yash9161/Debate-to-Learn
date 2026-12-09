@@ -4,8 +4,8 @@
   const FACTORS = [["coverage", "Gap coverage"], ["prereq_fit", "Prerequisite fit"], ["availability", "Availability"],
     ["freshness", "Data freshness"], ["faculty_priority", "Faculty priority"], ["redundancy", "Redundancy (penalty)"]];
   const WEIGHT_KEY = { redundancy: "redundancy_penalty" };
-  const AVAIL = { running: "text-bg-success", upcoming: "text-bg-info", ended: "text-bg-secondary", unknown: "text-bg-light border" };
-  const FRESH = { verified: "text-bg-success", stale: "text-bg-warning", unverified: "text-bg-secondary", sample: "badge-sample" };
+  const AVAIL = { running: "text-bg-success", upcoming: "text-bg-info", ended: "text-bg-secondary", unknown: "text-bg-light border", self_paced: "text-bg-success" };
+  const FRESH = { verified: "text-bg-success", collected: "text-bg-info", stale: "text-bg-warning", unverified: "text-bg-secondary", sample: "badge-sample" };
   const pct = (x) => (x === null || x === undefined ? "—" : Math.round(x * 100) + "%");
   const CONF = { high: "text-bg-success", medium: "text-bg-warning", low: "text-bg-danger" };
 
@@ -147,7 +147,7 @@
         el("span", { class: "badge text-bg-dark" }, "#" + item.rank),
         el("div", { class: "flex-grow-1" },
           el("h3", { class: "h6 mb-1" }, item.title, item.is_sample ? sampleBadge() : null),
-          el("div", { class: "small text-secondary" }, [item.external_id, item.institute, item.duration_weeks && `${item.duration_weeks} weeks`].filter(Boolean).join(" · "))),
+          el("div", { class: "small text-secondary" }, [item.provider, item.institute, item.duration_weeks && `${item.duration_weeks} weeks`].filter(Boolean).join(" · "))),
         el("div", { class: "text-end" },
           el("span", { class: "badge text-bg-primary fs-6", title: "Heuristic ranking score, not a probability" }, `Score ${item.score.toFixed(2)}`),
           el("div", { class: "mt-1" }, el("span", { class: `badge badge-status ${CONF[item.confidence_level]}`, title: "Heuristic confidence in the data behind this recommendation, not a probability" },

@@ -8,13 +8,13 @@ the course is to help. Equal-weight mean of six components, each 0-1:
   prerequisites share of the course's prerequisites whose state is known
                 (no prerequisite data at all = 0.3)
   availability  run dates known 1.0, unknown 0.3
-  freshness     NPTEL data verified 1.0, stale 0.6, unverified 0.4, sample 0.2
+  freshness     course data verified 1.0, collected (automatic, recent) 0.8, stale 0.6, unverified 0.4, sample 0.2
   calibration   similarity thresholds evaluated against faculty labels 1.0, otherwise 0.6
 """
 from __future__ import annotations
 
 BAND_STRENGTH = {"strong": 1.0, "partial": 0.7, "weak": 0.4}
-FRESHNESS = {"verified": 1.0, "stale": 0.6, "unverified": 0.4, "sample": 0.2}
+FRESHNESS = {"verified": 1.0, "collected": 0.8, "stale": 0.6, "unverified": 0.4, "sample": 0.2}
 KNOWN_PREREQ_STATES = {"completed", "not completed", "mastered", "gap"}
 LABELS = {
     "evidence": "Assessments behind the addressed gaps",

@@ -1,8 +1,8 @@
 # Status
 
-Last updated: 2026-12-09, end of **Phase 14 (Windows deployment)**. All planned phases are done; see the open items under each requirement.
+Last updated: 2026-12-09, end of **Phase 15 (course catalogue collection, user-requested)**. All planned phases are done; see the open items under each requirement.
 
-Test run: `.venv\Scripts\python.exe -m pytest -q` → **451 passed** (includes `node --check` of every frontend script) (includes one integration test with the real all-MiniLM-L6-v2 model; it is skipped automatically if the model is not installed) (Python 3.13.7, SQLite 3.50.4).
+Test run: `.venv\Scripts\python.exe -m pytest -q` → **472 passed** (includes `node --check` of every frontend script) (includes one integration test with the real all-MiniLM-L6-v2 model; it is skipped automatically if the model is not installed) (Python 3.13.7, SQLite 3.50.4).
 
 Fresh-copy install test (P14), on the development PC:
 - Copied only the files git delivers (no `.venv`, `.env`, database or model) into a new folder whose path contains spaces.
@@ -104,6 +104,12 @@ Manual browser check (P2):
 - No CSP violations and no server errors.
 
 "Schema ready" means the tables and constraints exist and are tested, but there is no service, API or UI for the feature yet. That still counts as *Not implemented* or *Partially implemented* until the owning phase is done.
+
+## User-requested additions (not in the synopsis)
+
+| ID | Requirement | Status | Notes |
+|---|---|---|---|
+| USR-01 | Collect NPTEL and free courses from websites, store them, recommend from them (requested 2026-12-09) | Implemented and tested | P15. Sources: **NPTEL** (3,482 courses, weekly outlines, runs) and **MIT OpenCourseWare** (2,585 self-paced courses), the only checked sites whose robots.txt and terms allow it. Not collected: edX and Coursera (terms forbid it), Khan Academy (bot challenge), SWAYAM (terms unreadable). robots.txt obeyed, ≥ 1 s between requests, scheduled refresh (default 7 days) plus "Collect now". Records are unverified with source URL and date ("collected" freshness, below human-verified); hand-entered and CSV records never overwritten. Live check: 3,482 + 15 NPTEL detail pages and 15 OCW pages read with no errors; the full collection was started on the real database on 2026-12-09. Real-data check on a database copy: a real syllabus (stacks/queues, BSTs, graph traversal, hashing) matched against 3,482 collected NPTEL courses in 77 s and gave 5 recommendations. **Known weakness:** until each course's weekly outline is collected, matching uses titles only and makes title-level mistakes (e.g. "Queueing Theory" for "Stacks and queues", similarity 0.65); faculty labels and threshold evaluation are needed before trusting the bands. Tests: `test_catalog.py` (20) |
 
 ## Synopsis requirements
 

@@ -6,11 +6,12 @@ from flask import Blueprint, g, jsonify, request
 from backend.database.db import get_db
 from backend.services import nptel_service
 from backend.utils.security import login_required, role_required
-from backend.utils.validation import ValidationError, json_body
+from backend.utils.validation import query_int, ValidationError, json_body
 
 bp = Blueprint("nptel", __name__, url_prefix="/api/nptel")
 
-STATUS_FILTERS = {"verified", "unverified", "stale", "sample", "running", "upcoming", "ended", "unknown"}
+STATUS_FILTERS = {"verified", "unverified", "stale", "sample", "running", "upcoming", "ended", "unknown",
+                  "collected", "self_paced", "hidden"}
 
 
 @bp.get("/courses")
@@ -20,7 +21,10 @@ def courses_list():
     status = request.args.get("status") or None
     if status is not None and status not in STATUS_FILTERS:
         raise ValidationError(f"'status' must be one of: {', '.join(sorted(STATUS_FILTERS))}.", "status")
-    return jsonify({"items": nptel_service.list_courses(get_db(), q=q, status=status)})
+    provider = (request.args.get("provider") or "").strip()[:100] or None
+    limit = query_int("limit", default=0, minimum=0, maximum=100000)       # 0 = all (pickers need the full list)
+    items = nptel_service.list_courses(get_db(), q=q, status=status, provider=provider)
+    return jsonify({"items": items[:limit] if limit else items, "total": len(items)})
 
 
 @bp.get("/courses/<int:course_id>")

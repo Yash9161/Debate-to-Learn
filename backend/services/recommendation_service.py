@@ -179,12 +179,12 @@ def run_for_student(conn, student_id: int, *, user_id: int) -> int:
             if prereq_graph.node("nptel_course", cid) in in_cycle:
                 flags.append({"code": "prerequisite_cycle", "message": "This course is part of a prerequisite cycle; see the prerequisites report."})
 
-            avail = nptel_service.availability(runs_by_course.get(cid, []))
+            avail = nptel_service.availability(runs_by_course.get(cid, []), self_paced=bool(course["self_paced"]))
             if avail["status"] == "unknown":
                 flags.append({"code": "availability_unknown", "message": "No run dates are recorded, so availability is unknown."})
             fresh = nptel_service.freshness(course, max_age)
             if fresh["status"] != "verified":
-                flags.append({"code": f"data_{fresh['status']}", "message": f"NPTEL data: {fresh['label']}."})
+                flags.append({"code": f"data_{fresh['status']}", "message": f"{course['provider']} data: {fresh['label']}."})
 
             fac = max((needs.get(gp["topic_id"], 0) / 3 * gap_sims[gp["topic_id"]] for gp in gaps), default=0.0)
             factors = {"coverage": round(cov, 6), "prereq_fit": round(prereq, 6), "redundancy": round(red, 6),
@@ -242,7 +242,7 @@ def latest(conn, student_id: int) -> dict:
     calibrated_now = bool(thr_row and thr_row["calibration"] == "evaluated")
     out_items = []
     for r in conn.execute(
-            """SELECT rec.*, n.title, n.external_id, n.institute, n.url, n.is_sample, n.duration_weeks
+            """SELECT rec.*, n.title, n.external_id, n.institute, n.url, n.is_sample, n.duration_weeks, n.provider, n.self_paced
                FROM recommendations rec JOIN nptel_courses n ON n.id = rec.nptel_course_id
                WHERE rec.run_id = ? ORDER BY rec.rank""", (run["id"],)):
         d = json.loads(r["factors_json"])
@@ -254,7 +254,7 @@ def latest(conn, student_id: int) -> dict:
                           "confidence_level": "high" if cval >= 0.75 else "medium" if cval >= 0.5 else "low",
                           "nptel_course_id": r["nptel_course_id"], "title": r["title"], "external_id": r["external_id"],
                           "institute": r["institute"], "url": r["url"], "is_sample": r["is_sample"],
-                          "duration_weeks": r["duration_weeks"], **d, "flags": json.loads(r["uncertainty_json"] or "[]")})
+                          "duration_weeks": r["duration_weeks"], "provider": r["provider"], **d, "flags": json.loads(r["uncertainty_json"] or "[]")})
     reason = snap.get("reason")
     return {
         "run": {"id": run["id"], "created_at": run["created_at"], "created_by_name": run["created_by_name"],

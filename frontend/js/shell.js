@@ -8,7 +8,7 @@
       ["Overview", [["Dashboard", "/admin/index.html"]]],
       ["People", [["Users", "/admin/users.html"], ["Faculty", "/admin/faculty.html"], ["Students", "/admin/students.html"]]],
       ["Academics", [["Institution", "/admin/institution.html"], ["Courses", "/admin/courses.html"], ["Honours rules", "/admin/honours.html"]]],
-      ["Data", [["NPTEL courses", "/admin/nptel.html"], ["CSV / Excel import", "/admin/import.html"]]],
+      ["Data", [["Courses (NPTEL & free)", "/admin/nptel.html"], ["Course catalogue", "/admin/catalog.html"], ["CSV / Excel import", "/admin/import.html"]]],
       ["AI", [["Matching & model", "/admin/ai.html"], ["Knowledge graph", "/admin/kg.html"], ["Evaluation", "/admin/evaluation.html"]]],
     ],
     faculty: [["Faculty", [["Dashboard", "/faculty/index.html"], ["Syllabi", "/faculty/syllabi.html"], ["NPTEL matching", "/faculty/matching.html"], ["Competency", "/faculty/competency.html"], ["Compare versions", "/faculty/compare.html"], ["Recommendations", "/faculty/recommendations.html"], ["Prerequisites", "/faculty/prerequisites.html"], ["Knowledge graph", "/faculty/kg.html"], ["Evaluation", "/faculty/evaluation.html"]]]],

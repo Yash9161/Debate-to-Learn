@@ -17,6 +17,7 @@ from backend.routes.dashboard import bp as dashboard_bp
 from backend.routes.feedback import bp as feedback_bp
 from backend.routes.curriculum import bp as curriculum_bp
 from backend.routes.evaluation import bp as evaluation_bp
+from backend.routes.catalog import bp as catalog_bp
 from backend.routes.explain import bp as explain_bp
 from backend.routes.health import bp as health_bp
 from backend.routes.kg import bp as kg_bp
@@ -61,6 +62,7 @@ def create_app(config: Config | None = None) -> Flask:
     app.register_blueprint(feedback_bp)
     app.register_blueprint(curriculum_bp)
     app.register_blueprint(evaluation_bp)
+    app.register_blueprint(catalog_bp)
 
     frontend_dir = Path(app.config["FRONTEND_DIR"])
 

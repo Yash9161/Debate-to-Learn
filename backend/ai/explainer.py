@@ -41,7 +41,7 @@ def recommendation(item: dict, weights: dict, *, rank: int, recommended: bool, t
         sentences.append(f"No prerequisites are recorded for this course, so prerequisite fit is the neutral value "
                          f"{f['prereq_fit']:.2f}.")
     sentences.append(f"Availability: {item['availability']['label']} (factor {f['availability']:.2f}).")
-    sentences.append(f"NPTEL data: {item['freshness']['label']} (factor {f['freshness']:.2f}).")
+    sentences.append(f"{item.get('provider') or 'NPTEL'} data: {item['freshness']['label']} (factor {f['freshness']:.2f}).")
     if f["redundancy"] > 0:
         sentences.append(f"{pct(f['redundancy'])} of its matched content targets topics you have already mastered, "
                          f"which lowers the score.")

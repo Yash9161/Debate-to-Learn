@@ -66,6 +66,15 @@ def freshness(course: sqlite3.Row | dict, max_age_days: int, today: date | None 
     if course["is_sample"]:
         return {"status": "sample", "label": "Sample (not real data)", "age_days": None}
     if not course["is_verified"] or not last:
+        collected = _get(course, "collected_at")
+        if collected:
+            # Fetched automatically from the official page: fresher than unverified, but not checked by a person.
+            age = (today - date.fromisoformat(collected[:10])).days
+            src = _get(course, "collector") or "the official site"
+            if age > max_age_days:
+                return {"status": "stale", "label": f"Stale: collected from {src} {age} days ago", "age_days": age}
+            return {"status": "collected", "label": f"Collected from {src} on {collected[:10]} (not checked by a person)",
+                    "age_days": age}
         return {"status": "unverified", "label": "Not verified", "age_days": None}
     age = (today - date.fromisoformat(last)).days
     if age > max_age_days:
@@ -73,10 +82,20 @@ def freshness(course: sqlite3.Row | dict, max_age_days: int, today: date | None 
     return {"status": "verified", "label": f"Verified {last}", "age_days": age}
 
 
-def availability(runs: list, today: date | None = None) -> dict:
-    """Derived only from stored run dates; 'unknown' when dates are missing."""
+def _get(row, key):
+    try:
+        return row[key]
+    except (KeyError, IndexError):
+        return None
+
+
+def availability(runs: list, today: date | None = None, *, self_paced: bool = False) -> dict:
+    """Derived only from stored run dates; 'unknown' when dates are missing. Self-paced courses
+    (no fixed runs, e.g. MIT OpenCourseWare) can be started any time."""
     today = today or _today()
     iso = today.isoformat()
+    if self_paced and not runs:
+        return {"status": "self_paced", "label": "Self-paced: can start any time", "run_period": None}
     if not runs:
         return {"status": "unknown", "label": "No run data", "run_period": None}
     running = [r for r in runs if r["start_date"] and r["end_date"] and r["start_date"] <= iso <= r["end_date"]]
@@ -97,17 +116,29 @@ def availability(runs: list, today: date | None = None) -> dict:
 def course_json(conn, c: sqlite3.Row, runs: list, *, max_age: int, detail: bool = False) -> dict:
     out = dict(c)
     out["freshness"] = freshness(c, max_age)
-    out["availability"] = availability(runs)
+    out["availability"] = availability(runs, self_paced=bool(_get(c, "self_paced")))
     if detail:
         out["runs"] = [dict(r) for r in runs]
         out["modules"] = [dict(m) for m in model.modules(conn, c["id"])]
     return out
 
 
-def list_courses(conn, *, q: str | None, status: str | None) -> list[dict]:
+LIST_OMIT = ("description", "prerequisites_text")     # long texts: only in the course detail
+
+
+def list_courses(conn, *, q: str | None, status: str | None, provider: str | None = None) -> list[dict]:
     max_age = int(settings.get(conn, "nptel.freshness_max_age_days"))
     by_course = model.runs_by_course(conn)
-    items = [course_json(conn, c, by_course.get(c["id"], []), max_age=max_age) for c in model.list_courses(conn, q=q)]
+    items = []
+    for c in model.list_courses(conn, q=q):
+        if provider and c["provider"] != provider:
+            continue
+        item = course_json(conn, c, by_course.get(c["id"], []), max_age=max_age)
+        for k in LIST_OMIT:
+            item.pop(k, None)
+        items.append(item)
+    if status == "hidden":
+        return [i for i in items if i["hidden"]]
     if status:
         items = [i for i in items if i["freshness"]["status"] == status or i["availability"]["status"] == status]
     return items

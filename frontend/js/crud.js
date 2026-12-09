@@ -84,7 +84,10 @@
       if (!res.ok) { setAlert(status, "danger", res.data.error || "Could not load data."); return; }
       setAlert(status, null, "");
       rowsCache = res.data.items;
-      section.querySelector("[data-count]").textContent = rowsCache.length + (rowsCache.length === 1 ? " record" : " records");
+      const total = res.data.total;
+      section.querySelector("[data-count]").textContent = total !== undefined && total > rowsCache.length
+        ? `showing ${rowsCache.length} of ${total} records; search or filter to narrow`
+        : rowsCache.length + (rowsCache.length === 1 ? " record" : " records");
       tbody.replaceChildren();
       if (!rowsCache.length) {
         tbody.append(el("tr", { class: "table-empty" }, el("td", { colspan: cfg.columns.length + 1 }, cfg.emptyText || "Nothing here yet.")));

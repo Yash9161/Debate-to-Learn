@@ -2,25 +2,30 @@ DLE.initShell("admin").then(() => {
   const { el, setAlert, sampleBadge, fmt } = DLE;
   const page = document.getElementById("page");
 
-  const FRESH = { verified: "text-bg-success", stale: "text-bg-warning", unverified: "text-bg-secondary", sample: "badge-sample" };
-  const AVAIL = { running: "text-bg-success", upcoming: "text-bg-info", ended: "text-bg-secondary", unknown: "text-bg-light border" };
+  const FRESH = { verified: "text-bg-success", collected: "text-bg-info", stale: "text-bg-warning", unverified: "text-bg-secondary", sample: "badge-sample" };
+  const AVAIL = { running: "text-bg-success", upcoming: "text-bg-info", ended: "text-bg-secondary", unknown: "text-bg-light border", self_paced: "text-bg-success" };
   const badge = (cls, text) => el("span", { class: `badge badge-status ${cls}` }, text);
 
   // ---------------------------------------------------------------- filters
   const search = el("input", { class: "form-control form-control-sm", type: "search", placeholder: "Search title, ID, institute…", "aria-label": "Search" });
   const status = el("select", { class: "form-select form-select-sm", "aria-label": "Filter" },
-    [["", "All courses"], ["unverified", "Not verified"], ["stale", "Stale verification"], ["verified", "Verified"],
-     ["sample", "Sample"], ["running", "Running now"], ["upcoming", "Upcoming run"], ["unknown", "No run dates"]]
+    [["", "All courses"], ["unverified", "Not verified"], ["collected", "Collected automatically"], ["stale", "Stale"],
+     ["verified", "Verified"], ["sample", "Sample"], ["running", "Running now"], ["upcoming", "Upcoming run"],
+     ["self_paced", "Self-paced"], ["unknown", "No run dates"], ["hidden", "Hidden"]]
       .map(([v, l]) => el("option", { value: v }, l)));
+  const provider = el("select", { class: "form-select form-select-sm", "aria-label": "Provider" },
+    [["", "All providers"], ["NPTEL", "NPTEL"], ["MIT OpenCourseWare", "MIT OpenCourseWare"]].map(([v, l]) => el("option", { value: v }, l)));
   const filterBar = el("div", { class: "d-flex flex-wrap gap-2 mb-3" },
-    el("div", { class: "flex-grow-1" }, search), el("div", {}, status));
+    el("div", { class: "flex-grow-1" }, search), el("div", {}, provider), el("div", {}, status));
   page.append(filterBar);
 
   function listUrl() {
     const p = new URLSearchParams();
     if (search.value.trim()) p.set("q", search.value.trim());
     if (status.value) p.set("status", status.value);
-    return "/api/nptel/courses" + (p.toString() ? "?" + p : "");
+    if (provider.value) p.set("provider", provider.value);
+    p.set("limit", "300");
+    return "/api/nptel/courses?" + p;
   }
 
   const table = DLE.crud({
@@ -29,8 +34,9 @@ DLE.initShell("admin").then(() => {
     createUrl: "/api/nptel/courses", itemUrl: (r) => `/api/nptel/courses/${r.id}`, canDelete: true,
     emptyText: "No NPTEL courses match. Add one, or import a CSV/Excel file on the Import page.",
     columns: [
-      { label: "Title", render: (r) => el("div", {}, el("div", { class: "fw-medium" }, r.title),
-        el("div", { class: "small text-secondary" }, [r.external_id, r.institute].filter(Boolean).join(" · ") || "—")) },
+      { label: "Title", render: (r) => el("div", {}, el("div", { class: "fw-medium" }, r.title,
+          r.hidden ? el("span", { class: "badge text-bg-dark ms-1", title: "Excluded from matching and recommendations" }, "hidden") : null),
+        el("div", { class: "small text-secondary" }, [r.provider, r.external_id, r.institute].filter(Boolean).join(" · ") || "—")) },
       { key: "duration_weeks", label: "Weeks" },
       { key: "module_count", label: "Modules" },
       { label: "Availability", render: (r) => badge(AVAIL[r.availability.status], r.availability.label) },
@@ -48,12 +54,19 @@ DLE.initShell("admin").then(() => {
       { name: "prerequisites_text", label: "Prerequisites (as stated by NPTEL)", type: "textarea", maxlength: 2000,
         help: "Stored as text only. Prerequisite links are added separately and never guessed." },
     ],
-    actions: [{ label: "Runs & modules", onClick: (row, reload) => openDetail(row.id, reload) }],
+    actions: [{ label: "Runs & modules", onClick: (row, reload) => openDetail(row.id, reload) },
+      { label: "Hide / unhide", onClick: async (row, reload) => {
+        const r = await DLE.api(`/api/catalog/courses/${row.id}/hidden`, { method: "POST", body: { hidden: !row.hidden } });
+        if (!r.ok) { DLE.toast(r.data.error); return; }
+        DLE.toast(r.data.hidden ? "Hidden: left out of the next matching run." : "Shown again from the next matching run.");
+        reload();
+      } }],
   });
 
   let timer;
   search.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(table.reload, 250); });
   status.addEventListener("change", table.reload);
+  provider.addEventListener("change", table.reload);
 
   // ---------------------------------------------------------------- detail modal
   async function openDetail(id, reloadList) {

@@ -28,6 +28,7 @@ This is a self-review by the developer tooling, not an independent penetration t
 | 18 | Read-only operations | Pass | curriculum comparison runs under `PRAGMA query_only`; approved syllabus versions and confirmed rule sets are frozen by DB triggers | `test_compare.py`, `test_syllabus_api.py`, `test_explain_honours.py` |
 | 19 | Database integrity | Pass | foreign keys ON, WAL, busy_timeout 5000 ms, transactions, CHECK constraints | `test_db.py` |
 | 20 | Third-party code | Pass | Bootstrap 5.3.9 and Chart.js 4.6.3 vendored and checked against their published SHA-512; kept byte-for-byte by `.gitattributes`; no CDN | manual check |
+| 21 | Outbound requests (catalogue collector) | Pass | only `https://` URLs built from a fixed list of two sites (no user-supplied URLs, so no SSRF); robots.txt read and obeyed per host, unreadable robots.txt blocks the host; ≥ 1 s between requests; identifying User-Agent; 30 s timeout; 8 MB size limit; no cookies, no JavaScript, no bypassing of bot challenges; pages are parsed as text, never executed | `test_catalog.py` |
 
 ## Open items and accepted risks
 

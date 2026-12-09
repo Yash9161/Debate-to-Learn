@@ -25,13 +25,14 @@ def _calibrated(conn, threshold_id: int | None) -> bool:
 def _item(r: sqlite3.Row) -> dict:
     d = json.loads(r["factors_json"])
     return {"id": r["id"], "rank": r["rank"], "recommended": bool(r["recommended"]), "score": r["score"],
-            "nptel_course_id": r["nptel_course_id"], "title": r["title"], **d,
+            "nptel_course_id": r["nptel_course_id"], "title": r["title"],
+            "provider": r["provider"] if "provider" in r.keys() else "NPTEL", **d,
             "flags": json.loads(r["uncertainty_json"] or "[]"), "stored_confidence": r["confidence"]}
 
 
 def _run_items(conn, run_id: int) -> list[dict]:
     return [_item(r) for r in conn.execute(
-        """SELECT rec.*, n.title FROM recommendations rec JOIN nptel_courses n ON n.id = rec.nptel_course_id
+        """SELECT rec.*, n.title, n.provider FROM recommendations rec JOIN nptel_courses n ON n.id = rec.nptel_course_id
            WHERE rec.run_id = ? ORDER BY rec.rank""", (run_id,))]
 
 
@@ -67,7 +68,7 @@ def _freshness(conn, run: sqlite3.Row, snap: dict, item: dict) -> dict:
 
 
 def explanation(conn, rec_id: int, *, viewer: sqlite3.Row) -> dict:
-    r = conn.execute("""SELECT rec.*, n.title, run.student_id, run.threshold_id, run.data_snapshot_json, run.created_at AS run_at,
+    r = conn.execute("""SELECT rec.*, n.title, n.provider, run.student_id, run.threshold_id, run.data_snapshot_json, run.created_at AS run_at,
                                run.id AS run_id FROM recommendations rec JOIN nptel_courses n ON n.id = rec.nptel_course_id
                         JOIN recommendation_runs run ON run.id = rec.run_id WHERE rec.id = ?""", (rec_id,)).fetchone()
     if r is None:

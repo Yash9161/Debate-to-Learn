@@ -48,19 +48,23 @@ def module_text(m) -> str:
 
 
 def _targets(conn, include_sample: bool) -> dict[str, list[sqlite3.Row]]:
-    sample_clause = "" if include_sample else " AND c.is_sample = 0"
+    sample_clause = (" AND c.hidden = 0" if include_sample else " AND c.is_sample = 0 AND c.hidden = 0")
     modules = conn.execute(
         f"""SELECT m.id, m.title, m.topics_text, m.week_no, m.is_sample, c.id AS course_id, c.title AS course_title,
                    c.external_id FROM nptel_modules m JOIN nptel_courses c ON c.id = m.course_id
             WHERE 1 = 1{sample_clause} ORDER BY m.id""").fetchall()
     courses = conn.execute(
-        f"""SELECT c.id, c.title, c.discipline, c.is_sample, c.external_id FROM nptel_courses c
+        f"""SELECT c.id, c.title, c.description, c.discipline, c.is_sample, c.external_id FROM nptel_courses c
             WHERE 1 = 1{sample_clause} ORDER BY c.id""").fetchall()
     return {"nptel_module": modules, "nptel_course": courses}
 
 
 def _target_text(target_type: str, row) -> str:
-    return module_text(row) if target_type == "nptel_module" else row["title"]
+    if target_type == "nptel_module":
+        return module_text(row)
+    # Course-level target: the title, plus the official description when one was collected.
+    desc = (row["description"] or "").strip() if "description" in row.keys() else ""
+    return f"{row['title']}. {desc[:600]}" if desc else row["title"]
 
 
 # ---------------------------------------------------------------- run
@@ -286,7 +290,7 @@ def evaluate(conn, embedder, *, user_id: int | None, threshold_id: int | None = 
     # Text for each labelled pair (skip pairs whose topic or target was deleted).
     topic_text = {r["id"]: r["text"] for r in conn.execute("SELECT id, text FROM topics")}
     mods = {r["id"]: r for r in conn.execute("SELECT id, title, topics_text FROM nptel_modules")}
-    courses = {r["id"]: r for r in conn.execute("SELECT id, title FROM nptel_courses")}
+    courses = {r["id"]: r for r in conn.execute("SELECT id, title, description FROM nptel_courses")}
     usable = []
     for (tid, ttype, target_id), label in pairs_raw:
         target = (mods if ttype == "nptel_module" else courses).get(target_id)

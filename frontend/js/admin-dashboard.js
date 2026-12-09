@@ -10,8 +10,8 @@
   const users = Object.values(d.users).reduce((a, u) => a + u.active + u.inactive, 0);
   const inactive = Object.values(d.users).reduce((a, u) => a + u.inactive, 0);
   const SYL = ["approved", "draft", "extraction_failed", "rejected"];
-  const FRESH = [["verified", "Verified", C.blue], ["stale", "Stale", C.amber], ["unverified", "Not verified", "#d4d4d4"], ["sample", "Sample", "#f3d9a6"]];
-  const AVAIL = [["running", "Running", C.blue], ["upcoming", "Upcoming", C.cyan], ["ended", "Ended", C.grey], ["unknown", "Unknown", "#d4d4d4"]];
+  const FRESH = [["verified", "Verified", C.blue], ["collected", "Collected", C.cyan], ["stale", "Stale", C.amber], ["unverified", "Not verified", "#d4d4d4"], ["sample", "Sample", "#f3d9a6"]];
+  const AVAIL = [["running", "Running", C.blue], ["upcoming", "Upcoming", C.cyan], ["self_paced", "Self-paced", "#7dd3fc"], ["ended", "Ended", C.grey], ["unknown", "Unknown", "#d4d4d4"]];
   const PATHS = [["feasible", "Feasible", C.blue], ["feasible_with_unknowns", "With unknowns", C.amber], ["infeasible", "Not feasible", C.red], ["empty", "Empty", "#d4d4d4"]];
   const th = d.matching.thresholds;
   box.replaceChildren(
