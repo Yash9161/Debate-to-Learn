@@ -2,35 +2,36 @@
 DLE.initShell("faculty").then(async () => {
   const { el, setAlert, sampleBadge } = DLE;
   const page = document.getElementById("page");
-  const BAND = { strong: "text-bg-success", partial: "text-bg-info", weak: "text-bg-warning", none: "text-bg-light border" };
+  const BAND = { strong: "text-bg-success", partial: "text-bg-info", weak: "text-bg-warning", none: "text-bg-secondary" };
+  const SHOW = 3;   // matches shown per topic before "more"
   const LABELS = [["match", "Match", "btn-outline-success"], ["partial", "Partial", "btn-outline-primary"], ["no_match", "No match", "btn-outline-danger"]];
 
   const select = el("select", { class: "form-select", id: "mt-version" });
   const runBtn = el("button", { class: "btn btn-primary", type: "button" }, "Run matching");
-  const onlyBand = el("select", { class: "form-select form-select-sm", "aria-label": "Show" },
-    el("option", { value: "all" }, "Show all stored matches"), el("option", { value: "weak" }, "Hide below 'weak'"));
+  const onlyBand = el("select", { class: "form-select form-select-sm" },
+    el("option", { value: "weak" }, "At or above 'weak'"), el("option", { value: "all" }, "All stored matches"));
   const status = el("div");
   const results = el("div");
 
-  page.append(el("section", { class: "card mb-3" }, el("div", { class: "card-body" },
-    el("div", { class: "row g-2 align-items-end" },
-      el("div", { class: "col-md-7" }, el("label", { class: "form-label", for: "mt-version" }, "Approved syllabus version"), select),
-      el("div", { class: "col-md-5 d-flex gap-2" }, runBtn)),
-    el("div", { class: "alert alert-info small mt-3 mb-0" },
-      "A similarity score shows that two texts are about related things. It is evidence, not proof that an NPTEL module " +
-      "covers the topic. Label the matches you are sure about; unlabelled matches are not used as ground truth."))),
+  page.append(el("div", { class: "row g-2 align-items-end mb-2" },
+      el("div", { class: "col-md-7" }, DLE.field({ label: "Approved syllabus version", input: select, cls: "mb-0" })),
+      el("div", { class: "col-md-5" }, runBtn)),
+    el("p", { class: "small text-secondary mb-3" },
+      "Similarity is evidence that two texts are about related things, not proof that a module covers the topic. " +
+      "Label the matches you are sure about; only labelled matches are used as ground truth."),
     status, results);
 
   const vres = await DLE.api("/api/alignment/versions");
-  if (!vres.ok) { setAlert(status, "danger", vres.data.error); return; }
+  if (!vres.ok) { status.replaceChildren(DLE.errorState(vres.data.error, () => location.reload())); return; }
   if (!vres.data.items.length) {
-    setAlert(status, "info", "No approved syllabus versions yet. Approve a syllabus on the Syllabi page first.");
+    results.replaceChildren(DLE.emptyState("No approved syllabus versions yet", "Approve a syllabus on the Syllabi page first.",
+      el("a", { class: "btn btn-sm btn-outline-secondary", href: "/faculty/syllabi.html" }, "Go to Syllabi")));
     runBtn.disabled = true;
     return;
   }
   for (const v of vres.data.items) {
     select.append(el("option", { value: v.id },
-      `${v.course_code} – ${v.course_title} · ${v.version_label}${v.is_sample ? " (sample)" : ""} · ${v.last_run_at ? "matched " + v.last_run_at.slice(0, 10) : "not matched yet"}`));
+      `${v.course_code} – ${v.course_title} · ${v.version_label}${v.is_sample ? " (sample)" : ""} · ${v.last_run_at ? "matched " + DLE.when(v.last_run_at, { time: false }) : "not matched yet"}`));
   }
   const wanted = new URLSearchParams(window.location.search).get("version");
   if (wanted && [...select.options].some((o) => o.value === wanted)) select.value = wanted;
@@ -39,9 +40,9 @@ DLE.initShell("faculty").then(async () => {
 
   async function load() {
     setAlert(status, null, "");
-    results.replaceChildren(el("p", { class: "text-secondary" }, "Loading…"));
+    results.replaceChildren(DLE.skeleton(6));
     const res = await DLE.api(`/api/alignment?version_id=${select.value}`);
-    if (!res.ok) { setAlert(status, "danger", res.data.error); results.replaceChildren(); return; }
+    if (!res.ok) { results.replaceChildren(DLE.errorState(res.data.error, load)); return; }
     data = res.data;
     render();
   }
@@ -67,57 +68,70 @@ DLE.initShell("faculty").then(async () => {
 
   function matchRow(topic, m) {
     const sub = m.target_type === "nptel_module"
-      ? `${m.course_title}${m.week_no ? " · week " + m.week_no : ""}${m.topics_text ? " · " + m.topics_text : ""}`
-      : (m.external_id || "NPTEL course");
+      ? `${m.course_title}${m.week_no ? " · week " + m.week_no : ""}`
+      : (m.external_id || "Course description");
     const others = Object.entries(m.label_counts || {}).map(([k, n]) => `${k.replace("_", " ")}: ${n}`).join(", ");
-    return el("li", { class: "list-group-item d-flex flex-wrap align-items-center gap-2" },
-      el("span", { class: `badge badge-status ${BAND[m.band]}`, title: "Band from the thresholds used in this run" }, m.band),
-      el("span", { class: "font-monospace small", title: "Cosine similarity" }, m.cosine.toFixed(2)),
-      el("div", { class: "flex-grow-1" }, el("div", {}, m.title, m.is_sample ? sampleBadge() : null),
-        el("div", { class: "small text-secondary" }, sub), others ? el("div", { class: "small text-secondary" }, "All labels: " + others) : null),
+    return el("li", { class: "d-flex flex-wrap align-items-start gap-2 py-2 border-top" },
+      el("div", { class: "d-flex align-items-center gap-2", style: null },
+        el("span", { class: `badge badge-status ${BAND[m.band]}`, title: "Band from this run's thresholds" }, m.band),
+        el("span", { class: "small text-secondary", title: "Cosine similarity" }, m.cosine.toFixed(2))),
+      el("div", { class: "flex-grow-1 min-w-0" }, el("div", {}, m.title, m.is_sample ? sampleBadge() : null),
+        el("div", { class: "small text-secondary" }, sub), others ? el("div", { class: "small text-secondary" }, "Labels so far: " + others) : null),
       labelButtons(topic, m));
+  }
+
+  function matchList(topic, items) {
+    if (!items.length) return el("p", { class: "small text-secondary mb-0" }, "Nothing at or above the weak threshold.");
+    const first = el("ul", { class: "list-unstyled mb-0" }, items.slice(0, SHOW).map((m) => matchRow(topic, m)));
+    if (items.length <= SHOW) return first;
+    return el("div", {}, first, el("details", {}, el("summary", { class: "small py-1" }, `${DLE.plural(items.length - SHOW, "more match", "more matches")}`),
+      el("ul", { class: "list-unstyled mb-0" }, items.slice(SHOW).map((m) => matchRow(topic, m)))));
   }
 
   function render() {
     results.replaceChildren();
     if (!data.run) {
-      results.append(el("div", { class: "alert alert-secondary" }, "This version has not been matched yet. Click Run matching."));
+      results.append(DLE.emptyState("This version has not been matched yet", "Run matching to find the closest NPTEL modules and courses for each topic."));
       return;
     }
     const r = data.run;
     const thr = r.thresholds;
-    results.append(el("div", { class: "small text-secondary mb-3" },
-      `Run ${r.created_at.replace("T", " ").slice(0, 16)} UTC by ${r.created_by_name || "—"} · model ${r.model_name} · ` +
-      `bands: strong ≥ ${thr.strong}, partial ≥ ${thr.partial}, weak ≥ ${thr.weak} (${thr.calibration === "evaluated" ? "evaluated" : "uncalibrated – not yet checked against labels"})`,
-      data.version.is_sample ? el("div", {}, "This is a sample syllabus, so it is matched against sample NPTEL data too.") : null));
-    const hideNone = onlyBand.value === "weak";
-    results.append(el("div", { class: "d-flex justify-content-end mb-2" }, onlyBand));
-    for (const t of data.topics) {
-      const mods = t.matches.nptel_module.filter((m) => !hideNone || m.band !== "none");
-      const courses = t.matches.nptel_course.filter((m) => !hideNone || m.band !== "none");
-      results.append(el("section", { class: "card mb-3" }, el("div", { class: "card-body" },
+    const all = onlyBand.value === "all";
+    const keep = (m) => all || m.band !== "none";
+    results.append(
+      el("div", { class: "d-flex flex-wrap align-items-end gap-2 mb-3" },
+        el("p", { class: "small text-secondary mb-0 flex-grow-1" },
+          `Run ${DLE.when(r.created_at)} by ${r.created_by_name || "—"} · model ${r.model_name} · bands: strong ≥ ${thr.strong}, partial ≥ ${thr.partial}, weak ≥ ${thr.weak} `,
+          el("span", { class: `badge badge-status ${thr.calibration === "evaluated" ? "text-bg-success" : "text-bg-warning"}` },
+            thr.calibration === "evaluated" ? "evaluated" : "uncalibrated"),
+          data.version.is_sample ? " · sample syllabus, so sample NPTEL data is included" : ""),
+        el("div", {}, DLE.field({ label: "Show", input: onlyBand, cls: "mb-0" }))));
+    const panel = el("div", { class: "card" });
+    data.topics.forEach((t, i) => {
+      const mods = t.matches.nptel_module.filter(keep);
+      const courses = t.matches.nptel_course.filter(keep);
+      panel.append(el("section", { class: `card-body ${i ? "border-top" : ""}`, "aria-label": t.text },
         el("div", { class: "small text-secondary" }, t.unit_no ? `Unit ${t.unit_no}${t.unit_title ? " – " + t.unit_title : ""}` : "No unit"),
-        el("h2", { class: "h6 mb-2" }, t.text),
-        el("div", { class: "small fw-semibold text-secondary text-uppercase mt-2" }, "Closest NPTEL modules"),
-        mods.length ? el("ul", { class: "list-group list-group-flush" }, mods.map((m) => matchRow(t, m)))
-          : el("p", { class: "small text-secondary mb-0" }, "No module at or above the weak threshold."),
-        el("details", { class: "mt-2" }, el("summary", { class: "small" }, `Closest NPTEL courses (${courses.length})`),
-          courses.length ? el("ul", { class: "list-group list-group-flush mt-1" }, courses.map((m) => matchRow(t, m)))
-            : el("p", { class: "small text-secondary mb-0" }, "None.")))));
-    }
+        el("h2", { class: "h6 mb-1" }, t.text),
+        el("h3", { class: "small fw-semibold text-secondary mt-2 mb-0" }, "Closest weekly modules"),
+        matchList(t, mods),
+        courses.length ? el("details", { class: "mt-1" }, el("summary", { class: "small py-1" }, `Course-level matches (${courses.length})`),
+          el("ul", { class: "list-unstyled mb-0" }, courses.map((m) => matchRow(t, m)))) : null));
+    });
+    results.append(panel);
   }
 
   runBtn.addEventListener("click", async () => {
-    runBtn.disabled = true; runBtn.textContent = "Matching… (the first run loads the model, ~10 s)";
-    const res = await DLE.api("/api/alignment/run", { method: "POST", body: { version_id: Number(select.value) } });
-    runBtn.disabled = false; runBtn.textContent = "Run matching";
+    setAlert(status, null, "");
+    const res = await DLE.busy(runBtn, () => DLE.api("/api/alignment/run", { method: "POST", body: { version_id: Number(select.value) } }),
+      "Matching… (can take a few minutes)");
     if (!res.ok) {
-      setAlert(status, "danger", res.data.error + (res.data.how_to_fix ? " " + res.data.how_to_fix : ""));
+      status.replaceChildren(DLE.errorState(res.data.error + (res.data.how_to_fix ? " " + res.data.how_to_fix : "")));
       return;
     }
     DLE.toast("Matching finished.");
     const opt = select.selectedOptions[0];
-    opt.textContent = opt.textContent.replace(/ · (not matched yet|matched \d{4}-\d{2}-\d{2})$/, ` · matched ${res.data.run.created_at.slice(0, 10)}`);
+    opt.textContent = opt.textContent.replace(/ · (not matched yet|matched .+)$/, ` · matched ${DLE.when(res.data.run.created_at, { time: false })}`);
     data = res.data; render();
   });
   select.addEventListener("change", () => {
