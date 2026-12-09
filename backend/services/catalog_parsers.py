@@ -113,10 +113,14 @@ def parse_nptel_course(page: str) -> dict:
     the current run and the weekly outline."""
     about = re.search(r'<h2 id="about">.*?<div class="prose rich">(.*?)</div>\s*<div class="panel facts"', page, re.S)
     details = dict(re.findall(r"<dt>(.*?)</dt><dd>(.*?)</dd>", page, re.S))
-    if not about and not details:
-        raise FormatChanged("NPTEL course page: neither description nor details found")
     out: dict = {"description": None, "prerequisites_text": None, "level": None, "language": None,
-                 "duration_weeks": None, "run": None, "modules": []}
+                 "duration_weeks": None, "run": None, "modules": [], "not_published": False}
+    if not about and not details:
+        # NPTEL marks course pages it has not filled in yet; that is a valid page with no data, not a new layout.
+        if re.search(r'<h2 id="about">.*?<span class="na"[^>]*>[^<]*not available yet', page, re.S):
+            out["not_published"] = True
+            return out
+        raise FormatChanged("NPTEL course page: neither description nor details found")
     if about:
         body = about.group(1)
         labelled = dict((_text(k).strip(" :").upper(), _text(v).lstrip("  :").strip())

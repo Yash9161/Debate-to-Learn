@@ -113,6 +113,15 @@ def test_parse_nptel_course_page():
         cp.parse_nptel_course("<html>login page</html>")
 
 
+NOT_PUBLISHED = ('<section> <div class="sec-h"><h2 id="about">About the course</h2></div> <p class="sec-note">'
+                 '<span class="na" title="Data not available yet">Course description: not available yet</span></p> </section>')
+
+
+def test_nptel_page_not_filled_in_yet_is_valid_and_empty():
+    d = cp.parse_nptel_course(NOT_PUBLISHED)
+    assert d["not_published"] is True and d["description"] is None and d["modules"] == [] and d["run"] is None
+
+
 def test_run_labels_are_read_at_month_precision_and_never_guessed():
     assert cp.nptel_run_dates("Jul-Oct 2026") == ("2026-07-01", "2026-10-31")
     assert cp.nptel_run_dates("Nov-Feb 2027") == ("2026-11-01", "2027-02-28")
@@ -361,3 +370,11 @@ def test_course_list_is_light_and_can_be_capped(env):
     only = env["admin"].get("/api/nptel/courses?provider=NPTEL&status=collected").get_json()["items"]
     assert only and all(i["provider"] == "NPTEL" and i["freshness"]["status"] == "collected" for i in only)
     assert env["admin"].get("/api/nptel/courses?status=bogus").status_code == 400
+
+
+def test_collection_accepts_pages_nptel_has_not_filled_in(env, db_path):
+    env["web"].pages["https://nptel.ac.in/courses/111101002"] = NOT_PUBLISHED
+    r = env["admin"].post("/api/catalog/collect", {"source": "nptel"}).get_json()["status"]["runs"][0]
+    assert r["status"] == "completed" and r["errors"] == [] and r["details_fetched"] == 2
+    row = courses(db_path)["111101002"]
+    assert row["details_collected_at"] and row["description"] is None      # read, nothing invented; re-read later
