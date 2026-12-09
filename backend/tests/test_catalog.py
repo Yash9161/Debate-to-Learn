@@ -378,3 +378,22 @@ def test_collection_accepts_pages_nptel_has_not_filled_in(env, db_path):
     assert r["status"] == "completed" and r["errors"] == [] and r["details_fetched"] == 2
     row = courses(db_path)["111101002"]
     assert row["details_collected_at"] and row["description"] is None      # read, nothing invented; re-read later
+
+
+def test_matching_prefers_lessons_over_bare_titles(env, db_path):
+    """A course with a weekly outline is matched on its lessons only; a collected course without an outline
+    needs its description; a collected bare title is not a target at all; hand-entered courses are unchanged."""
+    env["admin"].post("/api/catalog/collect", {"source": "nptel"})     # 106101001 gets an outline, 111101002 does not
+    env["admin"].post("/api/catalog/collect", {"source": "ocw"})       # self-paced, with descriptions, no outlines
+    manual = env["admin"].post("/api/nptel/courses", {"title": "Hand entered queues course"}).get_json()["id"]
+    c = connect(db_path)
+    from backend.services import alignment_service
+    t = alignment_service._targets(c, include_sample=False)
+    ids = {r["external_id"] for r in t["nptel_course"]}
+    titled = {r["id"] for r in t["nptel_course"]}
+    module_courses = {r["external_id"] for r in t["nptel_module"]}
+    c.close()
+    assert "106101001" in module_courses and "106101001" not in ids          # lessons only, no title target
+    assert "111101002" not in ids                                            # collected bare title: not matched
+    assert {"ocw:6-006-algorithms-spring-2020", "ocw:18-06-linear-algebra-spring-2010"} <= ids   # title + description
+    assert manual in titled                                                  # hand-entered: unchanged

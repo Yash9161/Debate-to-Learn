@@ -53,9 +53,14 @@ def _targets(conn, include_sample: bool) -> dict[str, list[sqlite3.Row]]:
         f"""SELECT m.id, m.title, m.topics_text, m.week_no, m.is_sample, c.id AS course_id, c.title AS course_title,
                    c.external_id FROM nptel_modules m JOIN nptel_courses c ON c.id = m.course_id
             WHERE 1 = 1{sample_clause} ORDER BY m.id""").fetchall()
+    # Course-level targets only where there is no weekly outline: a bare title ("Queueing Theory") would otherwise
+    # compete with, and outscore, the specific lessons of real matches. Collected courses also need their official
+    # description; a collected title alone is not matched (it is matched once its outline or description arrives).
     courses = conn.execute(
         f"""SELECT c.id, c.title, c.description, c.discipline, c.is_sample, c.external_id FROM nptel_courses c
-            WHERE 1 = 1{sample_clause} ORDER BY c.id""").fetchall()
+            WHERE NOT EXISTS (SELECT 1 FROM nptel_modules m WHERE m.course_id = c.id)
+              AND (c.collector IS NULL OR length(trim(COALESCE(c.description, ''))) > 0){sample_clause}
+            ORDER BY c.id""").fetchall()
     return {"nptel_module": modules, "nptel_course": courses}
 
 
