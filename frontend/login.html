@@ -9,45 +9,35 @@
   <link rel="stylesheet" href="/css/app.css">
 </head>
 <body>
-  <div class="auth-wrap">
-    <section class="auth-hero" aria-hidden="true">
-      <div class="d-flex align-items-center gap-2 fw-bold fs-5 text-reset">
-        <span class="app-brand-mark">DL</span> DeepLearnEdu
-      </div>
-      <div class="hero-mesh">
-        <p class="eyebrow mb-3">Academic recommendation platform</p>
-        <h1 class="mb-3">Explainable, competency-based academic recommendations</h1>
-        <p class="fs-6 mb-0">Designed to connect syllabi, student records and NPTEL course data so that faculty and students can see
-          which courses close which gaps, and why.</p>
-      </div>
-      <p class="small mb-0">Final-year engineering project</p>
-    </section>
-
-    <main class="auth-panel">
-      <div class="auth-card">
-        <div class="d-lg-none d-flex align-items-center gap-2 fw-bold fs-5 mb-4">
-          <span class="app-brand-mark">DL</span> DeepLearnEdu
-        </div>
-        <h2 class="h3 mb-1">Sign in</h2>
-        <p class="text-secondary mb-4">Use the account your administrator gave you.</p>
+  <main class="auth-wrap">
+    <div class="w-100">
+      <a class="d-flex align-items-center justify-content-center gap-2 fw-semibold text-decoration-none text-reset mb-4" href="/">
+        <span class="app-brand-mark" aria-hidden="true">DL</span> DeepLearnEdu
+      </a>
+      <div class="auth-card mx-auto">
+        <h1 class="h2 mb-1">Sign in</h1>
+        <p class="text-secondary small mb-4">Use the account your administrator gave you. Students see their progress and recommended NPTEL courses;
+          faculty and administrators manage syllabi, records and recommendations.</p>
         <div id="login-error" class="alert alert-danger d-none" role="alert"></div>
         <form id="login-form" novalidate>
           <div class="mb-3">
             <label for="username" class="form-label">Username</label>
-            <input id="username" name="username" class="form-control form-control-lg" autocomplete="username"
-                   required maxlength="64" autofocus>
+            <input id="username" name="username" class="form-control" autocomplete="username" required maxlength="64" autofocus
+                   aria-describedby="username-err">
+            <div class="invalid-feedback" id="username-err"></div>
           </div>
           <div class="mb-4">
             <label for="password" class="form-label">Password</label>
-            <input id="password" name="password" type="password" class="form-control form-control-lg"
-                   autocomplete="current-password" required maxlength="128">
+            <input id="password" name="password" type="password" class="form-control" autocomplete="current-password" required maxlength="128"
+                   aria-describedby="password-err">
+            <div class="invalid-feedback" id="password-err"></div>
           </div>
-          <button id="login-submit" type="submit" class="btn btn-primary btn-lg w-100">Sign in</button>
+          <button id="login-submit" type="submit" class="btn btn-primary w-100">Sign in</button>
         </form>
-        <p class="text-center small mt-4 mb-0"><a href="/">System status</a></p>
       </div>
-    </main>
-  </div>
+      <p class="text-center small mt-4 mb-0"><a href="/">System status</a></p>
+    </div>
+  </main>
   <script src="/js/api.js"></script>
   <script src="/js/login.js"></script>
 </body>

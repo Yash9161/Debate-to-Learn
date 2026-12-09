@@ -10,27 +10,35 @@
 </head>
 <body>
   <header class="app-topbar">
-    <a class="d-flex align-items-center gap-2 fw-bold text-decoration-none text-reset" href="/">
-      <span class="app-brand-mark">DL</span> DeepLearnEdu
+    <a class="d-flex align-items-center gap-2 fw-semibold text-decoration-none text-reset" href="/">
+      <span class="app-brand-mark" aria-hidden="true">DL</span> DeepLearnEdu
     </a>
     <a id="primary-action" class="btn btn-primary btn-sm ms-auto" href="/login.html">Sign in</a>
   </header>
 
   <main class="container py-5">
-    <div class="row g-4 align-items-start">
-      <div class="col-lg-7 hero-mesh">
-        <p class="eyebrow mb-3">Academic recommendation platform</p>
-        <h1 class="display-title mb-3">Explainable, competency-based academic recommendations</h1>
-        <p class="lead text-secondary mb-4">DeepLearnEdu is designed to bring together syllabi, student records and NPTEL course data,
-          so faculty and students can see which courses address which competency gaps, and why each is suggested.</p>
-        <p class="text-secondary small mb-0">Recommendation scores are heuristic and come with explanations; they are not probabilities.</p>
+    <div class="row g-4 g-lg-5">
+      <div class="col-lg-7">
+        <h1 class="mb-3">NPTEL course recommendations, explained</h1>
+        <p class="mb-4">DeepLearnEdu brings together your institution's syllabi, topic-level assessment marks and the NPTEL course catalogue.
+          It finds the topics each student has not mastered yet, matches them to NPTEL courses and weekly lessons, and explains every
+          suggestion: which gaps it covers, how strong each match is, and what is still uncertain.</p>
+        <dl class="row small mb-4">
+          <dt class="col-sm-3 fw-semibold">Students</dt>
+          <dd class="col-sm-9 text-secondary">see their record, topic gaps, recommended courses, a learning path and their B.E. Honours status.</dd>
+          <dt class="col-sm-3 fw-semibold">Faculty</dt>
+          <dd class="col-sm-9 text-secondary">review syllabi, record assessments, label matches and accept, reject or correct recommendations.</dd>
+          <dt class="col-sm-3 fw-semibold">Administrators</dt>
+          <dd class="col-sm-9 text-secondary">manage people, courses, the course catalogue, Honours rules and the matching settings.</dd>
+        </dl>
+        <p class="small text-secondary mb-0">Scores are heuristic rankings with explanations; they are not probabilities.</p>
       </div>
       <div class="col-lg-5">
-        <section class="card" aria-live="polite">
+        <section class="card" aria-labelledby="status-title" aria-live="polite">
           <div class="card-body">
-            <h2 class="eyebrow mb-3">System status</h2>
-            <p id="status-summary" class="mb-3">Checking…</p>
-            <dl id="status-details" class="status-list small" hidden></dl>
+            <h2 class="h6 mb-2" id="status-title">System status</h2>
+            <p id="status-summary" class="mb-0">Checking…</p>
+            <div id="status-details" class="small mt-2" hidden></div>
           </div>
         </section>
       </div>
