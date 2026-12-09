@@ -1,8 +1,16 @@
 # Status
 
-Last updated: 2026-12-09, end of **Phase 13 (evaluation, end-to-end tests, security review, documentation)**.
+Last updated: 2026-12-09, end of **Phase 14 (Windows deployment)**. All planned phases are done; see the open items under each requirement.
 
-Test run: `.venv\Scripts\python.exe -m pytest -q` → **447 passed** (includes `node --check` of every frontend script) (includes one integration test with the real all-MiniLM-L6-v2 model; it is skipped automatically if the model is not installed) (Python 3.13.7, SQLite 3.50.4).
+Test run: `.venv\Scripts\python.exe -m pytest -q` → **451 passed** (includes `node --check` of every frontend script) (includes one integration test with the real all-MiniLM-L6-v2 model; it is skipped automatically if the model is not installed) (Python 3.13.7, SQLite 3.50.4).
+
+Fresh-copy install test (P14), on the development PC:
+- Copied only the files git delivers (no `.venv`, `.env`, database or model) into a new folder whose path contains spaces.
+- `run.bat setup`: created `.venv` with Python 3.13, installed all 66 locked packages, created `.env` with a new random key, applied all 13 migrations. Took 9.4 minutes; pip reused wheels cached on this PC, so a first download on a new PC will take longer (not measured).
+- `run.bat test` without the model and with downloads off: 14 of 14 checks passed, matching reported "Embedding model unavailable … downloading is turned off".
+- `run.bat test` after copying the model folder by hand (offline method), downloads still off: 16 of 16 checks passed (matching, recommendations, explanation).
+- The server started from the fresh copy and answered `/api/health` (status ok) and `/login.html` (200).
+- **Not done:** an install on a second, clean PC; Python 3.12 (only 3.13 is installed here; wheel availability for 3.12 was checked for all 66 packages).
 
 Manual browser check (P13), 1280×900, nothing written to the real data:
 - Migration 013 applied to the real database (backup taken first).
@@ -136,7 +144,7 @@ Manual browser check (P2):
 |---|---|---|---|
 | BRF-01 | Fixed stack | Implemented not fully tested | Flask, vanilla JS, Bootstrap 5.3.9 (vendored, SHA-512 verified); Chart.js 4.6.3 (vendored, SHA-512 verified, MIT) |
 | BRF-02 | SQLite: FK, WAL, busy_timeout, parameterized SQL, transactions | Implemented and tested | `backend/database/db.py`, `test_db.py` |
-| BRF-03 | Windows portability | Partially implemented | Relative paths (tested); `.env.example`; `run.bat` in P14 |
+| BRF-03 | Windows portability | Implemented and tested | P14: `run.bat` (Python 3.12/3.13 check, venv, locked install or offline `wheels/`, `.env` with random key, DB init, first admin, start + browser; `setup` and `test` modes); `requirements-lock.txt`; smoke test; no absolute paths (test). Fresh-copy install verified on this PC; **a second clean PC is still to be tried** |
 | BRF-04 | Role decorators | Implemented and tested | `@login_required`, `@role_required`, `@public`. Tests cover the role matrix, a sweep requiring every `/api` route to declare its access, and role pages gated on the server (case/`./` bypass tested) |
 | BRF-05 | Hashed passwords, secrets in .env | Implemented and tested | werkzeug scrypt hashes; password policy; `create_admin.py` prompts (no default password) |
 | BRF-06 | Security controls | Implemented and tested | Reviewed in `docs/SECURITY_REVIEW.md` (20 controls, open items listed). P13 added a role sweep over every route and CSV formula-injection protection. **Done (tested):** CSRF header token on all unsafe `/api` methods; HttpOnly + SameSite=Lax cookies (Secure via `.env`); login rate limit (per user and per IP); activity log; session revocation on logout, password change, role change and deactivation; CSP/nosniff/frame headers; JSON body validation; no stack traces. PDF uploads: extension + %PDF- magic bytes, size limit (413), page limit, random stored names outside static files, path-traversal-safe download, SHA-256 logged |
@@ -155,4 +163,4 @@ Manual browser check (P2):
 | BRF-18 | Model fallback | Implemented and tested | Loads from models/ offline; optional one-time download; if unavailable, matching/evaluation return 503 with fix instructions and everything else works; admin status page; docs/OFFLINE_MODEL.md |
 | BRF-19 | No hardcoded dashboard values | Implemented and tested | Dashboards read only `/api/dashboard/*` (DB queries); a test fails if a dashboard script contains a hardcoded figure. Dead-button and error-surfacing review across the whole UI is in P13 |
 | BRF-20 | Tests + STATUS | Implemented and tested | pytest suite (count at the top), including end-to-end demo flow and docs-sync tests |
-| BRF-21 | Folder structure | Implemented and tested | Created per CLAUDE.md (empty packages for later phases) |
+| BRF-21 | Folder structure | Implemented and tested | Per CLAUDE.md; plus `requirements-lock.txt` (root) and `backend/smoke_test.py` |

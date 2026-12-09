@@ -2,42 +2,68 @@
 
 Explainable, competency-based academic recommendation platform (final-year project).
 
-Status: **Phase 13 of 14 complete** (… recommendations, learning paths, knowledge graph, grounded explanations with heuristic confidence, a configurable Honours rules engine, student / faculty / admin dashboards with Chart.js, faculty feedback on recommendations with gated, reversible weight updates, syllabus version comparison, and an evaluation report with explanation ratings). User guide: `docs/USER_GUIDE.md`; API: `docs/API.md`; security review: `docs/SECURITY_REVIEW.md`. Offline model setup: `docs/OFFLINE_MODEL.md`. See `docs/STATUS.md` and `docs/PHASES.md`.
+Status: **all 14 phases complete** (academic records, PDF syllabus extraction with faculty review, NPTEL data, semantic matching, topic-level competency, heuristic recommendations with explanations and confidence, learning paths, knowledge graph, configurable Honours rules, role dashboards, faculty feedback with gated weight updates, syllabus version comparison, an evaluation report, and one-click Windows setup). What is implemented and tested, requirement by requirement: `docs/STATUS.md`.
 
-## Requirements
-- Windows 10/11, Python 3.10–3.13 (64-bit, from python.org)
-- No XAMPP, no database server, no paid APIs
+| Document | For |
+|---|---|
+| `docs/INSTALL_WINDOWS.md` | installing on a new PC, offline install, troubleshooting |
+| `docs/USER_GUIDE.md` | what each role does on each page |
+| `docs/DEMO_SCRIPT.md` | a 15-minute walk-through for the review |
+| `docs/OFFLINE_MODEL.md` | the embedding model, with and without internet |
+| `docs/API.md` | every API endpoint and who may call it |
+| `docs/SECURITY_REVIEW.md` | security controls and open items |
+| `docs/ASSUMPTIONS.md`, `docs/suggestions.md` | decisions taken, and ideas outside the requirements |
 
-## Setup (PowerShell, from the project folder)
+## Quick start (Windows)
+
+1. Install **Python 3.12 or 3.13, 64-bit** from python.org and tick "Add python.exe to PATH". Python 3.10 and 3.11 are not supported by the pinned packages.
+2. Double-click **`run.bat`** in this folder.
+
+It creates `.venv`, installs the exact package versions, writes `.env` with a random `SECRET_KEY`, creates the database, asks for the first admin account, then starts the app and opens http://127.0.0.1:5000. Run it again any time: finished steps are skipped and data is kept.
+
+No XAMPP, no database server, no paid APIs.
 
 ```powershell
-py -3 -m venv .venv
-.venv\Scripts\python.exe -m pip install -r requirements.txt
-copy .env.example .env
+.\run.bat test
 ```
 
-Edit `.env` and set `SECRET_KEY` to a long random value:
+Checks the installation on a temporary database.
+
+## Manual setup (PowerShell, from the project folder)
 
 ```powershell
-.venv\Scripts\python.exe -c "import secrets; print(secrets.token_hex(32))"
+py -3.13 -m venv .venv
 ```
 
-## Database
+```powershell
+.venv\Scripts\python.exe -m pip install -r requirements-lock.txt
+```
+
+```powershell
+.venv\Scripts\python.exe -m backend.utils.setup_helper env
+```
+
+The last command creates `.env` from `.env.example` with a random `SECRET_KEY`.
 
 ```powershell
 .venv\Scripts\python.exe database\init_db.py
 ```
 
-- Creates or upgrades `database/deeplearnedu.db`. It is safe to run again, and data is preserved.
-- Schema: `database/schema.sql` (baseline) plus `database/migrations/NNN_*.sql`.
-
-Create the first administrator. It prompts for the password; there is no default password:
+This creates or upgrades `database/deeplearnedu.db`; it is safe to run again and data is kept. The schema is `database/schema.sql` plus `database/migrations/NNN_*.sql`.
 
 ```powershell
 .venv\Scripts\python.exe database\create_admin.py --username admin --full-name "Your Name"
 ```
 
-Optional SAMPLE data (fictional, flagged `is_sample=1`):
+This creates the first administrator. It prompts for the password; there is no default.
+
+```powershell
+.venv\Scripts\python.exe run.py
+```
+
+Then open http://127.0.0.1:5000. Each role (student, faculty, admin) lands on its own dashboard.
+
+Optional SAMPLE data (fictional, flagged `is_sample=1`, shown with a badge):
 
 ```powershell
 .venv\Scripts\python.exe database\seed_sample_data.py
@@ -49,19 +75,22 @@ To remove it again:
 .venv\Scripts\python.exe database\seed_sample_data.py --remove
 ```
 
-## Run
-
-```powershell
-.venv\Scripts\python.exe run.py
-```
-
-Then open http://127.0.0.1:5000 and sign in. Each role (student, faculty, admin) lands on its own page. The landing page also shows the live database status from `/api/health`.
-
 ## Tests
 
 ```powershell
 .venv\Scripts\python.exe -m pytest -q
 ```
 
+## Packages
+
+`requirements.txt` lists the direct dependencies. `requirements-lock.txt` pins every package, including indirect ones, to the versions tested; `run.bat` installs from the lock file.
+
 ## Layout
-`frontend/` static UI · `backend/` Flask app (routes, services, ai, models, database, utils, tests) · `database/` schema, migrations, init and seed scripts · `uploads/`, `models/` runtime data (not committed) · `docs/` requirements and design.
+
+| Folder | Contents |
+|---|---|
+| `frontend/` | static UI |
+| `backend/` | Flask app: routes, services, ai, models, database, utils, tests, smoke test |
+| `database/` | schema, migrations, init, admin and seed scripts |
+| `uploads/`, `models/` | runtime data, not committed |
+| `docs/` | requirements, design and guides |

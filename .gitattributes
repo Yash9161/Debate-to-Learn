@@ -1,2 +1,4 @@
 # Vendored third-party files are kept byte-for-byte (their SHA-512 is checked).
 frontend/assets/vendor/** -text
+# Windows batch files must keep CRLF line endings.
+*.bat text eol=crlf

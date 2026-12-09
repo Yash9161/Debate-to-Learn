@@ -39,16 +39,16 @@ The Python packages also need installing offline. On a PC with internet, run eac
 1. Download the packages into a `wheels` folder:
 
    ```powershell
-   .venv\Scripts\python.exe -m pip download -r requirements.txt -d wheels
+   .venv\Scripts\python.exe -m pip download -r requirements-lock.txt -d wheels
    ```
 
 2. Copy the `wheels/` folder to the target PC, then install from it there:
 
    ```powershell
-   .venv\Scripts\python.exe -m pip install --no-index --find-links wheels -r requirements.txt
+   .venv\Scripts\python.exe -m pip install --no-index --find-links wheels -r requirements-lock.txt
    ```
 
-Both PCs need the same Python version (3.10–3.13, 64-bit) for the wheels to match.
+Both PCs need the same Python version (3.12 or 3.13, 64-bit) for the wheels to match. `run.bat` installs from a `wheels` folder automatically when it finds one (see `docs/INSTALL_WINDOWS.md`).
 
 ## If the model is missing or broken
 

@@ -65,6 +65,8 @@ Faculty and admins open **Evaluation** in the menu. Each section shows its sampl
 
 ## Suggested demo (about 10 minutes, with sample data)
 
+A fuller script with talking points and likely questions is in `docs/DEMO_SCRIPT.md`.
+
 1. Sign in as `sample_admin`: show the dashboard, the SAMPLE DATA banner and the activity log.
 2. Sign in as `sample_faculty1`: on **Syllabi**, open the approved SMP201 version; on **NPTEL matching**, show the matches and bands.
 3. On **Competency**, show the class summary. On **Recommendations**, pick Sample Student 1 and open **Explain this recommendation**, then the learning path and Honours result.

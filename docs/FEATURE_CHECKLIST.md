@@ -88,10 +88,10 @@ Nothing is ticked yet. An item is ticked only when it meets the Definition of Do
 - [x] Secrets in `.env`; `.env.example` committed (BRF-05) — P2
 
 ## Portability
-- [ ] `requirements.txt` with pinned versions; CPU-only torch instructions (BRF-03)
-- [ ] `run.bat`: creates the venv if missing, installs, initializes the DB, starts the server (BRF-03)
-- [ ] `run.py` cross-platform entry point (BRF-21)
-- [ ] Relative paths only; no machine-specific paths (BRF-03)
+- [x] `requirements.txt` with pinned versions; CPU-only torch instructions (BRF-03) — P14, plus full `requirements-lock.txt`
+- [x] `run.bat`: creates the venv if missing, installs, initializes the DB, starts the server (BRF-03) — P14
+- [x] `run.py` cross-platform entry point (BRF-21) — P1/P14
+- [x] Relative paths only; no machine-specific paths (BRF-03) — P14 (`test_portability.py`)
 - [x] Offline model install documented (`models/` folder) (BRF-18) — P6
-- [ ] README install guide for a clean Windows PC (BRF-03)
-- [ ] Fresh-machine install test (P14)
+- [x] README install guide for a clean Windows PC (BRF-03) — P14 (`docs/INSTALL_WINDOWS.md`)
+- [ ] Fresh-machine install test (P14) — fresh-copy test on the development PC passed; a second clean PC still to be tried
