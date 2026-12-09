@@ -10,7 +10,7 @@ Fresh-copy install test (P14), on the development PC:
 - `run.bat test` without the model and with downloads off: 14 of 14 checks passed, matching reported "Embedding model unavailable … downloading is turned off".
 - `run.bat test` after copying the model folder by hand (offline method), downloads still off: 16 of 16 checks passed (matching, recommendations, explanation).
 - The server started from the fresh copy and answered `/api/health` (status ok) and `/login.html` (200).
-- **Not done:** an install on a second, clean PC; Python 3.12 (only 3.13 is installed here; wheel availability for 3.12 was checked for all 66 packages).
+- **Not done:** an install on a second, clean PC. The presentation PC runs Python 3.13 (confirmed by the user), the version tested here; Python 3.12 is supported by the pins but was not run.
 
 Manual browser check (P13), 1280×900, nothing written to the real data:
 - Migration 013 applied to the real database (backup taken first).
