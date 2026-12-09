@@ -17,7 +17,7 @@ Nothing is ticked yet. An item is ticked only when it meets the Definition of Do
 - [x] View the Honours eligibility recommendation, rule by rule, with an "Awaiting institutional confirmation" note while the rules are placeholders (SYN-11, BRF-14) — P10
 - [x] View a dashboard: CGPA, gaps, recommendations, Honours and path at a glance, with charts (SYN-10) — P11
 - [ ] See the "SAMPLE DATA" badge wherever sample records are shown (BRF-07)
-- [ ] (I) Rate explanation quality (1–5), used for the SYN-27 metric
+- [x] (I) Rate explanation quality (1–5), used for the SYN-27 metric — P13
 
 ## Faculty
 - [x] Log in and out (BRF-04) — P2
@@ -50,7 +50,7 @@ Nothing is ticked yet. An item is ticked only when it meets the Definition of Do
 - [x] View the activity/audit log (BRF-06) — P2
 - [x] View a system dashboard: users, data, freshness, evidence, runs, paths, matching, Honours, 14-day activity (BRF-19, I) — P11
 - [x] Check model status: loaded, missing, offline-install instructions (BRF-18) — P6
-- [ ] Run the evaluation report: P/R/F1, P@K, NDCG@K, path feasibility, agreement (SYN-24…28)
+- [x] Run the evaluation report: P/R/F1, P@K, NDCG@K, path feasibility, agreement (SYN-24…28) — P13
 - [ ] Load or clear sample (seed) data (BRF-07)
 
 ## AI engine
@@ -64,7 +64,7 @@ Nothing is ticked yet. An item is ticked only when it meets the Definition of Do
 - [x] Generate explanations from stored factor values only, never free text from an LLM (SYN-19, BRF-13) — P10
 - [x] Explain why a course was not recommended (SYN-19) — P10
 - [x] Re-weight from feedback once the minimum sample size is met, with tests (SYN-23, BRF-15) (Q-13) — P12
-- [ ] Run the evaluation metric functions (SYN-24…28)
+- [x] Run the evaluation metric functions (SYN-24…28) — P13 (textbook fixtures in `test_metrics.py`)
 
 ## Knowledge graph
 - [x] Node and edge tables in SQLite (see `ARCHITECTURE.md` §6) (SYN-07) — P9
@@ -81,9 +81,9 @@ Nothing is ticked yet. An item is ticked only when it meets the Definition of Do
 - [x] CSRF token on all state-changing requests (BRF-06) — P2
 - [x] Role decorators on every route, with tests (BRF-04) — P2
 - [x] Login rate limit (BRF-06) — P2
-- [ ] Server-side input validation (BRF-06)
+- [x] Server-side input validation (BRF-06) — P2–P13, reviewed in `SECURITY_REVIEW.md`
 - [x] Uploads: `secure_filename`, `%PDF-` magic bytes, size limit, storage outside static paths (BRF-06) — P4
-- [ ] Activity logging (BRF-06)
+- [x] Activity logging (BRF-06) — P2–P13, reviewed in `SECURITY_REVIEW.md`
 - [x] Generic error pages and JSON errors, with no stack traces shown (BRF-06) — P2
 - [x] Secrets in `.env`; `.env.example` committed (BRF-05) — P2
 

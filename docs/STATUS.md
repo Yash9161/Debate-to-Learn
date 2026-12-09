@@ -1,8 +1,14 @@
 # Status
 
-Last updated: 2026-12-09, end of **Phase 12 (feedback and curriculum comparison)**.
+Last updated: 2026-12-09, end of **Phase 13 (evaluation, end-to-end tests, security review, documentation)**.
 
-Test run: `.venv\Scripts\python.exe -m pytest -q` → **429 passed** (includes `node --check` of every frontend script) (includes one integration test with the real all-MiniLM-L6-v2 model; it is skipped automatically if the model is not installed) (Python 3.13.7, SQLite 3.50.4).
+Test run: `.venv\Scripts\python.exe -m pytest -q` → **447 passed** (includes `node --check` of every frontend script) (includes one integration test with the real all-MiniLM-L6-v2 model; it is skipped automatically if the model is not installed) (Python 3.13.7, SQLite 3.50.4).
+
+Manual browser check (P13), 1280×900, nothing written to the real data:
+- Migration 013 applied to the real database (backup taken first).
+- Admin "Evaluation" page: matching 1 labelled pair (minimum 20), thresholds uncalibrated; ranking, explanation quality and agreement all show "Insufficient data" with their sample sizes (0); path feasibility shows 1 non-empty path, 100% feasible incl. unknowns. Sample-data warning shown.
+- Student explanation: the "How useful was this explanation?" box appears; saving without a rating shows "Rating is required." and nothing is stored.
+- No server or console errors.
 
 Manual browser check (P12), 1280×900, nothing written to the real data:
 - Migration 012 applied to the real database (backup taken first); the existing data, including the user-created version "r", is unchanged.
@@ -119,7 +125,10 @@ Manual browser check (P2):
 | SYN-22 | Faculty accept/reject/correct | Implemented and tested | P12: on recommended courses only, from the faculty Recommendations page; reason required for reject/correct, correct names another NPTEL course; one record per faculty member per recommendation (re-saving updates it); logged; consensus shown |
 | SYN-23 | Feedback-driven improvement | Implemented and tested | P12: bounded (±20%) per-factor weight update from accepted vs rejected factor means; creates a new, logged weight set that can be reverted by re-activating an earlier set. **Off by default**; with the default settings, feedback is stored for evaluation only. Not yet exercised on real feedback (none exists) |
 | SYN-24 | Alignment P/R/F1 | Implemented and tested | Against faculty labels (majority; ties excluded) at the strong/partial/weak cut-offs; withheld below 20 labelled pairs. **No real labels exist yet** |
-| SYN-25…28 | Other evaluation metrics | Not implemented | P13 |
+| SYN-25 | Precision@K, NDCG@K | Implemented and tested | P13: from faculty feedback (accept = grade 2, reject/correct = 0; unjudged items left out), averaged over runs; NDCG matches the textbook example (0.961). Withheld below 10 judged items. **No real feedback exists yet** |
+| SYN-26 | Path feasibility | Implemented and tested | P13: share of latest non-empty paths that are feasible / with unknowns / infeasible, plus issue counts |
+| SYN-27 | Explanation quality | Implemented and tested | P13: students and faculty rate an explanation 1–5 (one rating each, updatable); mean, median, distribution, by role; withheld below 10 ratings. **No real ratings yet** |
+| SYN-28 | Agreement with faculty | Implemented and tested | P13: acceptance rate (majority, ties excluded) and pooled pairwise Cohen's kappa between faculty on feedback and on match labels (textbook example 0.4 reproduced). Withheld below 10 |
 
 ## Brief constraints
 
@@ -130,7 +139,7 @@ Manual browser check (P2):
 | BRF-03 | Windows portability | Partially implemented | Relative paths (tested); `.env.example`; `run.bat` in P14 |
 | BRF-04 | Role decorators | Implemented and tested | `@login_required`, `@role_required`, `@public`. Tests cover the role matrix, a sweep requiring every `/api` route to declare its access, and role pages gated on the server (case/`./` bypass tested) |
 | BRF-05 | Hashed passwords, secrets in .env | Implemented and tested | werkzeug scrypt hashes; password policy; `create_admin.py` prompts (no default password) |
-| BRF-06 | Security controls | Partially implemented | **Done (tested):** CSRF header token on all unsafe `/api` methods; HttpOnly + SameSite=Lax cookies (Secure via `.env`); login rate limit (per user and per IP); activity log; session revocation on logout, password change, role change and deactivation; CSP/nosniff/frame headers; JSON body validation; no stack traces. PDF uploads: extension + %PDF- magic bytes, size limit (413), page limit, random stored names outside static files, path-traversal-safe download, SHA-256 logged |
+| BRF-06 | Security controls | Implemented and tested | Reviewed in `docs/SECURITY_REVIEW.md` (20 controls, open items listed). P13 added a role sweep over every route and CSV formula-injection protection. **Done (tested):** CSRF header token on all unsafe `/api` methods; HttpOnly + SameSite=Lax cookies (Secure via `.env`); login rate limit (per user and per IP); activity log; session revocation on logout, password change, role change and deactivation; CSP/nosniff/frame headers; JSON body validation; no stack traces. PDF uploads: extension + %PDF- magic bytes, size limit (413), page limit, random stored names outside static files, path-traversal-safe download, SHA-256 logged |
 | BRF-22 | Admin functions | Implemented and tested | Activity log; users (create admin, activate/deactivate, set/generate password with forced change, last-admin protection); institution, courses, faculty, students, enrolments; CSV import. Config editing (thresholds/weights) comes with P6/P8 |
 | BRF-07 | Sample data flagged + badge | Implemented not fully tested | Seed/remove with `is_sample=1` tested. UI: SAMPLE DATA badge on every sample row in all lists and records, plus a site-wide banner when sample data is loaded (checked in browser; no automated UI test) |
 | BRF-08 | NPTEL import with verified/freshness fields | Implemented and tested | Manual + CSV/.xlsx import; `last_verified_date` + verified flag (no future dates; samples can never be verified); stale after `nptel.freshness_max_age_days` (180); availability derived only from stored run dates |
@@ -145,5 +154,5 @@ Manual browser check (P2):
 | BRF-17 | Prerequisite graph rules | Implemented and tested | See SYN-21 |
 | BRF-18 | Model fallback | Implemented and tested | Loads from models/ offline; optional one-time download; if unavailable, matching/evaluation return 503 with fix instructions and everything else works; admin status page; docs/OFFLINE_MODEL.md |
 | BRF-19 | No hardcoded dashboard values | Implemented and tested | Dashboards read only `/api/dashboard/*` (DB queries); a test fails if a dashboard script contains a hardcoded figure. Dead-button and error-surfacing review across the whole UI is in P13 |
-| BRF-20 | Tests + STATUS | Implemented and tested | pytest suite, 399 tests |
+| BRF-20 | Tests + STATUS | Implemented and tested | pytest suite (count at the top), including end-to-end demo flow and docs-sync tests |
 | BRF-21 | Folder structure | Implemented and tested | Created per CLAUDE.md (empty packages for later phases) |

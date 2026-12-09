@@ -35,7 +35,38 @@
           el("li", {}, `Recommendation generated ${String(fresh.recommendation_generated_at).replace("T", " ").slice(0, 16)} UTC`),
           el("li", {}, `NPTEL matching run ${fresh.matching_run_at ? String(fresh.matching_run_at).replace("T", " ").slice(0, 16) + " UTC" : "—"}`),
           el("li", {}, `Latest topic assessment ${fresh.latest_evidence_on || "—"}`),
-          el("li", {}, `NPTEL record last verified ${fresh.nptel_last_verified || "never"}`))));
+          el("li", {}, `NPTEL record last verified ${fresh.nptel_last_verified || "never"}`)),
+        x.can_rate ? ratingBox(item.id, x.my_rating) : null));
+  }
+
+  // Explanation-quality rating (1-5), used only for the evaluation report.
+  function ratingBox(recId, mine) {
+    const id = "rate-" + recId;
+    const sel = el("select", { class: "form-select form-select-sm", id },
+      el("option", { value: "" }, "Choose…"),
+      ...[[5, "5 – very useful"], [4, "4"], [3, "3"], [2, "2"], [1, "1 – not useful"]].map(([v, l]) => el("option", { value: v }, l)));
+    sel.value = mine ? String(mine.rating) : "";
+    const comment = el("input", { class: "form-control form-control-sm", id: id + "-c", maxlength: 1000,
+      placeholder: "What was unclear or missing? (optional)" });
+    comment.value = (mine && mine.comment) || "";
+    const save = el("button", { class: "btn btn-sm btn-outline-secondary", type: "button" }, mine ? "Update rating" : "Save rating");
+    const msg = el("div", { class: "small mt-1" });
+    save.addEventListener("click", async () => {
+      save.disabled = true;
+      const r = await DLE.api(`/api/recommendations/${recId}/explanation-rating`, { method: "PUT",
+        body: { rating: sel.value, comment: comment.value } });
+      save.disabled = false;
+      if (!r.ok) { DLE.setAlert(msg, "danger", r.data.error); return; }
+      DLE.setAlert(msg, null, ""); save.textContent = "Update rating";
+      DLE.toast("Thanks — your rating was saved.");
+    });
+    return el("div", { class: "mt-3 pt-2 border-top" },
+      el("div", { class: "eyebrow mb-1" }, "How useful was this explanation?"),
+      el("div", { class: "row g-2 align-items-end" },
+        el("div", { class: "col-md-3" }, el("label", { class: "form-label small visually-hidden", for: id }, "Rating"), sel),
+        el("div", { class: "col-md-6" }, el("label", { class: "form-label small visually-hidden", for: id + "-c" }, "Comment"), comment),
+        el("div", { class: "col-md-3" }, save)),
+      msg, el("p", { class: "small text-secondary mb-0 mt-1" }, "Ratings are used only to evaluate explanation quality; they do not change recommendations."));
   }
 
   function factorTable(item, weights) {

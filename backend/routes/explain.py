@@ -5,7 +5,7 @@ from flask import Blueprint, g, jsonify
 
 from backend.database.db import get_db
 from backend.models import academic
-from backend.services import explanation_service, honours_service
+from backend.services import evaluation_service, explanation_service, honours_service
 from backend.services.errors import not_found
 from backend.utils.security import login_required, role_required
 from backend.utils.validation import json_body
@@ -23,7 +23,11 @@ def _my_student_id(conn) -> int:
 @bp.get("/recommendations/<int:rec_id>/explanation")
 @login_required
 def explanation(rec_id: int):
-    return jsonify(explanation_service.explanation(get_db(), rec_id, viewer=g.user))
+    conn = get_db()
+    out = explanation_service.explanation(conn, rec_id, viewer=g.user)
+    out["my_rating"] = evaluation_service.my_rating(conn, rec_id, g.user["id"])
+    out["can_rate"] = g.user["role"] in ("student", "faculty")
+    return jsonify(out)
 
 
 @bp.get("/student/me/why-not/<int:nptel_id>")

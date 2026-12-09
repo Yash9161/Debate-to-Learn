@@ -11,6 +11,7 @@ import csv
 import io
 
 from flask import Blueprint, Response, g, jsonify, request
+from werkzeug.utils import secure_filename
 
 from backend.database.db import get_db
 from backend.models import academic
@@ -20,6 +21,9 @@ from backend.utils.security import role_required
 from backend.utils.validation import ValidationError, json_body, query_int
 
 bp = Blueprint("competency", __name__, url_prefix="/api")
+
+# Cells starting with these could run as spreadsheet formulas; they are prefixed with an apostrophe (OWASP).
+FORMULA_START = ("=", "+", "-", "@", "\t", "\r")
 
 
 @bp.get("/student/me/competency")
@@ -95,7 +99,7 @@ def topic_reference():
     w = csv.DictWriter(buf, fieldnames=["course_code", "version_label", "topic_id", "unit_no", "topic", "outcomes"])
     w.writeheader()
     for it in items:
-        w.writerow({k: (("'" + v) if isinstance(v, str) and v[:1] in "=+-@" else v) for k, v in it.items()})
-    name = f"topics_{items[0]['course_code']}_{items[0]['version_label']}.csv" if items else "topics.csv"
+        w.writerow({k: (("'" + v) if isinstance(v, str) and v[:1] in FORMULA_START else v) for k, v in it.items()})
+    name = secure_filename(f"topics_{items[0]['course_code']}_{items[0]['version_label']}.csv" if items else "topics.csv") or "topics.csv"
     return Response("﻿" + buf.getvalue(), mimetype="text/csv",
                     headers={"Content-Disposition": f'attachment; filename="{name}"'})

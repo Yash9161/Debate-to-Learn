@@ -2,7 +2,7 @@
 
 Explainable, competency-based academic recommendation platform (final-year project).
 
-Status: **Phase 12 of 14 complete** (… recommendations, learning paths, knowledge graph, grounded explanations with heuristic confidence, a configurable Honours rules engine, student / faculty / admin dashboards with Chart.js, faculty feedback on recommendations with gated, reversible weight updates, and syllabus version comparison). Offline model setup: `docs/OFFLINE_MODEL.md`. See `docs/STATUS.md` and `docs/PHASES.md`.
+Status: **Phase 13 of 14 complete** (… recommendations, learning paths, knowledge graph, grounded explanations with heuristic confidence, a configurable Honours rules engine, student / faculty / admin dashboards with Chart.js, faculty feedback on recommendations with gated, reversible weight updates, syllabus version comparison, and an evaluation report with explanation ratings). User guide: `docs/USER_GUIDE.md`; API: `docs/API.md`; security review: `docs/SECURITY_REVIEW.md`. Offline model setup: `docs/OFFLINE_MODEL.md`. See `docs/STATUS.md` and `docs/PHASES.md`.
 
 ## Requirements
 - Windows 10/11, Python 3.10–3.13 (64-bit, from python.org)

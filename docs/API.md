@@ -1,0 +1,240 @@
+# API reference
+
+All endpoints are under `/api`, take and return JSON (except file uploads and CSV downloads), and are served by the same Flask app as the pages.
+
+## Conventions
+
+- **Sign-in:** `POST /api/auth/login` with `{"username", "password"}` sets an HttpOnly session cookie. `GET /api/auth/me` returns the user and a CSRF token.
+- **CSRF:** every `POST`, `PUT`, `PATCH` and `DELETE` must send the token in the `X-CSRF-Token` header.
+- **Access:** the Access column is enforced on the server. A missing session gives `401`; a wrong role or someone else's record gives `403`. A user whose password was set by an admin gets `403 password_change_required` until they change it.
+- **Errors:** `{"code": "...", "error": "human-readable message", "field": "name"?}` with a 4xx/5xx status. No stack traces are returned.
+- **Validation:** unknown fields are rejected; every field error names the field.
+- **Scores:** recommendation scores, confidence and metrics are heuristics, never probabilities.
+- **Sample data:** records created by the seed script carry `is_sample: 1`.
+
+This table is generated from the running application's route map; `backend/tests/test_docs.py` fails if a route is missing here.
+
+## Health and authentication
+
+Sign in, sign out, current user and CSRF token, own password change.
+
+| Method | Path | Access |
+|---|---|---|
+| `POST` | `/api/auth/change-password` | any signed-in user |
+| `POST` | `/api/auth/login` | public |
+| `POST` | `/api/auth/logout` | any signed-in user |
+| `GET` | `/api/auth/me` | public |
+| `GET` | `/api/health` | public |
+
+## Administration
+
+Users, CSV/Excel import (preview, then commit) and the activity log.
+
+| Method | Path | Access |
+|---|---|---|
+| `GET` | `/api/admin/audit-log` | admin |
+| `POST` | `/api/admin/import/<kind>` | admin |
+| `GET` | `/api/admin/import/<kind>/columns` | admin |
+| `GET` | `/api/admin/import/<kind>/template` | admin |
+| `GET` | `/api/admin/users` | admin |
+| `POST` | `/api/admin/users` | admin |
+| `PATCH` | `/api/admin/users/<int:user_id>` | admin |
+| `POST` | `/api/admin/users/<int:user_id>/password` | admin |
+
+## Institution and people
+
+Reference data, faculty and student profiles, enrolments and academic records (CGPA is computed, never stored).
+
+| Method | Path | Access |
+|---|---|---|
+| `GET` | `/api/courses` | any signed-in user |
+| `POST` | `/api/courses` | admin |
+| `DELETE` | `/api/courses/<int:row_id>` | admin |
+| `PATCH` | `/api/courses/<int:row_id>` | admin |
+| `GET` | `/api/departments` | any signed-in user |
+| `POST` | `/api/departments` | admin |
+| `DELETE` | `/api/departments/<int:row_id>` | admin |
+| `PATCH` | `/api/departments/<int:row_id>` | admin |
+| `POST` | `/api/enrolments` | admin |
+| `DELETE` | `/api/enrolments/<int:enrolment_id>` | admin |
+| `PATCH` | `/api/enrolments/<int:enrolment_id>` | admin |
+| `GET` | `/api/faculty` | admin, faculty |
+| `POST` | `/api/faculty` | admin |
+| `GET` | `/api/faculty/<int:faculty_id>` | admin, faculty |
+| `PATCH` | `/api/faculty/<int:faculty_id>` | admin |
+| `POST` | `/api/faculty/<int:faculty_id>/courses` | admin |
+| `DELETE` | `/api/faculty/<int:faculty_id>/courses/<int:course_id>/<int:period_id>` | admin |
+| `GET` | `/api/faculty/me` | faculty |
+| `PATCH` | `/api/faculty/me` | faculty |
+| `GET` | `/api/faculty/me/needs` | faculty |
+| `POST` | `/api/faculty/me/needs` | faculty |
+| `DELETE` | `/api/faculty/me/needs/<int:need_id>` | faculty |
+| `GET` | `/api/grade-scales` | any signed-in user |
+| `POST` | `/api/grade-scales` | admin |
+| `PATCH` | `/api/grade-scales/<int:scale_id>` | admin |
+| `PUT` | `/api/grade-scales/<int:scale_id>/points` | admin |
+| `GET` | `/api/periods` | any signed-in user |
+| `POST` | `/api/periods` | admin |
+| `DELETE` | `/api/periods/<int:row_id>` | admin |
+| `PATCH` | `/api/periods/<int:row_id>` | admin |
+| `GET` | `/api/programs` | any signed-in user |
+| `POST` | `/api/programs` | admin |
+| `DELETE` | `/api/programs/<int:row_id>` | admin |
+| `PATCH` | `/api/programs/<int:row_id>` | admin |
+| `GET` | `/api/student/me/record` | student |
+| `GET` | `/api/students` | admin, faculty |
+| `POST` | `/api/students` | admin |
+| `PATCH` | `/api/students/<int:student_id>` | admin |
+| `GET` | `/api/students/<int:student_id>/record` | admin, faculty |
+
+## Syllabi
+
+Upload a PDF (extracted to a draft), edit, approve (approved versions are immutable), revise into a new draft.
+
+| Method | Path | Access |
+|---|---|---|
+| `GET` | `/api/syllabus` | faculty, admin |
+| `DELETE` | `/api/syllabus/<int:version_id>` | faculty, admin |
+| `GET` | `/api/syllabus/<int:version_id>` | faculty, admin |
+| `PATCH` | `/api/syllabus/<int:version_id>` | faculty, admin |
+| `POST` | `/api/syllabus/<int:version_id>/approve` | faculty, admin |
+| `PUT` | `/api/syllabus/<int:version_id>/content` | faculty, admin |
+| `GET` | `/api/syllabus/<int:version_id>/file` | faculty, admin |
+| `POST` | `/api/syllabus/<int:version_id>/revise` | faculty, admin |
+| `POST` | `/api/syllabus/manual` | faculty, admin |
+| `POST` | `/api/syllabus/upload` | faculty, admin |
+| `GET` | `/api/topics/approved` | faculty, admin |
+
+## NPTEL data
+
+Manual entry of NPTEL courses, modules and runs, with verification date. Bulk entry uses the admin import.
+
+| Method | Path | Access |
+|---|---|---|
+| `GET` | `/api/nptel/courses` | any signed-in user |
+| `POST` | `/api/nptel/courses` | admin |
+| `DELETE` | `/api/nptel/courses/<int:course_id>` | admin |
+| `GET` | `/api/nptel/courses/<int:course_id>` | any signed-in user |
+| `PATCH` | `/api/nptel/courses/<int:course_id>` | admin |
+| `POST` | `/api/nptel/courses/<int:course_id>/modules` | admin |
+| `POST` | `/api/nptel/courses/<int:course_id>/runs` | admin |
+| `POST` | `/api/nptel/courses/<int:course_id>/verification` | admin |
+| `DELETE` | `/api/nptel/modules/<int:module_id>` | admin |
+| `PATCH` | `/api/nptel/modules/<int:module_id>` | admin |
+| `DELETE` | `/api/nptel/runs/<int:run_id>` | admin |
+| `PATCH` | `/api/nptel/runs/<int:run_id>` | admin |
+
+## Matching and thresholds
+
+Run topic-to-NPTEL matching, label matches (ground truth), manage similarity thresholds, model status.
+
+| Method | Path | Access |
+|---|---|---|
+| `GET` | `/api/alignment` | faculty, admin |
+| `DELETE` | `/api/alignment/labels` | faculty |
+| `PUT` | `/api/alignment/labels` | faculty |
+| `POST` | `/api/alignment/run` | faculty, admin |
+| `GET` | `/api/alignment/versions` | faculty, admin |
+| `GET` | `/api/config/thresholds` | faculty, admin |
+| `POST` | `/api/config/thresholds` | admin |
+| `GET` | `/api/evaluation/alignment` | faculty, admin |
+| `GET` | `/api/system/model-status` | admin |
+| `POST` | `/api/system/model/load` | admin |
+
+## Competency evidence
+
+Topic-level assessment records and competency summaries ("Insufficient evidence" when none).
+
+| Method | Path | Access |
+|---|---|---|
+| `GET` | `/api/competency/courses/<int:course_id>` | faculty, admin |
+| `POST` | `/api/evidence` | faculty, admin |
+| `DELETE` | `/api/evidence/<int:evidence_id>` | faculty, admin |
+| `POST` | `/api/evidence/import` | faculty, admin |
+| `GET` | `/api/evidence/template` | faculty, admin |
+| `GET` | `/api/evidence/topics` | faculty, admin |
+| `GET` | `/api/student/me/competency` | student |
+| `GET` | `/api/students/<int:student_id>/competency` | faculty, admin |
+
+## Recommendations, paths and explanations
+
+Heuristic recommendations (not probabilities), explanations, why-not, learning paths, prerequisite edges and weight sets.
+
+| Method | Path | Access |
+|---|---|---|
+| `GET` | `/api/config/weights` | faculty, admin |
+| `POST` | `/api/config/weights` | admin |
+| `POST` | `/api/config/weights/<int:weight_set_id>/activate` | admin |
+| `GET` | `/api/prerequisites` | faculty, admin |
+| `POST` | `/api/prerequisites` | faculty, admin |
+| `DELETE` | `/api/prerequisites/<int:edge_id>` | faculty, admin |
+| `GET` | `/api/recommendations/<int:rec_id>/explanation` | any signed-in user |
+| `PUT` | `/api/recommendations/<int:rec_id>/explanation-rating` | student, faculty |
+| `PUT` | `/api/recommendations/<int:rec_id>/feedback` | faculty |
+| `GET` | `/api/student/me/path` | student |
+| `POST` | `/api/student/me/path/build` | student |
+| `GET` | `/api/student/me/recommendations` | student |
+| `POST` | `/api/student/me/recommendations/run` | student |
+| `GET` | `/api/student/me/why-not/<int:nptel_id>` | student |
+| `GET` | `/api/students/<int:student_id>/path` | faculty, admin |
+| `POST` | `/api/students/<int:student_id>/path/build` | faculty, admin |
+| `GET` | `/api/students/<int:student_id>/recommendations` | faculty, admin |
+| `GET` | `/api/students/<int:student_id>/recommendations/feedback` | faculty, admin |
+| `POST` | `/api/students/<int:student_id>/recommendations/run` | faculty, admin |
+| `GET` | `/api/students/<int:student_id>/why-not/<int:nptel_id>` | faculty, admin |
+
+## Honours
+
+Configurable Honours rule sets; placeholder until institutional confirmation.
+
+| Method | Path | Access |
+|---|---|---|
+| `DELETE` | `/api/honours/rules/<int:rule_id>` | admin |
+| `GET` | `/api/honours/sets` | faculty, admin |
+| `POST` | `/api/honours/sets` | admin |
+| `POST` | `/api/honours/sets/<int:set_id>/activate` | admin |
+| `POST` | `/api/honours/sets/<int:set_id>/confirm` | admin |
+| `POST` | `/api/honours/sets/<int:set_id>/retire` | admin |
+| `POST` | `/api/honours/sets/<int:set_id>/rules` | admin |
+| `GET` | `/api/student/me/honours` | student |
+| `GET` | `/api/students/<int:student_id>/honours` | faculty, admin |
+
+## Feedback and evaluation
+
+Faculty feedback summary, gated weight updates, and the evaluation report.
+
+| Method | Path | Access |
+|---|---|---|
+| `GET` | `/api/evaluation/report` | faculty, admin |
+| `POST` | `/api/feedback/learning/apply` | admin |
+| `POST` | `/api/feedback/learning/settings` | admin |
+| `GET` | `/api/feedback/summary` | faculty, admin |
+
+## Curriculum comparison
+
+Read-only comparison of two syllabus versions of one course.
+
+| Method | Path | Access |
+|---|---|---|
+| `GET` | `/api/curriculum/compare` | faculty, admin |
+
+## Knowledge graph
+
+Graph summary, neighbourhood and search.
+
+| Method | Path | Access |
+|---|---|---|
+| `GET` | `/api/kg/graph` | faculty, admin |
+| `GET` | `/api/kg/node` | faculty, admin |
+| `GET` | `/api/kg/search` | faculty, admin |
+| `GET` | `/api/kg/summary` | faculty, admin |
+
+## Dashboards
+
+One summary per role; every number comes from the database.
+
+| Method | Path | Access |
+|---|---|---|
+| `GET` | `/api/dashboard/admin` | admin |
+| `GET` | `/api/dashboard/faculty` | faculty |
+| `GET` | `/api/dashboard/student` | student |

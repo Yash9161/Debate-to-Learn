@@ -11,4 +11,7 @@ These are ideas outside the synopsis. None will be built unless you approve it.
 7. **OCR for scanned syllabi** (Tesseract): a large external dependency. Not recommended unless your PDFs are scanned.
 8. **Bilingual UI labels**, if your institution needs them.
 9. **Ablation report**: recommendation quality with each factor's weight set to 0. Useful for the final project report.
-10. **Inter-rater agreement** between two faculty labellers, to state the reliability of the ground truth.
+10. **Inter-rater agreement** between two faculty labellers, to state the reliability of the ground truth. *(Done in P13: Cohen's kappa for labels and feedback in the evaluation report.)*
+11. **Limit faculty to their own students** (security review, open item 1): today any faculty user can view any student's record, competency and recommendations (A-51); only evidence editing is limited to their own courses. Restricting views to students enrolled in courses the faculty member teaches would follow least privilege, but it is an institutional policy decision.
+12. **Production server**: serve with a WSGI server such as waitress behind HTTPS (and set `SESSION_COOKIE_SECURE=1`) if the app is used over a network rather than on one machine.
+13. **Dependency audit** with `pip-audit` before any deployment.
