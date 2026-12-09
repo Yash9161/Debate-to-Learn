@@ -6,7 +6,7 @@
   // [label, href, icon]
   const NAV = {
     admin: [
-      ["Overview", [["Dashboard", "/admin/index.html", "grid-1x2"]]],
+      ["Overview", [["Overview", "/admin/index.html", "grid-1x2"]]],
       ["People", [["Users", "/admin/users.html", "people"], ["Faculty", "/admin/faculty.html", "person"], ["Students", "/admin/students.html", "mortarboard"]]],
       ["Academics", [["Institution", "/admin/institution.html", "building"], ["Courses", "/admin/courses.html", "journal-bookmark"], ["Honours rules", "/admin/honours.html", "check-circle"]]],
       ["Data", [["Courses (NPTEL & free)", "/admin/nptel.html", "collection"], ["Course catalogue", "/admin/catalog.html", "cloud-arrow-down"], ["CSV / Excel import", "/admin/import.html", "upload"]]],

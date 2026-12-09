@@ -24,7 +24,7 @@ DLE.initShell("admin").then(() => {
     if (search.value.trim()) p.set("q", search.value.trim());
     if (status.value) p.set("status", status.value);
     if (provider.value) p.set("provider", provider.value);
-    p.set("limit", "300");
+    p.set("limit", window.matchMedia("(max-width: 575.98px)").matches ? "20" : "50");   // stacked rows are tall on phones
     return "/api/nptel/courses?" + p;
   }
 

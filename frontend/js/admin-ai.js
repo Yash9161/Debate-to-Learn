@@ -44,8 +44,8 @@ DLE.initShell("admin").then(async () => {
       ...["strong", "partial", "weak"].map((k) => el("div", { class: "col-4 col-md-2" }, el("label", { class: "form-label small", for: `th-${k}` }, k), inputs[k])),
       el("div", { class: "col-md-4" }, el("label", { class: "form-label small", for: "th-note" }, "Note"), note),
       el("div", { class: "col-md-2" }, save)),
-    el("div", { class: "table-responsive" }, el("table", { class: "table table-sm align-middle mb-0" },
-      el("thead", {}, el("tr", {}, ["", "Strong", "Partial", "Weak", "Calibration", "F1 @ partial", "Labelled pairs", "Created", "Note"].map((h) => el("th", {}, h)))),
+    DLE.scrollRegion(el("table", { class: "table table-sm align-middle mb-0" },
+      el("thead", {}, el("tr", {}, ["Active", "Strong", "Partial", "Weak", "Calibration", "F1 @ partial", "Labelled pairs", "Created", "Note"].map((h) => el("th", {}, h)))),
       thrTable)))));
 
   async function loadThresholds() {
@@ -94,7 +94,7 @@ DLE.initShell("admin").then(async () => {
     }
     const pct = (x) => (x === null ? "undefined" : (x * 100).toFixed(1) + "%");
     evalBody.replaceChildren(facts,
-      el("div", { class: "table-responsive" }, el("table", { class: "table table-sm" },
+      DLE.scrollRegion(el("table", { class: "table table-sm" },
         el("thead", {}, el("tr", {}, ["Cut-off", "Cosine ≥", "Precision", "Recall", "F1", "TP", "FP", "FN", "TN"].map((h) => el("th", {}, h)))),
         el("tbody", {}, ["strong", "partial", "weak"].map((k) => { const m = d.metrics[k]; return el("tr", {},
           el("td", {}, k), el("td", {}, String(m.cutoff)), el("td", {}, pct(m.precision)), el("td", {}, pct(m.recall)),
@@ -122,8 +122,8 @@ DLE.initShell("admin").then(async () => {
       ...W.map(([k, l]) => el("div", { class: "col-6 col-md-2" }, el("label", { class: "form-label small", for: `w-${k}` }, l), wInputs[k])),
       el("div", { class: "col-md-8" }, el("label", { class: "form-label small", for: "w-note" }, "Note"), wNote),
       el("div", { class: "col-md-4" }, wSave)),
-    el("div", { class: "table-responsive" }, el("table", { class: "table table-sm align-middle mb-0" },
-      el("thead", {}, el("tr", {}, ["", "#", ...W.map(([, l]) => l), "Source", "Created", "Note", ""].map((h) => el("th", {}, h)))), wTable)))));
+    DLE.scrollRegion(el("table", { class: "table table-sm align-middle mb-0" },
+      el("thead", {}, el("tr", {}, ["Active", "#", ...W.map(([, l]) => l), "Source", "Created", "Note", "Actions"].map((h) => el("th", { scope: "col" }, h)))), wTable)))));
 
   async function loadWeights() {
     const r = await DLE.api("/api/config/weights");
@@ -196,7 +196,7 @@ DLE.initShell("admin").then(async () => {
         ["Validated, not yet used", d.validated_unused]].map(([l, v]) => el("div", { class: "col-6 col-md-2" },
         el("div", { class: "eyebrow" }, l), el("div", { class: "fs-5 fw-semibold" }, String(v))))),
       el("div", { class: d.can_apply ? "alert alert-info small" : "alert alert-secondary small" }, d.mode),
-      rowsEl.length ? el("div", { class: "table-responsive" }, el("table", { class: "table table-sm align-middle" },
+      rowsEl.length ? DLE.scrollRegion(el("table", { class: "table table-sm align-middle" },
         el("caption", { class: "small" }, "Proposed change (mean factor value on accepted vs rejected recommendations)"),
         el("thead", {}, el("tr", {}, ["Factor", "Mean accepted", "Mean rejected", "Multiplier", "Current", "Proposed"].map((h) => el("th", {}, h)))),
         el("tbody", {}, rowsEl))) : null,
