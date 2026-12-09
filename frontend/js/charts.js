@@ -1,9 +1,11 @@
 // Chart.js helper themed to DESIGN.md, with a text alternative for every chart.
 // DLE.chartCard({ title, type, labels, datasets: [{label, data, color?}], stacked, emptyText, horizontal })
+// A chart is drawn only when at least two categories have data; otherwise the figures are shown as text.
 (function () {
   const { el } = DLE;
-  const C = { ink: "#171717", body: "#4d4d4d", mute: "#6b6b6b", hairline: "#ebebeb", blue: "#0070f3",
-    blueSoft: "#d3e5ff", red: "#ee0000", amber: "#f5a623", grey: "#a1a1a1", cyan: "#00dfd8" };
+  // Palette follows the theme: one accent, state colours, neutrals. Keys kept for existing callers.
+  const C = { ink: "#1b1f24", body: "#57606a", mute: "#8c959f", hairline: "#e2e5e9", blue: "#1f5fbf",
+    blueSoft: "#a9c4ec", red: "#cf222e", amber: "#d4a72c", grey: "#c2c8cf", cyan: "#6e9ad8", green: "#1a7f37" };
   DLE.colors = C;
 
   if (window.Chart) {
@@ -20,29 +22,40 @@
   DLE.chartCard = function (cfg) {
     const total = cfg.datasets.reduce((s, d) => s + d.data.reduce((a, b) => a + (Number(b) || 0), 0), 0);
     const summary = cfg.datasets.map((d) => `${d.label}: ` + cfg.labels.map((l, i) => `${l} ${d.data[i] ?? 0}`).join(", ")).join("; ");
-    const body = el("div", { class: "card-body" }, el("div", { class: "eyebrow mb-2" }, cfg.title));
-    const card = el("section", { class: "card h-100" }, body);
+    const titleId = DLE.nextId("chart");
+    const body = el("div", { class: "card-body" }, el("h2", { class: "h6 mb-2", id: titleId }, cfg.title));
+    const card = el("section", { class: "card h-100", "aria-labelledby": titleId }, body);
     if (!cfg.labels.length || total === 0) {
       body.append(el("p", { class: "small text-secondary mb-0" }, cfg.emptyText || "No data yet."));
       return card;
     }
+    const nonZero = cfg.labels.filter((_, i) => cfg.datasets.some((d) => Number(d.data[i]) > 0)).length;
+    const table = el("table", { class: "table table-sm mt-2 mb-0" },
+      el("thead", {}, el("tr", {}, el("th", { scope: "col" }, DLE.visuallyHidden("Category")), ...cfg.datasets.map((d) => el("th", { scope: "col" }, d.label)))),
+      el("tbody", {}, cfg.labels.map((l, i) => el("tr", {}, el("th", { scope: "row", class: "fw-normal" }, l), ...cfg.datasets.map((d) => el("td", {}, String(d.data[i] ?? 0)))))));
+    if (nonZero < 2 && cfg.type !== "line") {
+      // One category: a chart adds nothing. Show the figures.
+      body.append(el("dl", { class: "status-list mb-0" }, cfg.labels.flatMap((l, i) => cfg.datasets
+        .filter((d) => Number(d.data[i]) > 0)
+        .map((d) => [el("dt", {}, cfg.datasets.length > 1 ? `${l} · ${d.label}` : l), el("dd", { class: "fw-semibold" }, String(d.data[i]))])).flat()));
+      return card;
+    }
     const canvas = el("canvas", { role: "img", "aria-label": `${cfg.title}. ${summary}` });
     body.append(el("div", { class: "chart-box" }, canvas),
-      el("details", { class: "small mt-2" }, el("summary", {}, "Show the numbers"),
-        el("table", { class: "table table-sm mt-2 mb-0" },
-          el("thead", {}, el("tr", {}, el("th", {}, ""), ...cfg.datasets.map((d) => el("th", {}, d.label)))),
-          el("tbody", {}, cfg.labels.map((l, i) => el("tr", {}, el("td", {}, l), ...cfg.datasets.map((d) => el("td", {}, String(d.data[i] ?? 0)))))))));
+      el("details", { class: "small mt-2" }, el("summary", {}, "Data table"), DLE.scrollRegion(table, `${cfg.title}: data`)));
     requestAnimationFrame(() => {
       if (!window.Chart) { canvas.replaceWith(el("p", { class: "small text-danger" }, "Chart library failed to load; see the numbers below.")); return; }
       const doughnut = cfg.type === "doughnut";
+      const animate = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       new Chart(canvas, {
         type: cfg.type,
         data: { labels: cfg.labels, datasets: cfg.datasets.map((d) => ({
           label: d.label, data: d.data, backgroundColor: d.colors || d.color || C.blue, borderColor: doughnut ? "#fff" : (d.border || d.color || C.blue),
-          borderWidth: doughnut ? 2 : (cfg.type === "line" ? 2 : 0), borderRadius: cfg.type === "bar" ? 4 : 0, tension: 0.3,
+          borderWidth: doughnut ? 2 : (cfg.type === "line" ? 2 : 0), borderRadius: cfg.type === "bar" ? 2 : 0, tension: 0,
           pointRadius: cfg.type === "line" ? 2 : 0, fill: false, maxBarThickness: 36 })) },
         options: {
-          responsive: true, maintainAspectRatio: false, indexAxis: cfg.horizontal ? "y" : "x",
+          responsive: true, maintainAspectRatio: false, indexAxis: cfg.horizontal ? "y" : "x", animation: animate ? { duration: 150 } : false,
+          cutout: doughnut ? "68%" : undefined,
           plugins: { legend: { display: doughnut || cfg.datasets.length > 1, position: "bottom" } },
           scales: doughnut ? {} : {
             x: { stacked: !!cfg.stacked, grid: { display: false } },

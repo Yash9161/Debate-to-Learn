@@ -149,7 +149,7 @@ DLE.initShell("admin").then(async () => {
   function activateBtn(w) {
     const b = el("button", { class: "btn btn-sm btn-outline-secondary", type: "button" }, "Activate");
     b.addEventListener("click", async () => {
-      if (!window.confirm(`Make weight set #${w.id} the active weights? The current set is kept and can be re-activated later.`)) return;
+      if (!(await DLE.confirmDialog({ title: `Activate weight set #${w.id}?`, confirmLabel: "Activate", message: "New recommendation runs will use these weights. The current set is kept and can be re-activated later." }))) return;
       const r = await DLE.api(`/api/config/weights/${w.id}/activate`, { method: "POST" });
       if (!r.ok) { setAlert(wMsg, "danger", r.data.error); return; }
       DLE.toast(`Weight set #${w.id} is active. Regenerate recommendations to apply it.`);
@@ -213,7 +213,7 @@ DLE.initShell("admin").then(async () => {
     loadFeedback();
   });
   fApply.addEventListener("click", async () => {
-    if (!window.confirm("Create and activate a new weight set from validated feedback? The current set is kept and can be re-activated.")) return;
+    if (!(await DLE.confirmDialog({ title: "Create weights from feedback?", confirmLabel: "Create and activate", message: "A new weight set is created from validated faculty feedback and becomes active. The current set is kept and can be re-activated." }))) return;
     const r = await DLE.api("/api/feedback/learning/apply", { method: "POST" });
     if (!r.ok) { setAlert(fMsg, "danger", r.data.error); return; }
     DLE.toast(`Weight set #${r.data.id} created from feedback and activated. Regenerate recommendations to apply it.`);

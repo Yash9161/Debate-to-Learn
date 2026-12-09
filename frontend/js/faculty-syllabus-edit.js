@@ -162,7 +162,7 @@ DLE.initShell("faculty").then(async () => {
 
     save.addEventListener("click", async () => { if (await doSave()) { DLE.toast("Draft saved."); render(); } });
     approve.addEventListener("click", async () => {
-      if (!window.confirm("Approve this version? It will be frozen: topics and outcomes can no longer be changed, and it becomes available for matching.")) return;
+      if (!(await DLE.confirmDialog({ title: "Approve this version?", confirmLabel: "Approve", message: "It will be frozen: topics and outcomes can no longer be changed, and it becomes available for matching." }))) return;
       if (!(await doSave())) return;
       const res = await DLE.api(`/api/syllabus/${v.id}/approve`, { method: "POST" });
       if (!res.ok) { setAlert(msg, "danger", res.data.error); render(); return; }
@@ -170,7 +170,7 @@ DLE.initShell("faculty").then(async () => {
       v = res.data.item; render();
     });
     del.addEventListener("click", async () => {
-      if (!window.confirm("Delete this draft and its uploaded file? This cannot be undone.")) return;
+      if (!(await DLE.confirmDialog({ title: "Delete this draft?", danger: true, confirmLabel: "Delete draft", message: "The draft and its uploaded file are removed. This cannot be undone." }))) return;
       const res = await DLE.api(`/api/syllabus/${v.id}`, { method: "DELETE" });
       if (!res.ok) { setAlert(msg, "danger", res.data.error); return; }
       dirty = false;

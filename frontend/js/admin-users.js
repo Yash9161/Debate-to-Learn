@@ -27,7 +27,7 @@ DLE.initShell("admin").then((me) => {
 
   async function toggleActive(row, reload) {
     const verb = row.is_active ? "Deactivate" : "Reactivate";
-    if (!window.confirm(`${verb} ${row.username}?`)) return;
+    if (!(await DLE.confirmDialog({ title: `${verb} ${row.username}?`, danger: row.is_active, confirmLabel: verb, message: row.is_active ? "The user is signed out everywhere and can no longer sign in. Their records are kept." : "The user can sign in again with their current password." }))) return;
     const res = await DLE.api(`/api/admin/users/${row.id}`, { method: "PATCH", body: { is_active: !row.is_active } });
     if (!res.ok) { window.alert(res.data.error || "Update failed."); return; }
     reload();

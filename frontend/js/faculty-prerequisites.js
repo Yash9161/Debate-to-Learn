@@ -60,7 +60,7 @@ DLE.initShell("faculty").then(async () => {
     tbody.replaceChildren(...(r.data.items.length ? r.data.items.map((e) => {
       const del = el("button", { class: "btn btn-sm btn-outline-danger", type: "button" }, "Remove");
       del.addEventListener("click", async () => {
-        if (!window.confirm("Remove this prerequisite?")) return;
+        if (!(await DLE.confirmDialog({ title: "Remove this prerequisite?", danger: true, confirmLabel: "Remove", message: "Learning paths built after this no longer use the link." }))) return;
         const d = await DLE.api(`/api/prerequisites/${e.id}`, { method: "DELETE" });
         if (!d.ok) { DLE.toast(d.data.error, "danger"); return; }
         DLE.toast("Removed."); load();

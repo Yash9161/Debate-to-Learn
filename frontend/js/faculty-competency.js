@@ -168,7 +168,7 @@ DLE.initShell("faculty").then(async () => {
     if (!res.ok) { setAlert(view, "danger", res.data.error); return; }
     DLE.renderCompetency(view, res.data, {
       onDeleteEvidence: async (e) => {
-        if (!window.confirm(`Delete "${e.assessment_name}" (${e.score}/${e.max_score})?`)) return;
+        // confirmed in the view's dialog (DLE.confirmDialog)
         const r = await DLE.api(`/api/evidence/${e.id}`, { method: "DELETE" });
         if (!r.ok) { DLE.toast(r.data.error, "danger"); return; }
         DLE.toast("Evidence deleted.");

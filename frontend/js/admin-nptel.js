@@ -110,7 +110,7 @@ DLE.initShell("admin").then(() => {
       const runRows = c.runs.length ? c.runs.map((r) => el("tr", {},
         el("td", {}, r.run_period), el("td", {}, fmt(r.start_date)), el("td", {}, fmt(r.end_date)), el("td", {}, fmt(r.exam_date)),
         el("td", { class: "text-end" }, el("button", { class: "btn btn-sm btn-outline-danger", type: "button", onclick: async () => {
-          if (!window.confirm(`Delete run ${r.run_period}?`)) return;
+          if (!(await DLE.confirmDialog({ title: `Delete run ${r.run_period}?`, danger: true, confirmLabel: "Delete", message: "The run and its dates are removed; availability is recalculated without it." }))) return;
           const res = await DLE.api(`/api/nptel/runs/${r.id}`, { method: "DELETE" });
           if (!res.ok) return fail(res);
           load();
@@ -132,7 +132,7 @@ DLE.initShell("admin").then(() => {
         el("td", {}, fmt(mo.week_no)), el("td", {}, mo.title, mo.is_sample ? sampleBadge() : null),
         el("td", { class: "small" }, fmt(mo.topics_text)),
         el("td", { class: "text-end" }, el("button", { class: "btn btn-sm btn-outline-danger", type: "button", onclick: async () => {
-          if (!window.confirm(`Delete module "${mo.title}"?`)) return;
+          if (!(await DLE.confirmDialog({ title: `Delete module "${mo.title}"?`, danger: true, confirmLabel: "Delete", message: "Matches to this module disappear from the next matching run." }))) return;
           const res = await DLE.api(`/api/nptel/modules/${mo.id}`, { method: "DELETE" });
           if (!res.ok) return fail(res);
           load();

@@ -17,11 +17,13 @@
           + (d.rule_set.source_document ? ` · source: ${d.rule_set.source_document}` : "")) : null),
       el("p", { class: "mb-2" }, d.headline));
     if (d.rules.length) {
-      container.append(el("div", { class: "table-responsive" }, el("table", { class: "table table-sm align-middle" },
-        el("thead", {}, el("tr", {}, ["Criterion", "Required", "Actual", "Result"].map((h) => el("th", {}, h)))),
+      const t = el("table", { class: "table table-sm align-middle table-stack" },
+        el("thead", {}, el("tr", {}, ["Criterion", "Required", "Actual", "Result"].map((h) => el("th", { scope: "col" }, h)))),
         el("tbody", {}, d.rules.map((r) => { const [oc, ol] = OUT[r.outcome]; return el("tr", {},
           el("td", {}, r.label), el("td", {}, `${r.operator} ${r.required}`), el("td", {}, r.actual === null ? "—" : String(r.actual)),
-          el("td", {}, el("span", { class: `badge badge-status ${oc}` }, ol))); })))));
+          el("td", {}, el("span", { class: `badge badge-status ${oc}` }, ol))); })));
+      DLE.labelCells(t);
+      container.append(DLE.scrollRegion(t, "Honours criteria"));
     }
     (d.notes || []).forEach((n) => container.append(el("p", { class: "small text-secondary mb-1" }, n)));
     container.append(el("p", { class: "small text-secondary mb-0" }, d.advisory));

@@ -43,8 +43,8 @@ DLE.initShell("admin").then(async () => {
         const doc = window.prompt("Official document these rules come from (regulation and clause):", s.source_document || "");
         if (doc !== null) act(`/api/honours/sets/${s.id}/confirm`, { source_document: doc }, "Rule set confirmed and locked.");
       } }, "Confirm"));
-      if (!s.active && s.status !== "retired") actions.append(el("button", { class: "btn btn-sm btn-outline-danger", type: "button", onclick: () => {
-        if (window.confirm("Retire this rule set?")) act(`/api/honours/sets/${s.id}/retire`, {}, "Set retired.");
+      if (!s.active && s.status !== "retired") actions.append(el("button", { class: "btn btn-sm btn-outline-danger", type: "button", onclick: async () => {
+        if (await DLE.confirmDialog({ title: "Retire this rule set?", danger: true, confirmLabel: "Retire", message: "A retired rule set can no longer be activated or edited." })) act(`/api/honours/sets/${s.id}/retire`, {}, "Set retired.");
       } }, "Retire"));
       return el("section", { class: "card mb-3" }, el("div", { class: "card-body" },
         el("div", { class: "d-flex flex-wrap align-items-center gap-2 mb-2" }, el("h2", { class: "h6 mb-0" }, s.name),

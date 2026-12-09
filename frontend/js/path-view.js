@@ -16,10 +16,10 @@
     container.replaceChildren();
     const p = d.path;
     const btn = opts.onBuild ? el("button", { class: "btn btn-sm btn-primary", type: "button" }, p ? "Rebuild path" : "Build learning path") : null;
-    if (btn) btn.addEventListener("click", async () => { btn.disabled = true; btn.textContent = "Building…"; await opts.onBuild(); });
+    if (btn) btn.addEventListener("click", () => DLE.busy(btn, () => opts.onBuild(), "Building…"));
     container.append(el("div", { class: "d-flex flex-wrap align-items-center gap-2 mb-2" },
       el("div", { class: "small text-secondary flex-grow-1" }, p
-        ? `Built ${p.created_at.replace("T", " ").slice(0, 16)} UTC by ${p.created_by_name || "—"} from recommendation run #${p.recommendation_run_id}`
+        ? `Built ${DLE.when(p.created_at)} by ${p.created_by_name || "—"} from recommendation run #${p.recommendation_run_id}`
         : "No learning path yet. It is built from the latest recommendations."), btn));
     if (!p) return;
     if (p.outdated) container.append(el("div", { class: "alert alert-warning small py-2" }, "Recommendations changed since this path was built. Rebuild it."));
@@ -33,7 +33,8 @@
     const list = el("ol", { class: "list-unstyled mb-0 path-steps" });
     for (const s of p.steps) {
       const [scls, slabel] = STEP[s.state] || ["text-bg-secondary", s.state];
-      const run = s.run ? `${s.run.run_period}: ${s.run.start_date || "?"} → ${s.run.end_date || "?"}${s.run.exam_date ? " · exam " + s.run.exam_date : ""}` : "no run assigned";
+      const d0 = (x) => (x ? DLE.when(x, { time: false }) : "date not recorded");
+      const run = s.run ? `${s.run.run_period}: ${d0(s.run.start_date)} to ${d0(s.run.end_date)}${s.run.exam_date ? " · exam " + d0(s.run.exam_date) : ""}` : "No run assigned";
       list.append(el("li", { class: "path-step" },
         el("div", { class: "path-step-no" }, s.order ? String(s.order) : "–"),
         el("div", { class: "flex-grow-1" },

@@ -32,8 +32,8 @@
         x.explanation.uncertainty.length ? el("p", { class: "small mb-2" }, el("strong", {}, "Uncertainty: "), [...new Set(x.explanation.uncertainty)].join(" ")) : null,
         el("div", { class: "eyebrow mt-3 mb-1" }, "Data used"),
         el("ul", { class: "small mb-0" },
-          el("li", {}, `Recommendation generated ${String(fresh.recommendation_generated_at).replace("T", " ").slice(0, 16)} UTC`),
-          el("li", {}, `NPTEL matching run ${fresh.matching_run_at ? String(fresh.matching_run_at).replace("T", " ").slice(0, 16) + " UTC" : "—"}`),
+          el("li", {}, `Recommendation generated ${DLE.when(fresh.recommendation_generated_at)}`),
+          el("li", {}, `NPTEL matching run ${fresh.matching_run_at ? DLE.when(fresh.matching_run_at) : "—"}`),
           el("li", {}, `Latest topic assessment ${fresh.latest_evidence_on || "—"}`),
           el("li", {}, `NPTEL record last verified ${fresh.nptel_last_verified || "never"}`)),
         x.can_rate ? ratingBox(item.id, x.my_rating) : null));
@@ -94,44 +94,51 @@
   function feedbackBox(item, fb) {
     const entry = fb.items[item.id] || { all: [], mine: null, consensus: null };
     const mine = entry.mine || {};
-    const uid = "fb-" + item.id;
-    const decision = el("select", { class: "form-select form-select-sm", id: uid + "-d" },
+    const decision = el("select", { class: "form-select form-select-sm", required: true },
       el("option", { value: "" }, "Choose…"), ...Object.entries(DECISION).map(([k, l]) => el("option", { value: k }, l)));
     decision.value = mine.decision || "";
-    const course = el("select", { class: "form-select form-select-sm", id: uid + "-c" },
-      el("option", { value: "" }, "Choose the better NPTEL course…"),
-      ...fb.courses.filter((n) => n.id !== item.nptel_course_id).map((n) => el("option", { value: n.id }, n.title)));
-    course.value = mine.corrected_nptel_course_id ? String(mine.corrected_nptel_course_id) : "";
-    const courseWrap = el("div", { class: "col-md-5" }, el("label", { class: "form-label small", for: uid + "-c" }, "Better course"), course);
-    const reason = el("textarea", { class: "form-control form-control-sm", id: uid + "-r", rows: 2, maxlength: 1000,
-      placeholder: "Required when rejecting or correcting" });
+    // Better course: searched as you type (the catalogue has thousands of courses).
+    const picker = DLE.coursePicker({ label: "Better course", exclude: item.nptel_course_id,
+      hint: mine.corrected_title ? `Currently: ${mine.corrected_title}. Search to change it.` : "Type at least 2 letters to search." });
+    const courseWrap = el("div", { class: "col-md-6" }, picker.node);
+    const reason = el("textarea", { class: "form-control form-control-sm", rows: 2, maxlength: 1000 });
     reason.value = mine.reason || "";
-    const save = el("button", { class: "btn btn-sm btn-outline-primary", type: "button" }, entry.mine ? "Update my feedback" : "Save feedback");
-    const msg = el("div", { class: "small mt-1" });
+    const save = el("button", { class: "btn btn-sm btn-primary", type: "submit" }, entry.mine ? "Update my feedback" : "Save feedback");
+    const msg = el("div", { "aria-live": "assertive" });
+    const form = el("form", { novalidate: true });
     const sync = () => courseWrap.classList.toggle("d-none", decision.value !== "correct");
-    decision.addEventListener("change", sync); sync();
-    save.addEventListener("click", async () => {
+    decision.addEventListener("change", () => { sync(); DLE.setFieldError(reason, null); });
+    sync();
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      msg.replaceChildren();
+      if (!DLE.validateForm(form)) return;
+      const needsReason = decision.value === "reject" || decision.value === "correct";
+      if (needsReason && !reason.value.trim()) { DLE.setFieldError(reason, "Give a reason when rejecting or correcting."); reason.focus(); return; }
       const body = { decision: decision.value, reason: reason.value };
-      if (decision.value === "correct") body.corrected_nptel_course_id = course.value;
-      save.disabled = true;
-      const r = await DLE.api(`/api/recommendations/${item.id}/feedback`, { method: "PUT", body });
-      save.disabled = false;
-      if (!r.ok) { DLE.setAlert(msg, "danger", r.data.error); return; }
+      if (decision.value === "correct") {
+        const chosen = picker.value();
+        const id = chosen ? chosen.id : mine.corrected_nptel_course_id;
+        if (!id) { DLE.setFieldError(picker.input, "Choose the course that should have been recommended."); picker.input.focus(); return; }
+        body.corrected_nptel_course_id = id;
+      }
+      const r = await DLE.busy(save, () => DLE.api(`/api/recommendations/${item.id}/feedback`, { method: "PUT", body }));
+      if (!r.ok) { DLE.showApiError(form, r, msg); return; }
       DLE.toast("Feedback saved.");
       if (fb.onSaved) fb.onSaved();
     });
     const others = entry.all.length ? el("ul", { class: "small mb-2 ps-3" }, entry.all.map((x) => el("li", {},
       el("strong", {}, x.by + (x.mine ? " (you)" : "")), `: ${x.decision}`,
-      x.corrected_title ? ` → ${x.corrected_title}` : "", x.reason ? ` — “${x.reason}”` : ""))) : null;
+      x.corrected_title ? `, suggests ${x.corrected_title}` : "", x.reason ? ` — “${x.reason}”` : ""))) : null;
+    form.append(el("div", { class: "row g-2 align-items-start" },
+      el("div", { class: "col-md-6" }, DLE.field({ label: "Your decision", input: decision, cls: "mb-0" })),
+      courseWrap,
+      el("div", { class: "col-12" }, DLE.field({ label: "Reason", input: reason, hint: "Required when rejecting or correcting.", optional: true, cls: "mb-0" })),
+      el("div", { class: "col-12" }, msg, save)));
     return el("details", { class: "mt-2 feedback-box" }, el("summary", { class: "small" }, "Faculty feedback ",
       entry.consensus ? el("span", { class: `badge badge-status ${CONSENSUS[entry.consensus]}` }, entry.consensus)
         : el("span", { class: "text-secondary" }, "(none yet)")),
-      el("div", { class: "mt-2" }, others,
-        el("div", { class: "row g-2 align-items-end" },
-          el("div", { class: "col-md-4" }, el("label", { class: "form-label small", for: uid + "-d" }, "Your decision"), decision),
-          courseWrap,
-          el("div", { class: "col-12" }, el("label", { class: "form-label small", for: uid + "-r" }, "Reason"), reason),
-          el("div", { class: "col-12" }, save, msg)),
+      el("div", { class: "mt-2" }, others, form,
         el("p", { class: "small text-secondary mt-2 mb-0" }, fb.mode)));
   }
 
@@ -155,46 +162,45 @@
       el("div", { class: "d-flex flex-wrap gap-2 my-2" },
         el("span", { class: `badge badge-status ${AVAIL[item.availability.status]}` }, item.availability.label),
         el("span", { class: `badge badge-status ${FRESH[item.freshness.status]}` }, item.freshness.label),
-        item.url ? el("a", { href: item.url, target: "_blank", rel: "noopener noreferrer", class: "small ms-auto" }, "Official page ↗") : null),
-      el("div", { class: "small fw-semibold mt-2" }, `Addresses ${item.matched_gaps.length} of your ${item.matched_gaps.length + item.unmatched_gaps.length} gap topic(s):`),
+        item.url ? el("a", { href: item.url, target: "_blank", rel: "noopener noreferrer", class: "small ms-auto d-inline-flex align-items-center gap-1" },
+          "Official page", DLE.icon("box-arrow-up-right"), DLE.visuallyHidden(" (opens in a new tab)")) : null),
+      el("div", { class: "small fw-semibold mt-2" }, `Addresses ${item.matched_gaps.length} of ${DLE.plural(item.matched_gaps.length + item.unmatched_gaps.length, "gap topic")}:`),
       el("ul", { class: "small mb-2" }, gaps),
       flags,
       explainRow(item),
       el("details", {}, el("summary", { class: "small" }, "How this score was calculated"),
-        el("div", { class: "table-responsive mt-2" }, factorTable(item, run.weights)),
+        el("div", { class: "mt-2" }, DLE.scrollRegion(factorTable(item, run.weights), "Score calculation")),
         item.prerequisites.length ? el("div", { class: "small mt-2" }, el("strong", {}, "Prerequisites: "),
           item.prerequisites.map((p) => `${p.label} (${p.state})`).join("; ")) : null),
       opts.feedback ? feedbackBox(item, opts.feedback) : null));
   }
 
   function whyNotBox(urlFor) {
-    const sel = el("select", { class: "form-select form-select-sm", "aria-label": "NPTEL course" });
-    const btn = el("button", { class: "btn btn-sm btn-outline-secondary", type: "button" }, "Why not?");
-    const out = el("div", { class: "mt-2" });
-    DLE.api("/api/nptel/courses").then((r) => {
-      if (r.ok) r.data.items.forEach((n) => sel.append(el("option", { value: n.id }, n.title)));
-    });
+    const out = el("div", { class: "mt-2", "aria-live": "polite" });
+    const picker = DLE.coursePicker({ label: "Course", hint: "Search any course to see why it was not recommended." });
+    const btn = el("button", { class: "btn btn-sm btn-outline-secondary", type: "button" }, "Explain");
     btn.addEventListener("click", async () => {
-      if (!sel.value) return;
-      const r = await DLE.api(urlFor(sel.value));
+      const c = picker.value();
+      if (!c) { DLE.setFieldError(picker.input, "Choose a course from the list first."); picker.input.focus(); return; }
+      const r = await DLE.busy(btn, () => DLE.api(urlFor(c.id)));
       if (!r.ok) { out.replaceChildren(DLE.alertBox("warning", r.data.error)); return; }
-      out.replaceChildren(el("div", { class: "explain-box" }, ...r.data.reasons.map((s) => el("p", { class: "small mb-1" }, s))));
+      out.replaceChildren(el("div", { class: "explain-box" }, el("div", { class: "small fw-semibold mb-1" }, c.title),
+        ...r.data.reasons.map((s) => el("p", { class: "small mb-1" }, s))));
     });
-    return el("section", { class: "mt-3" }, el("div", { class: "eyebrow mb-2" }, "Why was a course not recommended?"),
-      el("div", { class: "d-flex gap-2" }, el("div", { class: "flex-grow-1" }, sel), btn), out);
+    return el("section", { class: "mt-4 pt-3 border-top", "aria-label": "Why was a course not recommended?" },
+      el("h3", { class: "h6 mb-2" }, "Why was a course not recommended?"),
+      el("div", { class: "row g-2 align-items-start" }, el("div", { class: "col-md-8" }, picker.node),
+        el("div", { class: "col-md-4 pt-md-4 mt-md-1" }, btn)), out);
   }
 
   DLE.renderRecommendations = function (container, d, opts = {}) {
     container.replaceChildren();
     const runBtn = opts.onRun ? el("button", { class: "btn btn-primary btn-sm", type: "button" },
       d.run ? "Refresh recommendations" : "Generate recommendations") : null;
-    if (runBtn) runBtn.addEventListener("click", async () => {
-      runBtn.disabled = true; runBtn.textContent = "Working…";
-      await opts.onRun();
-    });
+    if (runBtn) runBtn.addEventListener("click", () => DLE.busy(runBtn, () => opts.onRun(), "Working…"));
     container.append(el("div", { class: "d-flex flex-wrap align-items-center gap-2 mb-2" },
       el("div", { class: "small text-secondary flex-grow-1" },
-        d.run ? `Generated ${d.run.created_at.replace("T", " ").slice(0, 16)} UTC by ${d.run.created_by_name || "—"} · weights set #${d.run.weight_set_id}`
+        d.run ? `Generated ${DLE.when(d.run.created_at)} by ${d.run.created_by_name || "—"} · weights set #${d.run.weight_set_id}`
           : "No recommendations have been generated yet."), runBtn));
     if (!d.run) return;
     container.append(el("p", { class: "small text-secondary" }, d.run.score_note,
@@ -208,7 +214,7 @@
     if (d.other_candidates.length) {
       container.append(el("details", { class: "mt-2" }, el("summary", { class: "small" }, `Other candidates (${d.other_candidates.length})`),
         el("ul", { class: "small mt-2" }, d.other_candidates.map((c) => el("li", {},
-          `#${c.rank} ${c.title} — score ${c.score.toFixed(2)}, covers ${c.matched_gaps.length} gap(s)`)))));
+          `#${c.rank} ${c.title} — score ${c.score.toFixed(2)}, covers ${DLE.plural(c.matched_gaps.length, "gap")}`)))));
     }
   };
 })();

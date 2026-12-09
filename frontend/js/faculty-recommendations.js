@@ -38,16 +38,11 @@ DLE.initShell("faculty").then(async () => {
   const wanted = new URLSearchParams(window.location.search).get("student");
   if (wanted && [...sel.options].some((o) => o.value === wanted)) sel.value = wanted;
 
-  let nptelCourses = null;
   let lastData = null;
   async function feedbackOpts() {
-    if (!nptelCourses) {
-      const n = await DLE.api("/api/nptel/courses");
-      nptelCourses = n.ok ? n.data.items : [];
-    }
     const [fb, sum] = await Promise.all([DLE.api(`/api/students/${sel.value}/recommendations/feedback`), DLE.api("/api/feedback/summary")]);
     if (!fb.ok || !sum.ok) return null;
-    return { items: fb.data.items, courses: nptelCourses, mode: sum.data.mode, onSaved: () => show(lastData) };
+    return { items: fb.data.items, mode: sum.data.mode, onSaved: () => show(lastData) };
   }
 
   async function show(data) {
@@ -62,7 +57,7 @@ DLE.initShell("faculty").then(async () => {
     } });
   }
   async function load() {
-    body.replaceChildren("Loading…");
+    body.replaceChildren(DLE.skeleton(4));
     const r = await DLE.api(`/api/students/${sel.value}/recommendations`);
     if (!r.ok) { setAlert(body, "danger", r.data.error); return; }
     show(r.data);
