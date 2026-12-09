@@ -25,8 +25,8 @@ DLE.initShell("faculty").then(async () => {
     }[v.status] || ["text-bg-secondary", v.status];
     const meta = [
       v.source === "pdf" ? `From PDF: ${fmt(v.original_filename)} (${fmt(v.page_count)} page(s))` : "Entered by hand",
-      `Created ${String(v.created_at).slice(0, 10)} by ${fmt(v.created_by_name)}`,
-      v.approved_at ? `Approved ${String(v.approved_at).slice(0, 10)} by ${fmt(v.approved_by_name)}` : null,
+      `Created ${DLE.when(v.created_at, { time: false })} by ${fmt(v.created_by_name)}`,
+      v.approved_at ? `Approved ${DLE.when(v.approved_at, { time: false })} by ${fmt(v.approved_by_name)}` : null,
       v.regulation ? `Regulation ${v.regulation}` : null,
       v.period_code ? `Effective ${v.period_code}` : null,
     ].filter(Boolean).join(" · ");

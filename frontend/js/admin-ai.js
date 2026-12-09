@@ -56,7 +56,7 @@ DLE.initShell("admin").then(async () => {
       el("td", {}, String(t.strong)), el("td", {}, String(t.partial)), el("td", {}, String(t.weak)),
       el("td", {}, t.calibration === "evaluated" ? "evaluated" : el("span", { class: "text-warning-emphasis" }, "uncalibrated")),
       el("td", {}, t.eval_f1 === null ? "—" : String(t.eval_f1)), el("td", {}, fmt(t.eval_n)),
-      el("td", { class: "small" }, `${String(t.created_at).slice(0, 10)} ${t.created_by_name ? "· " + t.created_by_name : ""}`),
+      el("td", { class: "small" }, `${DLE.when(t.created_at, { time: false })} ${t.created_by_name ? "· " + t.created_by_name : ""}`),
       el("td", { class: "small" }, fmt(t.note)))));
     const active = r.data.items.find((t) => t.active);
     if (active) for (const k of ["strong", "partial", "weak"]) inputs[k].value = active[k];
@@ -131,7 +131,7 @@ DLE.initShell("admin").then(async () => {
     wTable.replaceChildren(...r.data.items.map((w) => el("tr", {},
       el("td", {}, w.active ? el("span", { class: "badge text-bg-success" }, "active") : ""), el("td", {}, String(w.id)),
       ...W.map(([k]) => el("td", {}, String(w[k]))), el("td", {}, w.source),
-      el("td", { class: "small" }, `${String(w.created_at).slice(0, 10)} ${w.created_by_name ? "· " + w.created_by_name : ""}`),
+      el("td", { class: "small" }, `${DLE.when(w.created_at, { time: false })} ${w.created_by_name ? "· " + w.created_by_name : ""}`),
       el("td", { class: "small" }, fmt(w.note)),
       el("td", {}, w.active ? "" : activateBtn(w)))));
     const active = r.data.items.find((w) => w.active);

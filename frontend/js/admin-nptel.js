@@ -155,7 +155,7 @@ DLE.initShell("admin").then(() => {
           badge(AVAIL[c.availability.status], c.availability.label),
           c.url ? el("a", { href: c.url, target: "_blank", rel: "noopener noreferrer", class: "small ms-auto" }, "Official page ↗") : null),
         el("p", { class: "small text-secondary" }, [c.external_id && `ID ${c.external_id}`, c.institute, c.instructor,
-          c.duration_weeks && `${c.duration_weeks} weeks`, `source: ${c.source}`, `updated ${String(c.updated_at).slice(0, 10)}`].filter(Boolean).join(" · ")),
+          c.duration_weeks && `${c.duration_weeks} weeks`, `source: ${c.source}`, `updated ${DLE.when(c.updated_at, { time: false })}`].filter(Boolean).join(" · ")),
         c.prerequisites_text ? el("p", { class: "small" }, el("strong", {}, "Stated prerequisites: "), c.prerequisites_text) : null,
         msg,
         el("h3", { class: "h6 mt-3" }, "Verification"), verifyBox,

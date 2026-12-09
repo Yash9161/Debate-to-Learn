@@ -5,7 +5,7 @@ DLE.initShell("admin").then(() => {
   const sourcesBox = el("div", { class: "row g-3 mb-4" });
   const runsBody = el("tbody");
   const RUN = { running: "text-bg-info", completed: "text-bg-success", partial: "text-bg-warning", failed: "text-bg-danger" };
-  const when = (t) => (t ? String(t).replace("T", " ").slice(0, 16) + " UTC" : "—");
+  const when = (t) => DLE.when(t);
 
   // settings form
   const S = {

@@ -46,7 +46,7 @@ DLE.initShell("admin").then((me) => {
       { key: "role", label: "Role" },
       { label: "Status", render: (r) => el("span", { class: `badge ${r.is_active ? "text-bg-success" : "text-bg-secondary"}` }, r.is_active ? "active" : "inactive") },
       { label: "Password", render: (r) => !r.has_password ? "not set" : r.must_change_password ? "must change" : "set" },
-      { key: "last_login_at", label: "Last sign-in (UTC)" },
+      { label: "Last sign-in", render: (r) => (r.last_login_at ? DLE.timeEl(r.last_login_at) : "—") },
     ],
     fields: [
       { name: "username", label: "Username", required: true, createOnly: true, maxlength: 64 },

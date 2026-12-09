@@ -61,7 +61,7 @@ DLE.initShell("faculty").then(async () => {
     const head = (v) => el("div", { class: "col-md-6" }, el("div", { class: "eyebrow" }, v === d.a ? "Version A" : "Version B"),
       el("div", { class: "fw-semibold" }, v.version_label, v.is_sample ? sampleBadge() : null),
       el("div", { class: "small text-secondary" }, [v.status, v.period_label, v.regulation,
-        v.matching_run ? `matched ${v.matching_run.created_at.slice(0, 10)}` : "not matched"].filter(Boolean).join(" · ")));
+        v.matching_run ? `matched ${DLE.when(v.matching_run.created_at, { time: false })}` : "not matched"].filter(Boolean).join(" · ")));
     const stats = [["Unchanged", s.unchanged], ["Moved unit", s.moved], ["Reworded", s.reworded], ["Added", s.added],
       ["Removed", s.removed], ["Outcomes +/−/changed", `${s.outcomes_added}/${s.outcomes_removed}/${s.outcomes_changed}`]];
     out.replaceChildren(

@@ -27,7 +27,7 @@ DLE.initShell(document.body.dataset.role).then(async () => {
     const thr = al.threshold_set;
     body.replaceChildren(...[
       d.sample_data_present ? el("div", { class: "alert alert-warning small" }, "Sample data is loaded. Figures that include SAMPLE DATA records only show that the calculation works; they say nothing about real performance.") : null,
-      el("p", { class: "small text-secondary" }, `${d.note} Minimum sample for a metric: ${d.min_samples}. Generated ${d.generated_at.replace("T", " ").slice(0, 16)} UTC.`),
+      el("p", { class: "small text-secondary" }, `${d.note} Minimum sample for a metric: ${d.min_samples}. Generated ${DLE.when(d.generated_at)}.`),
       section("NPTEL matching (precision / recall / F1)",
         el("div", { class: "row g-2" },
           metric("Labelled pairs", String(al.labelled_pairs), `${al.usable_pairs} usable (ties excluded), minimum ${al.min_pairs}`),
