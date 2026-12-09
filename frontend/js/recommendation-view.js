@@ -10,9 +10,7 @@
   const CONF = { high: "text-bg-success", medium: "text-bg-warning", low: "text-bg-danger" };
 
   async function explain(item, box, btn) {
-    btn.disabled = true;
-    const r = await DLE.api(`/api/recommendations/${item.id}/explanation`);
-    btn.disabled = false;
+    const r = await DLE.busy(btn, () => DLE.api(`/api/recommendations/${item.id}/explanation`));
     if (!r.ok) { box.replaceChildren(DLE.alertBox("danger", r.data.error)); return; }
     const x = r.data;
     const c = x.confidence;
@@ -83,9 +81,9 @@
 
   function explainRow(item) {
     const box = el("div", { class: "mt-2" });
-    const btn = el("button", { class: "btn btn-sm btn-outline-primary", type: "button" }, "Explain this recommendation");
+    const btn = el("button", { class: "btn btn-sm btn-outline-secondary", type: "button" }, "Why this course?");
     btn.addEventListener("click", () => explain(item, box, btn));
-    return el("div", { class: "mb-2" }, btn, box);
+    return el("div", { class: "mt-3" }, btn, box);
   }
 
   // Faculty feedback (accept / reject / correct with a reason) on one recommended course.
@@ -143,35 +141,37 @@
   }
 
   function card(item, run, opts = {}) {
+    const total = item.matched_gaps.length + item.unmatched_gaps.length;
     const gaps = item.matched_gaps.map((g) => el("li", {},
-      `${g.course_code}: ${g.text} — your mastery ${pct(g.mastery)}; matched `,
-      el("em", {}, g.module_title || "course title"), g.week_no ? ` (week ${g.week_no})` : "",
-      `, similarity ${g.similarity.toFixed(2)} (${g.band})`));
-    const flags = item.flags.length ? el("div", { class: "alert alert-warning small py-2 mb-2" }, el("strong", {}, "Uncertainty: "),
-      el("ul", { class: "mb-0 ps-3" }, [...new Map(item.flags.map((f) => [f.message, f])).values()].map((f) => el("li", {}, f.message)))) : null;
-    return el("section", { class: "card mb-3" }, el("div", { class: "card-body" },
-      el("div", { class: "d-flex flex-wrap align-items-start gap-2" },
-        el("span", { class: "badge text-bg-dark" }, "#" + item.rank),
-        el("div", { class: "flex-grow-1" },
-          el("h3", { class: "h6 mb-1" }, item.title, item.is_sample ? sampleBadge() : null),
-          el("div", { class: "small text-secondary" }, [item.provider, item.institute, item.duration_weeks && `${item.duration_weeks} weeks`].filter(Boolean).join(" · "))),
-        el("div", { class: "text-end" },
-          el("span", { class: "badge text-bg-primary fs-6", title: "Heuristic ranking score, not a probability" }, `Score ${item.score.toFixed(2)}`),
-          el("div", { class: "mt-1" }, el("span", { class: `badge badge-status ${CONF[item.confidence_level]}`, title: "Heuristic confidence in the data behind this recommendation, not a probability" },
-            `Confidence ${Math.round(item.confidence * 100)}/100 · ${item.confidence_level}`)))),
-      el("div", { class: "d-flex flex-wrap gap-2 my-2" },
+      el("span", { class: "fw-semibold" }, g.text), ` (${g.course_code}, mastery ${pct(g.mastery)})`,
+      el("div", { class: "text-secondary" }, "Matched ", el("em", {}, g.module_title || "the course description"),
+        g.week_no ? ` (week ${g.week_no})` : "", `, similarity ${g.similarity.toFixed(2)}, ${g.band}`)));
+    const notes = [...new Map(item.flags.map((f) => [f.message, f])).values()];
+    const titleId = DLE.nextId("rec");
+    return el("article", { class: "card mb-3", "aria-labelledby": titleId }, el("div", { class: "card-body" },
+      el("div", { class: "small text-secondary mb-1" }, [`#${item.rank}`, item.provider, item.institute,
+        item.duration_weeks && `${item.duration_weeks} weeks`].filter(Boolean).join(" · ")),
+      el("h3", { class: "h5 mb-1", id: titleId }, item.title, item.is_sample ? sampleBadge() : null),
+      el("p", { class: "mb-2" }, `Covers ${item.matched_gaps.length} of ${DLE.plural(total, "gap topic")}. `,
+        el("span", { class: "text-secondary small", title: "Heuristic ranking score and confidence, not probabilities" },
+          `Score ${item.score.toFixed(2)} · confidence ${Math.round(item.confidence * 100)}/100 (${item.confidence_level})`)),
+      el("div", { class: "d-flex flex-wrap align-items-center gap-2 mb-3" },
         el("span", { class: `badge badge-status ${AVAIL[item.availability.status]}` }, item.availability.label),
         el("span", { class: `badge badge-status ${FRESH[item.freshness.status]}` }, item.freshness.label),
-        item.url ? el("a", { href: item.url, target: "_blank", rel: "noopener noreferrer", class: "small ms-auto d-inline-flex align-items-center gap-1" },
+        item.url ? el("a", { href: item.url, target: "_blank", rel: "noopener noreferrer", class: "small d-inline-flex align-items-center gap-1" },
           "Official page", DLE.icon("box-arrow-up-right"), DLE.visuallyHidden(" (opens in a new tab)")) : null),
-      el("div", { class: "small fw-semibold mt-2" }, `Addresses ${item.matched_gaps.length} of ${DLE.plural(item.matched_gaps.length + item.unmatched_gaps.length, "gap topic")}:`),
-      el("ul", { class: "small mb-2" }, gaps),
-      flags,
-      explainRow(item),
-      el("details", {}, el("summary", { class: "small" }, "How this score was calculated"),
+      el("details", { class: "mb-2", open: true }, el("summary", { class: "small fw-semibold" }, "Gap topics it covers"),
+        el("ul", { class: "small mt-2 mb-0 ps-3 d-grid gap-1" }, gaps),
+        item.unmatched_gaps.length ? el("p", { class: "small text-secondary mt-2 mb-0" },
+          "Not covered: " + item.unmatched_gaps.map((g) => g.text).join(", ")) : null),
+      notes.length ? el("details", { class: "mb-2" }, el("summary", { class: "small" },
+          DLE.icon("exclamation-triangle", { cls: "text-warning me-1" }), `${DLE.plural(notes.length, "thing")} to be aware of`),
+        el("ul", { class: "small mt-2 mb-0 ps-3" }, notes.map((f) => el("li", {}, f.message)))) : null,
+      el("details", { class: "mb-2" }, el("summary", { class: "small" }, "How the score was calculated"),
         el("div", { class: "mt-2" }, DLE.scrollRegion(factorTable(item, run.weights), "Score calculation")),
         item.prerequisites.length ? el("div", { class: "small mt-2" }, el("strong", {}, "Prerequisites: "),
           item.prerequisites.map((p) => `${p.label} (${p.state})`).join("; ")) : null),
+      explainRow(item),
       opts.feedback ? feedbackBox(item, opts.feedback) : null));
   }
 

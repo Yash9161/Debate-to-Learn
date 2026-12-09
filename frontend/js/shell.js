@@ -17,7 +17,7 @@
       ["Students", [["Competency", "/faculty/competency.html", "clipboard-data"], ["Recommendations", "/faculty/recommendations.html", "lightbulb"]]],
       ["Data", [["Prerequisites", "/faculty/prerequisites.html", "signpost-split"], ["Knowledge graph", "/faculty/kg.html", "diagram-3"], ["Evaluation", "/faculty/evaluation.html", "bar-chart"]]],
     ],
-    student: [["Student", [["My records", "/student/index.html", "house"]]]],
+    student: [["Student", [["My progress", "/student/index.html", "house"]]]],
   };
 
   const { el, icon } = DLE;
@@ -79,7 +79,8 @@
         el("li", {}, el("button", { class: "dropdown-item", type: "button", id: "btn-change-password" }, icon("key"), "Change password")),
         el("li", {}, el("hr", { class: "dropdown-divider" })),
         el("li", {}, el("button", { class: "dropdown-item text-danger", type: "button", id: "btn-logout" }, icon("box-arrow-right"), "Sign out"))));
-    return el("header", { class: "app-topbar" }, menuBtn,
+    // students have a single page with its own section bar, so no navigation drawer on small screens
+    return el("header", { class: "app-topbar" }, user.role === "student" ? el("span", { class: "d-lg-none ps-2" }) : menuBtn,
       el("a", { class: "app-topbar-title d-lg-none", href: user.home }, "DeepLearnEdu"),
       el("div", { class: "ms-auto d-flex align-items-center gap-2" },
         user.is_sample ? el("span", { class: "badge badge-sample d-none d-sm-inline", title: "This is a sample account from the seed script" }, "Sample account") : null,
