@@ -13,7 +13,7 @@
       ["AI", [["Matching & model", "/admin/ai.html", "cpu"], ["Knowledge graph", "/admin/kg.html", "diagram-3"], ["Evaluation", "/admin/evaluation.html", "bar-chart"]]],
     ],
     faculty: [
-      ["Teaching", [["Dashboard", "/faculty/index.html", "grid-1x2"], ["Syllabi", "/faculty/syllabi.html", "book"], ["NPTEL matching", "/faculty/matching.html", "arrow-left-right"], ["Compare versions", "/faculty/compare.html", "diagram-2"]]],
+      ["Teaching", [["Overview", "/faculty/index.html", "grid-1x2"], ["Syllabi", "/faculty/syllabi.html", "book"], ["NPTEL matching", "/faculty/matching.html", "arrow-left-right"], ["Compare versions", "/faculty/compare.html", "diagram-2"]]],
       ["Students", [["Competency", "/faculty/competency.html", "clipboard-data"], ["Recommendations", "/faculty/recommendations.html", "lightbulb"]]],
       ["Data", [["Prerequisites", "/faculty/prerequisites.html", "signpost-split"], ["Knowledge graph", "/faculty/kg.html", "diagram-3"], ["Evaluation", "/faculty/evaluation.html", "bar-chart"]]],
     ],

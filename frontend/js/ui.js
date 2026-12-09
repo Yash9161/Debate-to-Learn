@@ -164,13 +164,15 @@
   // ---------------------------------------------------------------- tables
   // Keyboard-reachable scroll container for wide content (WCAG 2.1.1).
   function scrollRegion(content, label) {
-    const wrap = el("div", { class: "table-responsive", tabindex: "0", role: "region", "aria-label": label || "Table" }, content);
+    // Named "<label> (table)" so it never repeats the name of the section around it.
+    const name = (t) => (/table\)?$/i.test(t) ? t : `${t} (table)`);
+    const wrap = el("div", { class: "table-responsive", tabindex: "0", role: "region", "aria-label": name(label || "Data") }, content);
     if (!label) {
       // Name it after its section heading once it is in the page, so several tables stay distinguishable.
       requestAnimationFrame(() => {
         const h = wrap.closest("section, .card, [role=tabpanel]");
         const head = h && h.querySelector("h2, h3, h4");
-        if (head) wrap.setAttribute("aria-label", head.textContent.trim());
+        if (head) wrap.setAttribute("aria-label", name(head.textContent.trim()));
       });
     }
     return wrap;
