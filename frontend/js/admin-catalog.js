@@ -85,7 +85,7 @@ DLE.initShell("admin").then(() => {
       el("td", {}, String(r.id)), el("td", {}, r.source), el("td", { class: "small" }, `${when(r.started_at)} · ${r.trigger}${r.started_by_name ? " · " + r.started_by_name : ""}`),
       el("td", {}, el("span", { class: `badge badge-status ${RUN[r.status]}` }, r.status)),
       el("td", {}, `${r.courses_added} / ${r.courses_updated}`), el("td", {}, String(r.pages_fetched)),
-      el("td", { class: "small" }, fmt(r.message), r.errors.length ? el("details", {}, el("summary", {}, `${r.errors.length} error(s)`),
+      el("td", { class: "small" }, fmt(r.message), r.errors.length ? el("details", {}, el("summary", {}, `${DLE.plural(r.errors.length, "error")}`),
         el("ul", { class: "mb-0" }, r.errors.map((e) => el("li", {}, `${e.url}: ${e.reason}`)))) : null)))
       : [el("tr", {}, el("td", { colspan: 7, class: "text-secondary" }, "No collections yet."))]));
     const anyRunning = d.sources.some((s) => s.last_run && s.last_run.status === "running");

@@ -1,0 +1,262 @@
+[
+ {
+  "route": "/",
+  "performance": 96,
+  "accessibility": 100,
+  "best-practices": 100,
+  "lcp_ms": 2263,
+  "cls": 0,
+  "tbt_ms": 0,
+  "final_url": "http://127.0.0.1:5055/"
+ },
+ {
+  "route": "/login.html",
+  "performance": 96,
+  "accessibility": 100,
+  "best-practices": 100,
+  "lcp_ms": 2259,
+  "cls": 0,
+  "tbt_ms": 0,
+  "final_url": "http://127.0.0.1:5055/login.html"
+ },
+ {
+  "route": "/student/index.html",
+  "performance": 68,
+  "accessibility": 100,
+  "best-practices": 100,
+  "lcp_ms": 5310,
+  "cls": 0,
+  "tbt_ms": 100,
+  "final_url": "http://127.0.0.1:5055/student/index.html"
+ },
+ {
+  "route": "/faculty/compare.html",
+  "performance": 88,
+  "accessibility": 100,
+  "best-practices": 100,
+  "lcp_ms": 3057,
+  "cls": 0,
+  "tbt_ms": 52,
+  "final_url": "http://127.0.0.1:5055/faculty/compare.html"
+ },
+ {
+  "route": "/faculty/competency.html",
+  "performance": 83,
+  "accessibility": 100,
+  "best-practices": 100,
+  "lcp_ms": 3658,
+  "cls": 0,
+  "tbt_ms": 0,
+  "final_url": "http://127.0.0.1:5055/faculty/competency.html"
+ },
+ {
+  "route": "/faculty/evaluation.html",
+  "performance": 85,
+  "accessibility": 100,
+  "best-practices": 100,
+  "lcp_ms": 3362,
+  "cls": 0.065,
+  "tbt_ms": 0,
+  "final_url": "http://127.0.0.1:5055/faculty/evaluation.html"
+ },
+ {
+  "route": "/faculty/index.html",
+  "performance": 73,
+  "accessibility": 100,
+  "best-practices": 100,
+  "lcp_ms": 4479,
+  "cls": 0,
+  "tbt_ms": 18,
+  "final_url": "http://127.0.0.1:5055/faculty/index.html"
+ },
+ {
+  "route": "/faculty/kg.html",
+  "performance": 85,
+  "accessibility": 100,
+  "best-practices": 100,
+  "lcp_ms": 3529,
+  "cls": 0,
+  "tbt_ms": 0,
+  "final_url": "http://127.0.0.1:5055/faculty/kg.html"
+ },
+ {
+  "route": "/faculty/matching.html",
+  "performance": 87,
+  "accessibility": 100,
+  "best-practices": 100,
+  "lcp_ms": 3218,
+  "cls": 0,
+  "tbt_ms": 64,
+  "final_url": "http://127.0.0.1:5055/faculty/matching.html"
+ },
+ {
+  "route": "/faculty/prerequisites.html",
+  "performance": 88,
+  "accessibility": 100,
+  "best-practices": 100,
+  "lcp_ms": 3069,
+  "cls": 0,
+  "tbt_ms": 0,
+  "final_url": "http://127.0.0.1:5055/faculty/prerequisites.html"
+ },
+ {
+  "route": "/faculty/recommendations.html",
+  "performance": 82,
+  "accessibility": 100,
+  "best-practices": 100,
+  "lcp_ms": 3795,
+  "cls": 0,
+  "tbt_ms": 0,
+  "final_url": "http://127.0.0.1:5055/faculty/recommendations.html"
+ },
+ {
+  "route": "/faculty/syllabi.html",
+  "performance": 88,
+  "accessibility": 100,
+  "best-practices": 100,
+  "lcp_ms": 3054,
+  "cls": 0,
+  "tbt_ms": 0,
+  "final_url": "http://127.0.0.1:5055/faculty/syllabi.html"
+ },
+ {
+  "route": "/faculty/syllabus.html",
+  "performance": 87,
+  "accessibility": 100,
+  "best-practices": 100,
+  "lcp_ms": 3216,
+  "cls": 0,
+  "tbt_ms": 0,
+  "final_url": "http://127.0.0.1:5055/faculty/syllabus.html"
+ },
+ {
+  "route": "/admin/ai.html",
+  "performance": 83,
+  "accessibility": 100,
+  "best-practices": 100,
+  "lcp_ms": 3677,
+  "cls": 0,
+  "tbt_ms": 0,
+  "final_url": "http://127.0.0.1:5055/admin/ai.html"
+ },
+ {
+  "route": "/admin/catalog.html",
+  "performance": 86,
+  "accessibility": 100,
+  "best-practices": 100,
+  "lcp_ms": 3221,
+  "cls": 0,
+  "tbt_ms": 0,
+  "final_url": "http://127.0.0.1:5055/admin/catalog.html"
+ },
+ {
+  "route": "/admin/courses.html",
+  "performance": 87,
+  "accessibility": 100,
+  "best-practices": 100,
+  "lcp_ms": 3202,
+  "cls": 0,
+  "tbt_ms": 13,
+  "final_url": "http://127.0.0.1:5055/admin/courses.html"
+ },
+ {
+  "route": "/admin/evaluation.html",
+  "performance": 86,
+  "accessibility": 100,
+  "best-practices": 100,
+  "lcp_ms": 3354,
+  "cls": 0,
+  "tbt_ms": 0,
+  "final_url": "http://127.0.0.1:5055/admin/evaluation.html"
+ },
+ {
+  "route": "/admin/faculty.html",
+  "performance": 84,
+  "accessibility": 100,
+  "best-practices": 100,
+  "lcp_ms": 3511,
+  "cls": 0,
+  "tbt_ms": 0,
+  "final_url": "http://127.0.0.1:5055/admin/faculty.html"
+ },
+ {
+  "route": "/admin/honours.html",
+  "performance": 86,
+  "accessibility": 100,
+  "best-practices": 100,
+  "lcp_ms": 3366,
+  "cls": 0,
+  "tbt_ms": 0,
+  "final_url": "http://127.0.0.1:5055/admin/honours.html"
+ },
+ {
+  "route": "/admin/import.html",
+  "performance": 83,
+  "accessibility": 100,
+  "best-practices": 100,
+  "lcp_ms": 3674,
+  "cls": 0,
+  "tbt_ms": 0,
+  "final_url": "http://127.0.0.1:5055/admin/import.html"
+ },
+ {
+  "route": "/admin/index.html",
+  "performance": 72,
+  "accessibility": 100,
+  "best-practices": 100,
+  "lcp_ms": 4456,
+  "cls": 0,
+  "tbt_ms": 129,
+  "final_url": "http://127.0.0.1:5055/admin/index.html"
+ },
+ {
+  "route": "/admin/institution.html",
+  "performance": 79,
+  "accessibility": 100,
+  "best-practices": 100,
+  "lcp_ms": 3682,
+  "cls": 0,
+  "tbt_ms": 219,
+  "final_url": "http://127.0.0.1:5055/admin/institution.html"
+ },
+ {
+  "route": "/admin/kg.html",
+  "performance": 84,
+  "accessibility": 100,
+  "best-practices": 100,
+  "lcp_ms": 3523,
+  "cls": 0,
+  "tbt_ms": 0,
+  "final_url": "http://127.0.0.1:5055/admin/kg.html"
+ },
+ {
+  "route": "/admin/nptel.html",
+  "performance": 87,
+  "accessibility": 100,
+  "best-practices": 100,
+  "lcp_ms": 3216,
+  "cls": 0,
+  "tbt_ms": 0,
+  "final_url": "http://127.0.0.1:5055/admin/nptel.html"
+ },
+ {
+  "route": "/admin/students.html",
+  "performance": 76,
+  "accessibility": 100,
+  "best-practices": 100,
+  "lcp_ms": 3679,
+  "cls": 0,
+  "tbt_ms": 322,
+  "final_url": "http://127.0.0.1:5055/admin/students.html"
+ },
+ {
+  "route": "/admin/users.html",
+  "performance": 83,
+  "accessibility": 100,
+  "best-practices": 100,
+  "lcp_ms": 3664,
+  "cls": 0,
+  "tbt_ms": 0,
+  "final_url": "http://127.0.0.1:5055/admin/users.html"
+ }
+]

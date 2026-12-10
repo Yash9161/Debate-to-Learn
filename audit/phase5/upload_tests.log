@@ -1,0 +1,10 @@
+PASS preview of a bad file lists row errors  [ment_code, code, title, credits | Optional: semester, course_type | Departments must exist first. course_type: core, elective, lab or other. | Preview | Import | 2 rows checked: 1 problem. Nothing can be imported until every row is valid. | Line	Column	Problem | 3	department_code	Department 'NOPE' does not exist.]
+PASS Import stays disabled while there are errors
+PASS Import enabled for a clean file
+PASS imported course exists in the API
+PASS PDF extracted into a draft (not approved)  [9 topics, e.g. ['Arrays', 'linked lists']]
+PASS draft editor shows the extracted topics
+PASS uploaded draft deleted
+PASS fake PDF refused with a visible message, page stays  [['This file is not a PDF (its content does not start with %PDF-).']]
+page errors: none
+8 of 8 checks passed

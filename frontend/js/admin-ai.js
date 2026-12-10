@@ -85,7 +85,7 @@ DLE.initShell("admin").then(async () => {
     if (!r.ok) { setAlert(evalBody, "danger", r.data.error + (r.data.how_to_fix ? " " + r.data.how_to_fix : "")); return; }
     const d = r.data;
     const facts = el("p", { class: "small" },
-      `${d.n_pairs} labelled pair(s) usable (${d.positives} relevant), ${d.excluded_ties} excluded for tied labels. Minimum for metrics: ${d.min_pairs}.`);
+      `${DLE.plural(d.n_pairs, "labelled pair")} usable (${d.positives} relevant), ${d.excluded_ties} excluded for tied labels. Minimum for metrics: ${d.min_pairs}.`);
     if (!d.sufficient) {
       evalBody.replaceChildren(facts, el("div", { class: "alert alert-warning" },
         `Insufficient labels: precision, recall and F1 are not shown until faculty have labelled at least ${d.min_pairs} pairs. ` +
@@ -201,7 +201,7 @@ DLE.initShell("admin").then(async () => {
         el("thead", {}, el("tr", {}, ["Factor", "Mean accepted", "Mean rejected", "Multiplier", "Current", "Proposed"].map((h) => el("th", {}, h)))),
         el("tbody", {}, rowsEl))) : null,
       el("div", { class: "d-flex flex-wrap gap-2 align-items-center" }, fApply,
-        el("span", { class: "small text-secondary" }, `${d.learned_sets} weight set(s) learned from feedback so far.`)),
+        el("span", { class: "small text-secondary" }, `${DLE.plural(d.learned_sets, "weight set")} learned from feedback so far.`)),
       el("p", { class: "small text-secondary mt-2 mb-0" }, d.definition)].filter(Boolean));
   }
   fSave.addEventListener("click", async () => {

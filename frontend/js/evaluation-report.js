@@ -19,9 +19,9 @@ DLE.initShell(document.body.dataset.role).then(async () => {
   const defn = (t) => el("p", { class: "small text-secondary mt-2 mb-0" }, t);
 
   async function load() {
-    body.replaceChildren("Loading…");
+    body.replaceChildren(DLE.skeleton(5));
     const r = await DLE.api("/api/evaluation/report");
-    if (!r.ok) { setAlert(body, "danger", r.data.error); return; }
+    if (!r.ok) { body.replaceChildren(DLE.errorState(r.data.error, load)); return; }
     const d = r.data;
     const rk = d.ranking, p = d.paths, ex = d.explanations, ag = d.agreement, al = d.alignment;
     const thr = al.threshold_set;
@@ -37,34 +37,34 @@ DLE.initShell(document.body.dataset.role).then(async () => {
         defn(al.definition)),
       section(`Recommendation ranking (P@${rk.k}, NDCG@${rk.k})`,
         el("div", { class: "row g-2" },
-          metric(`Precision@${rk.k}`, num(rk.precision_at_k, 3), `${rk.judged_items} judged in ${rk.runs} run(s)`, rk.sufficient),
-          metric(`NDCG@${rk.k}`, num(rk.ndcg_at_k, 3), `${rk.runs_with_ndcg} run(s) with a relevant item`, rk.sufficient),
+          metric(`Precision@${rk.k}`, num(rk.precision_at_k, 3), `${rk.judged_items} judged in ${DLE.plural(rk.runs, "run")}`, rk.sufficient),
+          metric(`NDCG@${rk.k}`, num(rk.ndcg_at_k, 3), `${DLE.plural(rk.runs_with_ndcg, "run")} with a relevant item`, rk.sufficient),
           metric("Unjudged", String(rk.unjudged_items), "recommended courses without feedback in those runs")),
         defn(rk.definition)),
       section("Learning-path feasibility",
         el("div", { class: "row g-2" },
-          metric("Feasible", pct(p.feasible_share), `of ${p.non_empty} non-empty path(s)`),
+          metric("Feasible", pct(p.feasible_share), `of ${DLE.plural(p.non_empty, "non-empty path")}`),
           metric("Feasible incl. unknowns", pct(p.feasible_or_unknown_share), `${p.by_status.feasible_with_unknowns || 0} with unknowns`),
-          metric("Infeasible", pct(p.infeasible_share), `${p.by_status.infeasible || 0} path(s)`),
+          metric("Infeasible", pct(p.infeasible_share), `${DLE.plural(p.by_status.infeasible || 0, "path")}`),
           metric("Empty", String(p.by_status.empty || 0), "nothing recommended")),
         Object.keys(p.issues).length ? el("p", { class: "small mt-2 mb-0" }, el("strong", {}, "Issues (students affected): "),
           Object.entries(p.issues).map(([k, v]) => `${k.replaceAll("_", " ")} ${v}`).join(" · ")) : null,
         defn(p.definition)),
       section("Explanation quality",
         el("div", { class: "row g-2" },
-          metric("Mean rating (1–5)", num(ex.mean), `${ex.ratings} rating(s)`, ex.sufficient),
+          metric("Mean rating (1–5)", num(ex.mean), `${DLE.plural(ex.ratings, "rating")}`, ex.sufficient),
           metric("Median", ex.median === null ? null : String(ex.median), `minimum ${ex.min_ratings}`, ex.sufficient),
-          metric("Students", num(ex.by_role.student.mean), `${ex.by_role.student.n} rating(s)`, ex.by_role.student.n >= d.min_samples),
-          metric("Faculty", num(ex.by_role.faculty.mean), `${ex.by_role.faculty.n} rating(s)`, ex.by_role.faculty.n >= d.min_samples)),
+          metric("Students", num(ex.by_role.student.mean), `${DLE.plural(ex.by_role.student.n, "rating")}`, ex.by_role.student.n >= d.min_samples),
+          metric("Faculty", num(ex.by_role.faculty.mean), `${DLE.plural(ex.by_role.faculty.n, "rating")}`, ex.by_role.faculty.n >= d.min_samples)),
         el("p", { class: "small mt-2 mb-0" }, el("strong", {}, "Distribution: "),
-          Object.entries(ex.distribution).map(([k, v]) => `${k}★ ${v}`).join(" · ")),
+          Object.entries(ex.distribution).map(([k, v]) => `rated ${k}: ${v}`).join(" · ")),
         defn(ex.definition)),
       section("Agreement with faculty",
         el("div", { class: "row g-2" },
           metric("Acceptance rate", pct(ag.system_vs_faculty.acceptance_rate),
             `${ag.system_vs_faculty.judged} judged, ${ag.system_vs_faculty.conflicting} conflicting`, ag.system_vs_faculty.sufficient),
-          metric("Kappa: feedback", num(ag.faculty_feedback_kappa.kappa, 3), `${ag.faculty_feedback_kappa.rater_pairs} rater pair(s)`, ag.faculty_feedback_kappa.sufficient),
-          metric("Kappa: matching labels", num(ag.alignment_label_kappa.kappa, 3), `${ag.alignment_label_kappa.rater_pairs} rater pair(s)`, ag.alignment_label_kappa.sufficient)),
+          metric("Kappa: feedback", num(ag.faculty_feedback_kappa.kappa, 3), `${DLE.plural(ag.faculty_feedback_kappa.rater_pairs, "rater pair")}`, ag.faculty_feedback_kappa.sufficient),
+          metric("Kappa: matching labels", num(ag.alignment_label_kappa.kappa, 3), `${DLE.plural(ag.alignment_label_kappa.rater_pairs, "rater pair")}`, ag.alignment_label_kappa.sufficient)),
         defn(ag.definition)),
     ].filter(Boolean));
   }

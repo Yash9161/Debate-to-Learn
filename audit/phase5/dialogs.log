@@ -1,0 +1,17 @@
+ok  /admin/courses.html            'Add course' named=True invalid_on_empty=4 sent=[]
+ok  /admin/courses.html            'Edit' named=True invalid_on_empty=None sent=[]
+ok  /admin/faculty.html            'Add faculty member' named=True invalid_on_empty=2 sent=[]
+ok  /admin/faculty.html            'Edit' named=True invalid_on_empty=None sent=[]
+ok  /admin/institution.html        'Add department' named=True invalid_on_empty=2 sent=[]
+ok  /admin/institution.html        'Edit' named=True invalid_on_empty=None sent=[]
+ok  /admin/institution.html        'Add program' named=True invalid_on_empty=3 sent=[]
+ok  /admin/institution.html        'Add period' named=True invalid_on_empty=2 sent=[]
+ok  /admin/institution.html        'Add grade scale' named=True invalid_on_empty=2 sent=[]
+ok  /admin/nptel.html              'Add NPTEL course' named=True invalid_on_empty=1 sent=[]
+ok  /admin/nptel.html              'Edit' named=True invalid_on_empty=None sent=[]
+ok  /admin/students.html           'Add student' named=True invalid_on_empty=3 sent=[]
+ok  /admin/students.html           'Edit' named=True invalid_on_empty=None sent=[]
+ok  /admin/users.html              'Add admin' named=True invalid_on_empty=2 sent=[]
+ok  /admin/users.html              'Edit' named=True invalid_on_empty=None sent=[]
+
+15 of 15 dialogs fine

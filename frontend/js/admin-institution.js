@@ -54,27 +54,30 @@ DLE.initShell("admin").then(() => {
 
   function scaleForm(scale) {
     const m = DLE.modal(scale ? "Edit grades: " + scale.name : "Add grade scale", { size: "modal-lg" });
-    const msg = el("div");
-    const name = el("input", { class: "form-control", id: "gs-name", maxlength: 200, value: scale ? scale.name : "" });
+    const msg = el("div", { "aria-live": "assertive" });
+    const name = el("input", { class: "form-control", id: "gs-name", maxlength: 200, required: !scale, value: scale ? scale.name : "" });
     const source = el("input", { class: "form-control", id: "gs-source", maxlength: 300 });
-    const points = el("textarea", { class: "form-control font-monospace", id: "gs-points", rows: 9 });
+    const points = el("textarea", { class: "form-control font-monospace", id: "gs-points", rows: 9, required: true,
+      placeholder: "one per line, e.g.  A, 9, pass" });
     points.value = scale ? pointsToText(scale.points) : "";
-    if (!scale) {
-      m.body.append(msg,
-        el("label", { class: "form-label", for: "gs-name" }, "Name *"), name,
-        el("label", { class: "form-label mt-3", for: "gs-source" }, "Source document (optional)"), source);
-    } else {
-      m.body.append(msg);
-    }
-    m.body.append(el("label", { class: "form-label mt-3", for: "gs-points" }, "Grades: one per line as  grade, points, pass|fail"), points,
-      el("div", { class: "form-text" }, "Enter your institution's official grades. Nothing is pre-filled."));
-    const save = el("button", { class: "btn btn-primary", type: "button" }, "Save");
+    const save = el("button", { class: "btn btn-primary", type: "submit" }, "Save");
+    const form = el("form", { novalidate: true }, msg,
+      scale ? null : DLE.field({ label: "Name", input: name }),
+      scale ? null : DLE.field({ label: "Source document", input: source, optional: true }),
+      DLE.field({ label: "Grades", input: points,
+        hint: "One per line as  grade, points, pass|fail. Enter your institution's official grades; nothing is pre-filled." }));
+    m.body.append(form);
     m.footer.append(el("button", { class: "btn btn-secondary", type: "button", "data-bs-dismiss": "modal" }, "Cancel"), save);
-    save.addEventListener("click", async () => {
-      const res = scale
-        ? await DLE.api(`/api/grade-scales/${scale.id}/points`, { method: "PUT", body: { points: textToPoints(points.value) } })
-        : await DLE.api("/api/grade-scales", { method: "POST", body: { name: name.value, source_document: source.value, points: textToPoints(points.value) } });
-      if (!res.ok) { setAlert(msg, "danger", res.data.error); return; }
+    save.setAttribute("form", form.id || (form.id = DLE.nextId("gs-form")));
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      msg.replaceChildren();
+      if (!DLE.validateForm(form)) return;
+      const res = await DLE.busy(save, () => scale
+        ? DLE.api(`/api/grade-scales/${scale.id}/points`, { method: "PUT", body: { points: textToPoints(points.value) } })
+        : DLE.api("/api/grade-scales", { method: "POST", body: { name: name.value, source_document: source.value, points: textToPoints(points.value) } }));
+      if (!res.ok) { DLE.showApiError(form, res, msg); return; }
+      DLE.toast(scale ? "Grades saved." : "Grade scale added.");
       m.hide();
       load();
     });
