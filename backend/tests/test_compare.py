@@ -4,7 +4,7 @@ from backend.database.db import connect
 from backend.services.curriculum_compare_service import pair_topics
 from backend.tests.conftest import Api, FakeEmbedder, make_app, sign_in
 
-SPW = "seed-pass-123"
+SPW = "fixture-pass-123"
 
 
 def t(i, unit, text):
@@ -39,16 +39,16 @@ def test_pair_topics_empty():
 
 # ---------------------------------------------------------------- API
 @pytest.fixture
-def env(db_path, seed_mod):
+def env(db_path, world):
     c = connect(db_path)
-    seed_mod.seed(c, SPW)
+    world.build(c, SPW)
     v1 = c.execute("SELECT id FROM syllabus_versions WHERE status = 'approved'").fetchone()[0]
     other = c.execute("SELECT id FROM syllabus_versions WHERE course_id <> (SELECT course_id FROM syllabus_versions WHERE id = ?)",
                       (v1,)).fetchone()[0]
     c.close()
     app = make_app(db_path, EMBEDDER=FakeEmbedder())
-    e = {"v1": v1, "other": other, "f1": Api(sign_in(app, "sample_faculty1", SPW)),
-         "admin": Api(sign_in(app, "sample_admin", SPW)), "stu1": Api(sign_in(app, "sample_student1", SPW))}
+    e = {"v1": v1, "other": other, "f1": Api(sign_in(app, "fx_faculty1", SPW)),
+         "admin": Api(sign_in(app, "fx_admin", SPW)), "stu1": Api(sign_in(app, "fx_student1", SPW))}
     assert e["f1"].post("/api/alignment/run", {"version_id": v1}).status_code == 201
     r = e["f1"].post(f"/api/syllabus/{v1}/revise", {"version_label": "v2"})
     assert r.status_code == 201, r.get_json()
@@ -103,7 +103,7 @@ def test_compare_detects_changes_and_never_writes(env, db_path):
 
 def test_compare_with_both_matched(env):
     assert env["f1"].post(f"/api/syllabus/{env['v2']}/approve").status_code == 200
-    # v2 is not sample data, so it is matched only against non-sample NPTEL courses (never the sample ones)
+    # both versions are matched against the same NPTEL data, plus one new course that only v2's run can see
     assert env["admin"].post("/api/nptel/courses", {"title": "Stacks and queues"}).status_code == 201
     assert env["f1"].post("/api/alignment/run", {"version_id": env["v2"]}).status_code == 201
     d = env["admin"].get(f"/api/curriculum/compare?a={env['v1']}&b={env['v2']}").get_json()
@@ -113,8 +113,8 @@ def test_compare_with_both_matched(env):
     assert paired and all(set(x["mappings"]) == {"added", "removed", "band_changed", "kept"} for x in paired)
     moved = next(x for x in d["topics"] if x["kind"] == "moved")
     assert any(m["title"] == "Stacks and queues" for m in moved["mappings"]["added"])
-    # every mapping lost from v1 is listed (v1 used sample NPTEL data, v2 cannot)
-    assert all(x["mappings"]["kept"] == 0 for x in paired)
+    # mappings both runs found are counted as kept
+    assert any(x["mappings"]["kept"] >= 1 for x in paired)
 
 
 def test_compare_identical_version(env):
@@ -139,5 +139,5 @@ def test_course_without_versions_has_nothing_to_compare(env, db_path):
     cid = c.execute("SELECT id FROM courses WHERE id NOT IN (SELECT course_id FROM syllabus_versions)").fetchone()
     c.close()
     if cid is None:
-        pytest.skip("every sample course has a version")
+        pytest.skip("every course has a version")
     assert env["f1"].get(f"/api/syllabus?course_id={cid[0]}").get_json()["items"] == []

@@ -31,7 +31,7 @@ def graph(conn):
 
 def labels(conn) -> dict[str, str]:
     out = {}
-    for r in conn.execute("SELECT id, code, title, is_sample FROM courses"):
+    for r in conn.execute("SELECT id, code, title FROM courses"):
         out[f"course:{r['id']}"] = f"Course {r['code']} – {r['title']}"
     for r in conn.execute("""SELECT t.id, t.text, c.code FROM topics t JOIN syllabus_versions v ON v.id = t.version_id
                              JOIN courses c ON c.id = v.course_id"""):
@@ -54,10 +54,10 @@ def report(conn) -> dict:
     lab = labels(conn)
     cyc = [[lab.get(n, n) for n in c] for c in prereq_graph.cycles(g)]
     missing = []
-    for r in conn.execute("SELECT id, title, external_id, prerequisites_text, is_sample FROM nptel_courses ORDER BY title"):
+    for r in conn.execute("SELECT id, title, external_id, prerequisites_text FROM nptel_courses ORDER BY title"):
         key = f"nptel_course:{r['id']}"
         if not g.has_node(key) or g.in_degree(key) == 0:
-            missing.append({"id": r["id"], "title": r["title"], "external_id": r["external_id"], "is_sample": r["is_sample"],
+            missing.append({"id": r["id"], "title": r["title"], "external_id": r["external_id"],
                             "stated_prerequisites": r["prerequisites_text"]})
     unverified = sum(1 for _, _, d in g.edges(data=True) if not d["verified"])
     return {"edges": g.number_of_edges(), "cycles": cyc, "cycles_truncated": len(cyc) >= prereq_graph.MAX_CYCLES_REPORTED,

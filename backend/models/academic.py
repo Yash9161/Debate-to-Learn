@@ -50,7 +50,7 @@ def grade_points(conn: sqlite3.Connection, scale_id: int) -> list[sqlite3.Row]:
 
 # ---------------------------------------------------------------- people
 _FACULTY_SELECT = """
-    SELECT f.id, f.user_id, f.department_id, f.employee_code, f.designation, f.expertise, f.is_sample,
+    SELECT f.id, f.user_id, f.department_id, f.employee_code, f.designation, f.expertise,
            u.username, u.full_name, u.email, u.is_active, d.code AS department_code,
            (SELECT COUNT(*) FROM faculty_courses fc WHERE fc.faculty_id = f.id) AS course_count
     FROM faculty f JOIN users u ON u.id = f.user_id LEFT JOIN departments d ON d.id = f.department_id"""
@@ -72,7 +72,7 @@ def faculty_id_for_user(conn: sqlite3.Connection, user_id: int) -> int | None:
 def faculty_courses(conn: sqlite3.Connection, faculty_id: int) -> list[sqlite3.Row]:
     return conn.execute(
         """SELECT fc.course_id, fc.period_id, c.code AS course_code, c.title AS course_title,
-                  p.code AS period_code, p.label AS period_label, c.is_sample
+                  p.code AS period_code, p.label AS period_label
            FROM faculty_courses fc JOIN courses c ON c.id = fc.course_id
            JOIN academic_periods p ON p.id = fc.period_id
            WHERE fc.faculty_id = ? ORDER BY COALESCE(p.start_date, '9999'), c.code""", (faculty_id,)).fetchall()
@@ -80,7 +80,7 @@ def faculty_courses(conn: sqlite3.Connection, faculty_id: int) -> list[sqlite3.R
 
 _STUDENT_SELECT = """
     SELECT s.id, s.user_id, s.program_id, s.roll_no, s.admission_year, s.current_semester,
-           s.grade_scale_id, s.is_sample, u.username, u.full_name, u.email, u.is_active,
+           s.grade_scale_id, u.username, u.full_name, u.email, u.is_active,
            p.code AS program_code, p.name AS program_name, d.code AS department_code,
            g.name AS grade_scale_name, g.status AS grade_scale_status
     FROM students s JOIN users u ON u.id = s.user_id
@@ -108,7 +108,7 @@ def student_id_for_user(conn: sqlite3.Connection, user_id: int) -> int | None:
 def student_enrolments(conn: sqlite3.Connection, student_id: int) -> list[sqlite3.Row]:
     """Enrolments with credit and grade-point information from the student's own scale."""
     return conn.execute(
-        """SELECT e.id, e.course_id, e.period_id, e.attempt_no, e.grade, e.status, e.is_sample,
+        """SELECT e.id, e.course_id, e.period_id, e.attempt_no, e.grade, e.status,
                   c.code AS course_code, c.title AS course_title, c.credits, c.semester,
                   p.code AS period_code, p.label AS period_label, p.start_date AS period_start,
                   gp.points, gp.counts_as_pass
@@ -124,7 +124,7 @@ def student_enrolments(conn: sqlite3.Connection, student_id: int) -> list[sqlite
 # ---------------------------------------------------------------- topics & teaching needs
 def approved_topics(conn: sqlite3.Connection, course_id: int | None) -> list[sqlite3.Row]:
     return conn.execute(
-        """SELECT t.id, t.text, t.unit_no, t.unit_title, t.order_no, t.is_sample,
+        """SELECT t.id, t.text, t.unit_no, t.unit_title, t.order_no,
                   v.id AS version_id, v.version_label, c.id AS course_id, c.code AS course_code,
                   c.title AS course_title
            FROM topics t JOIN syllabus_versions v ON v.id = t.version_id
@@ -142,7 +142,7 @@ def topic_is_approved(conn: sqlite3.Connection, topic_id: int) -> bool:
 def faculty_needs(conn: sqlite3.Connection, faculty_id: int) -> list[sqlite3.Row]:
     return conn.execute(
         """SELECT n.id, n.topic_id, n.priority, n.note, n.created_at, t.text AS topic_text,
-                  c.code AS course_code, v.version_label, t.is_sample
+                  c.code AS course_code, v.version_label
            FROM faculty_needs n JOIN topics t ON t.id = n.topic_id
            JOIN syllabus_versions v ON v.id = t.version_id JOIN courses c ON c.id = v.course_id
            WHERE n.faculty_id = ? ORDER BY n.priority DESC, c.code, t.order_no""", (faculty_id,)).fetchall()

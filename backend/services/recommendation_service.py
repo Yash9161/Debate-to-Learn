@@ -242,7 +242,7 @@ def latest(conn, student_id: int) -> dict:
     calibrated_now = bool(thr_row and thr_row["calibration"] == "evaluated")
     out_items = []
     for r in conn.execute(
-            """SELECT rec.*, n.title, n.external_id, n.institute, n.url, n.is_sample, n.duration_weeks, n.provider, n.self_paced
+            """SELECT rec.*, n.title, n.external_id, n.institute, n.url, n.duration_weeks, n.provider, n.self_paced
                FROM recommendations rec JOIN nptel_courses n ON n.id = rec.nptel_course_id
                WHERE rec.run_id = ? ORDER BY rec.rank""", (run["id"],)):
         d = json.loads(r["factors_json"])
@@ -253,7 +253,7 @@ def latest(conn, student_id: int) -> dict:
                           "confidence": cval,
                           "confidence_level": "high" if cval >= 0.75 else "medium" if cval >= 0.5 else "low",
                           "nptel_course_id": r["nptel_course_id"], "title": r["title"], "external_id": r["external_id"],
-                          "institute": r["institute"], "url": r["url"], "is_sample": r["is_sample"],
+                          "institute": r["institute"], "url": r["url"],
                           "duration_weeks": r["duration_weeks"], "provider": r["provider"], **d, "flags": json.loads(r["uncertainty_json"] or "[]")})
     reason = snap.get("reason")
     return {

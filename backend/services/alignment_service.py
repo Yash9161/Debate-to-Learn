@@ -4,7 +4,6 @@ faculty labels (ground truth), similarity thresholds and P/R/F1 evaluation.
 Rules applied here:
   * Only approved syllabus versions are aligned (rule 3).
   * Cosine similarity is evidence, not proof of equivalence (rule 4).
-  * Real (non-sample) syllabi are never matched against fictional sample NPTEL data.
   * Thresholds are versioned; evaluation uses faculty labels only, and metrics are
     withheld below the configured minimum number of labelled pairs.
 """
@@ -47,19 +46,19 @@ def module_text(m) -> str:
     return f"{m['title']}. {m['topics_text']}" if m["topics_text"] else m["title"]
 
 
-def _targets(conn, include_sample: bool) -> dict[str, list[sqlite3.Row]]:
-    sample_clause = (" AND c.hidden = 0" if include_sample else " AND c.is_sample = 0 AND c.hidden = 0")
+def _targets(conn) -> dict[str, list[sqlite3.Row]]:
     modules = conn.execute(
-        f"""SELECT m.id, m.title, m.topics_text, m.week_no, m.is_sample, c.id AS course_id, c.title AS course_title,
+        f"""SELECT m.id, m.title, m.topics_text, m.week_no, c.id AS course_id, c.title AS course_title,
                    c.external_id FROM nptel_modules m JOIN nptel_courses c ON c.id = m.course_id
-            WHERE 1 = 1{sample_clause} ORDER BY m.id""").fetchall()
+            WHERE c.hidden = 0 ORDER BY m.id""").fetchall()
     # Course-level targets only where there is no weekly outline: a bare title ("Queueing Theory") would otherwise
     # compete with, and outscore, the specific lessons of real matches. Collected courses also need their official
     # description; a collected title alone is not matched (it is matched once its outline or description arrives).
     courses = conn.execute(
-        f"""SELECT c.id, c.title, c.description, c.discipline, c.is_sample, c.external_id FROM nptel_courses c
+        f"""SELECT c.id, c.title, c.description, c.discipline, c.external_id FROM nptel_courses c
             WHERE NOT EXISTS (SELECT 1 FROM nptel_modules m WHERE m.course_id = c.id)
-              AND (c.collector IS NULL OR length(trim(COALESCE(c.description, ''))) > 0){sample_clause}
+              AND (c.collector IS NULL OR length(trim(COALESCE(c.description, ''))) > 0)
+              AND c.hidden = 0
             ORDER BY c.id""").fetchall()
     return {"nptel_module": modules, "nptel_course": courses}
 
@@ -82,11 +81,10 @@ def run_alignment(conn, embedder, version_id: int, *, user_id: int) -> int:
     topics = syllabus_model.topics(conn, version_id)
     if not topics:
         raise ServiceError("no_topics", "This syllabus version has no topics.", 409)
-    targets = _targets(conn, include_sample=bool(v["is_sample"]))
+    targets = _targets(conn)
     if not targets["nptel_module"] and not targets["nptel_course"]:
         raise ServiceError("no_nptel_data",
-                           "No NPTEL courses are available to match against. Real syllabi are never matched with "
-                           "sample NPTEL data; enter or import real NPTEL courses first.", 409)
+                           "No NPTEL courses are available to match against. Enter, import or collect NPTEL courses first.", 409)
     thr = active_thresholds(conn)
     k = int(settings.get(conn, "alignment.top_k_per_topic"))
 
@@ -116,8 +114,7 @@ def run_alignment(conn, embedder, version_id: int, *, user_id: int) -> int:
                     stored += 1
         log_event(conn, "alignment_run", user_id=user_id, entity_type="syllabus_version", entity_id=version_id,
                   details={"run_id": run_id, "topics": len(topics), "pairs_stored": stored,
-                           "threshold_id": thr["id"], "model": embedder.name,
-                           "sample_nptel_included": bool(v["is_sample"])})
+                           "threshold_id": thr["id"], "model": embedder.name})
     return run_id
 
 
@@ -125,7 +122,7 @@ def run_alignment(conn, embedder, version_id: int, *, user_id: int) -> int:
 def approved_versions(conn) -> list[dict]:
     out = []
     for r in conn.execute(
-            """SELECT v.id, v.version_label, v.is_sample, v.approved_at, c.code AS course_code, c.title AS course_title,
+            """SELECT v.id, v.version_label, v.approved_at, c.code AS course_code, c.title AS course_title,
                       (SELECT COUNT(*) FROM topics t WHERE t.version_id = v.id) AS topic_count,
                       (SELECT MAX(id) FROM alignment_runs a WHERE a.version_id = v.id) AS last_run_id,
                       (SELECT MAX(created_at) FROM alignment_runs a WHERE a.version_id = v.id) AS last_run_at
@@ -145,7 +142,7 @@ def results(conn, version_id: int, user_id: int) -> dict:
            LEFT JOIN users u ON u.id = a.created_by
            WHERE a.version_id = ? ORDER BY a.id DESC LIMIT 1""", (version_id,)).fetchone()
     header = {"version_id": version_id, "version_label": v["version_label"], "course_code": v["course_code"],
-              "course_title": v["course_title"], "status": v["status"], "is_sample": v["is_sample"]}
+              "course_title": v["course_title"], "status": v["status"]}
     if run is None:
         return {"version": header, "run": None, "topics": []}
 
@@ -158,9 +155,9 @@ def results(conn, version_id: int, user_id: int) -> dict:
         label_counts.setdefault((r["topic_id"], r["target_type"], r["target_id"]), {})[r["label"]] = r["n"]
 
     mod_info = {r["id"]: r for r in conn.execute(
-        """SELECT m.id, m.title, m.week_no, m.topics_text, m.is_sample, c.title AS course_title, c.external_id
+        """SELECT m.id, m.title, m.week_no, m.topics_text, c.title AS course_title, c.external_id
            FROM nptel_modules m JOIN nptel_courses c ON c.id = m.course_id""")}
-    course_info = {r["id"]: r for r in conn.execute("SELECT id, title, external_id, is_sample FROM nptel_courses")}
+    course_info = {r["id"]: r for r in conn.execute("SELECT id, title, external_id FROM nptel_courses")}
 
     topics = []
     by_topic: dict[int, dict] = {}
@@ -180,13 +177,12 @@ def results(conn, version_id: int, user_id: int) -> dict:
             if info is None:
                 continue  # module deleted since the run
             item = {"title": info["title"], "week_no": info["week_no"], "topics_text": info["topics_text"],
-                    "course_title": info["course_title"], "external_id": info["external_id"],
-                    "is_sample": info["is_sample"]}
+                    "course_title": info["course_title"], "external_id": info["external_id"]}
         else:
             info = course_info.get(a["target_id"])
             if info is None:
                 continue
-            item = {"title": info["title"], "external_id": info["external_id"], "is_sample": info["is_sample"]}
+            item = {"title": info["title"], "external_id": info["external_id"]}
         entry["matches"][a["target_type"]].append({
             "target_type": a["target_type"], "target_id": a["target_id"], "cosine": round(a["cosine"], 4),
             "band": a["band"], "my_label": my_labels.get(key), "label_counts": label_counts.get(key, {}), **item})

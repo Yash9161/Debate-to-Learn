@@ -6,7 +6,7 @@ import sqlite3
 _VERSION_COLUMNS = """
     v.id, v.course_id, v.version_label, v.regulation, v.effective_period_id, v.status, v.source,
     v.original_filename, v.file_size, v.page_count, v.extraction_error, v.extraction_notes,
-    v.parent_version_id, v.created_by, v.approved_by, v.approved_at, v.is_sample, v.created_at,
+    v.parent_version_id, v.created_by, v.approved_by, v.approved_at, v.created_at,
     c.code AS course_code, c.title AS course_title, p.code AS period_code,
     cu.full_name AS created_by_name, au.full_name AS approved_by_name,
     (SELECT COUNT(*) FROM topics t WHERE t.version_id = v.id) AS topic_count,
@@ -43,13 +43,13 @@ def get_extracted_text(conn: sqlite3.Connection, version_id: int) -> str | None:
 
 def topics(conn: sqlite3.Connection, version_id: int) -> list[sqlite3.Row]:
     return conn.execute(
-        "SELECT id, unit_no, unit_title, order_no, text, is_sample FROM topics WHERE version_id = ? "
+        "SELECT id, unit_no, unit_title, order_no, text FROM topics WHERE version_id = ? "
         "ORDER BY COALESCE(unit_no, 9999), order_no, id", (version_id,)).fetchall()
 
 
 def outcomes(conn: sqlite3.Connection, version_id: int) -> list[sqlite3.Row]:
     return conn.execute(
-        "SELECT id, code, description, is_sample FROM learning_outcomes WHERE version_id = ? ORDER BY code",
+        "SELECT id, code, description FROM learning_outcomes WHERE version_id = ? ORDER BY code",
         (version_id,)).fetchall()
 
 

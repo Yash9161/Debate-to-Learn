@@ -19,6 +19,7 @@ from backend.database.db import connect
 SCHEMA_FILE = PROJECT_ROOT / "database" / "schema.sql"
 MIGRATIONS_DIR = PROJECT_ROOT / "database" / "migrations"
 BASELINE_VERSION = "001_baseline"
+FK_OFF_MARKER = "-- dle:foreign_keys=off"
 _NAME_RE = re.compile(r"^(\d{3})_[a-z0-9_]+$")
 
 
@@ -111,7 +112,14 @@ def apply_migrations(db_path: str | Path, migrations: list[Migration] | None = N
         for m in migrations:
             if m.version not in st["pending"]:
                 continue
+            # A migration that rebuilds a table other tables point at must run with foreign keys off (SQLite's
+            # documented procedure; dropping the old table with them on would cascade into the children). It
+            # says so in its first line, "-- dle:foreign_keys=off". The pragma cannot change inside a
+            # transaction, so it is set here, and foreign_key_check must pass before the commit.
+            fk_off = m.sql.lstrip().startswith(FK_OFF_MARKER)
             try:
+                if fk_off:
+                    conn.execute("PRAGMA foreign_keys = OFF")
                 # executescript does not accept parameters; the version string is
                 # validated by _NAME_RE / BASELINE_VERSION and inserted separately.
                 conn.executescript("BEGIN IMMEDIATE;\n" + m.sql)
@@ -119,11 +127,20 @@ def apply_migrations(db_path: str | Path, migrations: list[Migration] | None = N
                     "INSERT INTO schema_migrations (version, checksum) VALUES (?, ?)",
                     (m.version, m.checksum),
                 )
+                if fk_off:
+                    broken = conn.execute("PRAGMA foreign_key_check").fetchall()
+                    if broken:
+                        raise sqlite3.IntegrityError(
+                            f"{len(broken)} foreign-key violation(s) after the migration, first in table "
+                            f"{broken[0][0]!r}; nothing was changed")
                 conn.execute("COMMIT")
             except sqlite3.Error as exc:
                 if conn.in_transaction:
                     conn.execute("ROLLBACK")
                 raise MigrationError(f"Migration {m.version} failed: {exc}") from exc
+            finally:
+                if fk_off:
+                    conn.execute("PRAGMA foreign_keys = ON")
             done.append(m.version)
         return done
     finally:

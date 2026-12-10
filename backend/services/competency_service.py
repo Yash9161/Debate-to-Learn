@@ -149,7 +149,7 @@ def _evidence_by_topic(conn, student_id: int, topic_ids: list[int]) -> dict[int,
         return out
     marks = ",".join("?" for _ in topic_ids)
     for e in conn.execute(f"""SELECT e.id, e.topic_id, e.assessment_name, e.score, e.max_score, e.assessed_on,
-                                     e.source, e.outcome_code, e.is_sample, u.full_name AS recorded_by
+                                     e.source, e.outcome_code, u.full_name AS recorded_by
                               FROM topic_evidence e LEFT JOIN users u ON u.id = e.imported_by
                               WHERE e.student_id = ? AND e.topic_id IN ({marks})
                               ORDER BY e.assessed_on, e.id""", (student_id, *topic_ids)):
@@ -160,7 +160,7 @@ def _evidence_by_topic(conn, student_id: int, topic_ids: list[int]) -> dict[int,
 def _choose_version(conn, course_id: int, student_id: int) -> sqlite3.Row | None:
     """Latest approved version the student has evidence for; otherwise the latest approved version."""
     return conn.execute(
-        """SELECT v.id, v.version_label, v.approved_at, v.is_sample FROM syllabus_versions v
+        """SELECT v.id, v.version_label, v.approved_at FROM syllabus_versions v
            WHERE v.course_id = ? AND v.status = 'approved'
            ORDER BY EXISTS (SELECT 1 FROM topic_evidence e JOIN topics t ON t.id = e.topic_id
                             WHERE t.version_id = v.id AND e.student_id = ?) DESC,
@@ -173,20 +173,20 @@ def student_competency(conn, student_id: int, *, viewer: sqlite3.Row | None = No
         raise not_found("Student")
     min_n, threshold = _settings(conn)
     courses = conn.execute(
-        """SELECT DISTINCT c.id, c.code, c.title, c.is_sample FROM enrolments e JOIN courses c ON c.id = e.course_id
+        """SELECT DISTINCT c.id, c.code, c.title FROM enrolments e JOIN courses c ON c.id = e.course_id
            WHERE e.student_id = ? ORDER BY c.code""", (student_id,)).fetchall()
     out_courses, gaps = [], []
     totals = {"topics": 0, "met": 0, "gap": 0, "insufficient": 0}
     for c in courses:
         v = _choose_version(conn, c["id"], student_id)
-        entry = {"course_id": c["id"], "course_code": c["code"], "course_title": c["title"], "is_sample": c["is_sample"],
+        entry = {"course_id": c["id"], "course_code": c["code"], "course_title": c["title"],
                  "version": None, "topics": [], "counts": {"topics": 0, "met": 0, "gap": 0, "insufficient": 0},
                  "can_record": bool(viewer) and syllabus_service.can_edit_course(conn, viewer, c["id"])}
         if v is None:
             entry["note"] = "No approved syllabus yet, so topic competency cannot be assessed for this course."
             out_courses.append(entry)
             continue
-        entry["version"] = {"id": v["id"], "label": v["version_label"], "is_sample": v["is_sample"]}
+        entry["version"] = {"id": v["id"], "label": v["version_label"]}
         topics = syllabus_model.topics(conn, v["id"])
         evidence = _evidence_by_topic(conn, student_id, [t["id"] for t in topics])
         for t in topics:
@@ -206,8 +206,7 @@ def student_competency(conn, student_id: int, *, viewer: sqlite3.Row | None = No
         out_courses.append(entry)
     gaps.sort(key=lambda g: (g["mastery"], g["course_code"]))
     return {
-        "student": {"id": student["id"], "roll_no": student["roll_no"], "full_name": student["full_name"],
-                    "is_sample": student["is_sample"]},
+        "student": {"id": student["id"], "roll_no": student["roll_no"], "full_name": student["full_name"]},
         "settings": {"min_assessments": min_n, "mastery_threshold": threshold},
         "totals": totals, "gaps": gaps, "courses": out_courses,
         "evidence_coverage": round((totals["met"] + totals["gap"]) / totals["topics"], 4) if totals["topics"] else None,
@@ -224,18 +223,18 @@ def course_summary(conn, course_id: int, *, user: sqlite3.Row, version_id: int |
         raise ServiceError("forbidden", "Only faculty assigned to this course (or an admin) can view its class summary.", 403)
     min_n, threshold = _settings(conn)
     students = conn.execute(
-        """SELECT DISTINCT s.id, s.roll_no, u.full_name, s.is_sample FROM enrolments e
+        """SELECT DISTINCT s.id, s.roll_no, u.full_name FROM enrolments e
            JOIN students s ON s.id = e.student_id JOIN users u ON u.id = s.user_id
            WHERE e.course_id = ? ORDER BY s.roll_no""", (course_id,)).fetchall()
     # Same rule as the student view: by default the approved version with the most recorded
     # evidence, then the most recently approved one. Any approved version can be chosen.
     versions = [dict(r) for r in conn.execute(
-        """SELECT v.id, v.version_label, v.is_sample, v.approved_at,
+        """SELECT v.id, v.version_label, v.approved_at,
                   (SELECT COUNT(*) FROM topic_evidence e JOIN topics t ON t.id = e.topic_id
                    WHERE t.version_id = v.id) AS evidence_count
            FROM syllabus_versions v WHERE v.course_id = ? AND v.status = 'approved'
            ORDER BY evidence_count DESC, v.approved_at DESC, v.id DESC""", (course_id,))]
-    base = {"course": {"id": course_id, "code": course["code"], "title": course["title"], "is_sample": course["is_sample"]},
+    base = {"course": {"id": course_id, "code": course["code"], "title": course["title"]},
             "settings": {"min_assessments": min_n, "mastery_threshold": threshold},
             "students": [dict(s) for s in students], "versions": versions, "version": None, "topics": [],
             "note": MASTERY_NOTE}

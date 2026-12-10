@@ -15,7 +15,7 @@ from backend.utils.validation import ValidationError, json_body, query_int
 
 bp = Blueprint("admin", __name__, url_prefix="/api/admin")
 
-_USER_FIELDS = ("id", "username", "role", "full_name", "email", "is_active", "is_sample", "created_at",
+_USER_FIELDS = ("id", "username", "role", "full_name", "email", "is_active", "created_at",
                 "last_login_at", "must_change_password")
 
 

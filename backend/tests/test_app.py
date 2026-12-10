@@ -15,16 +15,7 @@ def test_health_on_fresh_database(client):
     assert db["schema_version"] == discover()[-1].version
     assert db["pending_migrations"] == []
     assert db["foreign_keys"] is True and db["journal_mode"] == "wal"
-    assert db["sample_data_present"] is False
-
-
-def test_health_reports_sample_data(db_path, seed_mod):
-    from backend.database.db import connect
-    c = connect(db_path)
-    seed_mod.seed(c, TEST_PASSWORD)
-    c.close()
-    body = make_app(db_path).test_client().get("/api/health").get_json()
-    assert body["database"]["sample_data_present"] is True
+    assert "sample_data_present" not in db
 
 
 def test_health_when_database_missing_does_not_create_it(tmp_path):

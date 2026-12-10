@@ -42,7 +42,7 @@ def _norm(text: str) -> str:
 
 def _version(conn, vid: int) -> dict:
     v = conn.execute(
-        """SELECT v.id, v.course_id, v.version_label, v.regulation, v.status, v.approved_at, v.created_at, v.is_sample,
+        """SELECT v.id, v.course_id, v.version_label, v.regulation, v.status, v.approved_at, v.created_at,
                   p.code AS period_code, p.label AS period_label, c.code AS course_code, c.title AS course_title
            FROM syllabus_versions v JOIN courses c ON c.id = v.course_id
            LEFT JOIN academic_periods p ON p.id = v.effective_period_id WHERE v.id = ?""", (vid,)).fetchone()

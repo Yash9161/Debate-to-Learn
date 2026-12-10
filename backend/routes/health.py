@@ -8,7 +8,6 @@ from flask import Blueprint, current_app, jsonify
 
 from backend.database.db import DatabaseNotInitialized, get_db, pragma_report
 from backend.database.migrate import status as migration_status
-from backend.models import system as system_model
 from backend.utils.security import public
 
 bp = Blueprint("health", __name__, url_prefix="/api")
@@ -32,8 +31,6 @@ def health():
             "pending_migrations": mig["pending"],
             **pragma_report(conn),
         }
-        if mig["current"] is not None and not mig["pending"]:
-            body["database"]["sample_data_present"] = system_model.sample_data_present(conn)
     except DatabaseNotInitialized:
         body["database"]["message"] = "Database not initialized. Run: python database/init_db.py"
     except sqlite3.Error:

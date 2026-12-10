@@ -10,7 +10,7 @@ from backend.utils.validation import query_int, ValidationError, json_body
 
 bp = Blueprint("nptel", __name__, url_prefix="/api/nptel")
 
-STATUS_FILTERS = {"verified", "unverified", "stale", "sample", "running", "upcoming", "ended", "unknown",
+STATUS_FILTERS = {"verified", "unverified", "stale", "running", "upcoming", "ended", "unknown",
                   "collected", "self_paced", "hidden"}
 
 

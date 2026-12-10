@@ -1,6 +1,6 @@
 """B.E. Honours eligibility from configurable rules in the database (CLAUDE.md rule 8).
 
-No thresholds are invented or seeded: admins enter rules from the institution's official
+No thresholds are invented or pre-filled: admins enter rules from the institution's official
 document. A rule set stays 'awaiting_confirmation' (results are provisional) until it is
 confirmed with its source document, after which its rules are locked (DB triggers).
 The result is an advisory recommendation, not an official decision.

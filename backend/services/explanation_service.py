@@ -138,6 +138,4 @@ def why_not(conn, student_id: int, nptel_course_id: int, *, viewer: sqlite3.Row)
                        f"threshold {thr['weak'] if thr else '—'}.")
     else:
         reasons.append("It was not among the closest matches stored for any of your gap topics in the latest matching run.")
-    if course["is_sample"]:
-        reasons.append("Note: this is fictional sample data; real syllabi are never matched with sample NPTEL courses.")
     return {**base, "status": "not_candidate", "reasons": reasons}

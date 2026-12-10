@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import sqlite3
 
-_PUBLIC_COLUMNS = ("id, username, role, full_name, email, is_active, is_sample, created_at, last_login_at, "
+_PUBLIC_COLUMNS = ("id, username, role, full_name, email, is_active, created_at, last_login_at, "
                    "must_change_password")
 
 

@@ -63,8 +63,6 @@ def _today() -> date:
 def freshness(course: sqlite3.Row | dict, max_age_days: int, today: date | None = None) -> dict:
     today = today or _today()
     last = course["last_verified_date"]
-    if course["is_sample"]:
-        return {"status": "sample", "label": "Sample (not real data)", "age_days": None}
     if not course["is_verified"] or not last:
         collected = _get(course, "collected_at")
         if collected:
@@ -225,8 +223,6 @@ def set_verification(conn, course_id: int, data: dict, *, user_id: int) -> None:
         raise not_found("NPTEL course")
     if not isinstance(data, dict) or not isinstance(data.get("verified"), bool):
         raise FieldError("verified", "'verified' must be true or false.")
-    if data["verified"] and c["is_sample"]:
-        raise ServiceError("invalid_request", "Sample records cannot be marked as verified.", 400)
     values = ({"is_verified": 1, "last_verified_date": _verification_date(data.get("last_verified_date"))}
               if data["verified"] else {"is_verified": 0})
     with transaction(conn):
@@ -348,7 +344,6 @@ def import_course_row(conn, r: dict, admin_id: int) -> dict:
         raise FieldError("title", "Title is required.")
     _check_url(values)
 
-    sample = clean({"is_sample": Field("bool", label="is_sample")}, {"is_sample": r.get("is_sample") or "no"})["is_sample"]
     verified_raw = (r.get("verified") or "").strip()
     verified = clean({"verified": Field("bool", label="verified")}, {"verified": verified_raw})["verified"] if verified_raw else None
     vdate = (r.get("last_verified_date") or "").strip() or None
@@ -356,20 +351,16 @@ def import_course_row(conn, r: dict, admin_id: int) -> dict:
         vdate = _verification_date(vdate)
     if verified == 1 and not vdate:
         raise FieldError("last_verified_date", "Give the date the course was checked when verified is yes.")
-    if verified == 1 and sample:
-        raise FieldError("verified", "Sample rows cannot be marked verified.")
 
     existing = model.course_by_external_id(conn, ext)
     action = "unchanged"
     if existing is None:
         insert = {**{k: v for k, v in values.items() if v is not None}, "external_id": ext, "source": "import",
-                  "is_sample": sample, "is_verified": 1 if verified == 1 else 0,
+                  "is_verified": 1 if verified == 1 else 0,
                   "last_verified_date": vdate if verified == 1 else None}
         cid = rows.insert(conn, "nptel_courses", insert)
         action = "created"
     else:
-        if existing["is_sample"] != sample:
-            raise FieldError("is_sample", "The sample flag of an existing course cannot be changed by import.")
         cid = existing["id"]
         # Blank cells never erase stored values (a missing cell is not evidence the value changed).
         changes = {k: v for k, v in values.items() if k != "external_id" and v is not None and existing[k] != v}
@@ -390,7 +381,7 @@ def import_course_row(conn, r: dict, admin_id: int) -> dict:
         _check_run_dates(rv)
         run = model.run_by_period(conn, cid, run_period)
         if run is None:
-            rows.insert(conn, "nptel_runs", {"course_id": cid, "is_sample": sample, **rv})
+            rows.insert(conn, "nptel_runs", {"course_id": cid, **rv})
             action = "updated" if action == "unchanged" else action
         else:
             rchanges = {k: v for k, v in rv.items() if k != "run_period" and v is not None and run[k] != v}
@@ -417,7 +408,7 @@ def import_module_row(conn, r: dict, admin_id: int) -> dict:
                                    "topics_text": r.get("module_topics")})
     existing = model.module_by_key(conn, course["id"], values.get("week_no"), values["title"])
     if existing is None:
-        rows.insert(conn, "nptel_modules", {"course_id": course["id"], "is_sample": course["is_sample"], **values})
+        rows.insert(conn, "nptel_modules", {"course_id": course["id"], **values})
         action = "created"
     elif (existing["topics_text"] or None) != values.get("topics_text"):
         rows.update(conn, "nptel_modules", existing["id"], {"topics_text": values.get("topics_text")})
