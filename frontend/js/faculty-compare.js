@@ -61,7 +61,7 @@ DLE.initShell("faculty").then(async () => {
     const head = (v) => el("div", { class: "col-md-6" }, el("div", { class: "eyebrow" }, v === d.a ? "Version A" : "Version B"),
       el("div", { class: "fw-semibold" }, v.version_label, v.is_sample ? sampleBadge() : null),
       el("div", { class: "small text-secondary" }, [v.status, v.period_label, v.regulation,
-        v.matching_run ? `matched ${v.matching_run.created_at.slice(0, 10)}` : "not matched"].filter(Boolean).join(" · ")));
+        v.matching_run ? `matched ${DLE.when(v.matching_run.created_at, { time: false })}` : "not matched"].filter(Boolean).join(" · ")));
     const stats = [["Unchanged", s.unchanged], ["Moved unit", s.moved], ["Reworded", s.reworded], ["Added", s.added],
       ["Removed", s.removed], ["Outcomes +/−/changed", `${s.outcomes_added}/${s.outcomes_removed}/${s.outcomes_changed}`]];
     out.replaceChildren(
@@ -72,7 +72,7 @@ DLE.initShell("faculty").then(async () => {
         d.notes.length ? el("div", { class: "alert alert-warning small mt-3 mb-0" }, el("ul", { class: "mb-0 ps-3" }, d.notes.map((n) => el("li", {}, n)))) : null)),
       el("section", { class: "card mb-3" }, el("div", { class: "card-body" },
         el("h2", { class: "h5" }, `Topics (A: ${s.topics_a}, B: ${s.topics_b})`),
-        el("div", { class: "table-responsive" }, el("table", { class: "table table-sm align-middle mb-0" },
+        DLE.scrollRegion(el("table", { class: "table table-sm align-middle mb-0" },
           el("thead", {}, el("tr", {}, ["Change", "In A", "In B", "Outcome links", "NPTEL mappings (A → B)"].map((h) => el("th", {}, h)))),
           el("tbody", {}, d.topics.map((x) => el("tr", {},
             el("td", {}, badge(x.kind), x.text_ratio !== null && x.kind === "reworded" ? el("div", { class: "small text-secondary" }, `text ratio ${x.text_ratio.toFixed(2)}`) : null),
@@ -82,7 +82,7 @@ DLE.initShell("faculty").then(async () => {
             el("td", { class: "small" }, mappingCell(x))))))))),
       el("section", { class: "card mb-3" }, el("div", { class: "card-body" },
         el("h2", { class: "h5" }, "Course outcomes"),
-        d.outcomes.length ? el("div", { class: "table-responsive" }, el("table", { class: "table table-sm mb-0" },
+        d.outcomes.length ? DLE.scrollRegion(el("table", { class: "table table-sm mb-0" },
           el("thead", {}, el("tr", {}, ["Code", "Change", "In A", "In B"].map((h) => el("th", {}, h)))),
           el("tbody", {}, d.outcomes.map((o) => el("tr", {}, el("td", {}, o.code), el("td", {}, badge(o.kind)),
             el("td", { class: "small" }, o.a || "—"), el("td", { class: "small" }, o.b || "—"))))))

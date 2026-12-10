@@ -11,7 +11,7 @@ DLE.initShell(document.body.dataset.role).then(async () => {
   };
 
   // ---------------------------------------------------------------- summary
-  const summaryBox = el("div", { class: "card-body" }, "Loading…");
+  const summaryBox = el("div", { class: "card-body" }, DLE.skeleton(3));
   page.append(el("section", { class: "card mb-3" }, summaryBox));
   const s = await DLE.api("/api/kg/summary");
   if (!s.ok) { setAlert(summaryBox, "danger", s.data.error); return; }

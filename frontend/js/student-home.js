@@ -1,54 +1,77 @@
-DLE.initShell("student").then(async () => {
-  const { el, setAlert } = DLE;
+// Student page: one page in sections (Overview, Record, Topics, Courses, Path, Honours).
+// Phones get a fixed bottom tab bar; wider screens a tab strip. Each section loads when first opened,
+// and the open section is kept in the URL hash (#courses) so reloads and links land on it.
+DLE.initShell("student").then(() => {
+  const { el, icon } = DLE;
   const page = document.getElementById("page");
 
-  const recordBody = el("div", { class: "card-body" }, "Loading…");
-  page.append(el("section", { class: "card shadow-sm mt-3" }, el("div", { class: "card-body pb-0" },
-    el("h2", { class: "h5 mb-0" }, "Academic record")), recordBody));
-  const res = await DLE.api("/api/student/me/record");
-  if (!res.ok) setAlert(recordBody, "warning", res.data.error); else DLE.renderRecord(recordBody, res.data);
-
-  const compBody = el("div", { class: "card-body" }, "Loading…");
-  page.append(el("section", { class: "card shadow-sm mt-3" }, el("div", { class: "card-body pb-0" },
-    el("h2", { class: "h5 mb-0" }, "Topic competency"),
-    el("p", { class: "small text-secondary mb-0" }, "Based only on topic-level assessments recorded by your faculty.")), compBody));
-  const comp = await DLE.api("/api/student/me/competency");
-  if (!comp.ok) setAlert(compBody, "warning", comp.data.error); else DLE.renderCompetency(compBody, comp.data);
-
-  const recBody = el("div", { class: "card-body" }, "Loading…");
-  page.append(el("section", { class: "card shadow-sm mt-3" }, el("div", { class: "card-body pb-0" },
-    el("h2", { class: "h5 mb-0" }, "Recommended NPTEL courses")), recBody));
-  async function showRecs(data) {
-    DLE.renderRecommendations(recBody, data, { whyNotUrl: (id) => `/api/student/me/why-not/${id}`, onRun: async () => {
-      const r = await DLE.api("/api/student/me/recommendations/run", { method: "POST" });
-      if (!r.ok) { setAlert(recBody, "danger", r.data.error); return; }
-      showRecs(r.data);
-      if (typeof refreshPath === "function") refreshPath();
-    } });
+  function loader(box, url, render) {
+    return async function load() {
+      box.replaceChildren(DLE.skeleton(4));
+      const r = await DLE.api(url);
+      if (!r.ok) { box.replaceChildren(DLE.errorState(r.data.error, load)); return; }
+      render(r.data);
+    };
   }
-  const recs = await DLE.api("/api/student/me/recommendations");
-  if (!recs.ok) setAlert(recBody, "warning", recs.data.error); else showRecs(recs.data);
 
-  const pathBody = el("div", { class: "card-body" }, "Loading…");
-  page.append(el("section", { class: "card shadow-sm mt-3" }, el("div", { class: "card-body pb-0" },
-    el("h2", { class: "h5 mb-0" }, "Learning path"),
-    el("p", { class: "small text-secondary mb-0" }, "The recommended courses in prerequisite order, placed on their recorded runs.")), pathBody));
-  function showPath(data) {
-    DLE.renderPath(pathBody, data, { onBuild: async () => {
-      const r = await DLE.api("/api/student/me/path/build", { method: "POST" });
-      if (!r.ok) { setAlert(pathBody, "warning", r.data.error); return; }
-      showPath(r.data);
-    } });
-  }
-  async function refreshPath() {
-    const path = await DLE.api("/api/student/me/path");
-    if (!path.ok) setAlert(pathBody, "warning", path.data.error); else showPath(path.data);
-  }
-  await refreshPath();
+  let pathReload = null;
+  const SECTIONS = [
+    { id: "overview", label: "Overview", icon: "house", title: "Overview",
+      render: (box) => DLE.renderStudentOverview(box, (id) => tabsApi.select(id)) },
+    { id: "record", label: "Record", icon: "journal-bookmark", title: "Academic record",
+      render: (box) => loader(box, "/api/student/me/record", (d) => DLE.renderRecord(box, d))() },
+    { id: "competency", label: "Topics", icon: "clipboard-data", title: "Topic competency",
+      desc: "Based only on topic-level assessments recorded by your faculty; grades and CGPA are never used as evidence.",
+      render: (box) => loader(box, "/api/student/me/competency", (d) => DLE.renderCompetency(box, d))() },
+    { id: "courses", label: "Courses", icon: "lightbulb", title: "Recommended NPTEL courses",
+      render: (box) => {
+        const show = (data) => DLE.renderRecommendations(box, data, { whyNotUrl: (id) => `/api/student/me/why-not/${id}`, onRun: async () => {
+          const r = await DLE.api("/api/student/me/recommendations/run", { method: "POST" });
+          if (!r.ok) { DLE.toast(r.data.error, "danger"); return; }
+          DLE.toast("Recommendations updated.");
+          show(r.data);
+          if (pathReload) pathReload();
+        } });
+        return loader(box, "/api/student/me/recommendations", show)();
+      } },
+    { id: "path", label: "Path", icon: "signpost-split", title: "Learning path",
+      desc: "Your recommended courses in prerequisite order, placed on their recorded runs.",
+      render: (box) => {
+        const show = (data) => DLE.renderPath(box, data, { onBuild: async () => {
+          const r = await DLE.api("/api/student/me/path/build", { method: "POST" });
+          if (!r.ok) { DLE.toast(r.data.error, "danger"); return; }
+          DLE.toast("Learning path built.");
+          show(r.data);
+        } });
+        pathReload = loader(box, "/api/student/me/path", show);
+        return pathReload();
+      } },
+    { id: "honours", label: "Honours", icon: "mortarboard", title: "B.E. Honours eligibility",
+      render: (box) => loader(box, "/api/student/me/honours", (d) => DLE.renderHonours(box, d))() },
+  ];
 
-  const honBody = el("div", { class: "card-body" }, "Loading…");
-  page.append(el("section", { class: "card shadow-sm mt-3" }, el("div", { class: "card-body pb-0" },
-    el("h2", { class: "h5 mb-0" }, "B.E. Honours eligibility")), honBody));
-  const hon = await DLE.api("/api/student/me/honours");
-  if (!hon.ok) setAlert(honBody, "warning", hon.data.error); else DLE.renderHonours(honBody, hon.data);
+  // bottom tab bar (phones)
+  const bottom = el("nav", { class: "bottom-nav", "aria-label": "Sections" });
+  const bottomBtns = {};
+  for (const s of SECTIONS) {
+    bottomBtns[s.id] = el("button", { type: "button", onclick: () => { tabsApi.select(s.id); window.scrollTo({ top: 0 }); } },
+      icon(s.icon), el("span", {}, s.label));
+    bottom.append(bottomBtns[s.id]);
+  }
+
+  const initial = (location.hash || "").slice(1);
+  const tabsApi = DLE.tabs(SECTIONS.map((s) => ({ id: s.id, label: s.label, render: (panel) => {
+    const box = el("div");
+    panel.append(el("h2", { class: "h5 mb-1" }, s.title), s.desc ? el("p", { class: "small text-secondary mb-3" }, s.desc) : el("div", { class: "mb-2" }), box);
+    s.render(box);
+  } })), { label: "Sections", initial, onChange: (id) => {
+    for (const [k, b] of Object.entries(bottomBtns)) { if (k === id) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); }
+    if (location.hash.slice(1) !== id) history.replaceState(null, "", id === "overview" ? location.pathname : `#${id}`);
+  } });
+  // the tab strip is for wider screens; phones use the bottom bar
+  tabsApi.node.firstChild.classList.add("d-none", "d-md-flex");
+  page.append(tabsApi.node);
+  document.body.append(bottom);
+  document.body.classList.add("has-bottom-nav");
+  window.addEventListener("hashchange", () => { const id = location.hash.slice(1); if (SECTIONS.some((s) => s.id === id)) tabsApi.select(id); });
 });

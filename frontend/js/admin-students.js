@@ -25,7 +25,7 @@ DLE.initShell("admin").then(() => {
           setAlert(msg, null, ""); load();
         },
         onDeleteEnrolment: async (e) => {
-          if (!window.confirm(`Delete the enrolment in ${e.course_code} (${e.period_code})?`)) return;
+          if (!(await DLE.confirmDialog({ title: `Delete the enrolment in ${e.course_code}?`, danger: true, confirmLabel: "Delete", message: `The ${e.period_code} enrolment and its grade are removed; CGPA is recalculated.` }))) return;
           const r = await DLE.api(`/api/enrolments/${e.id}`, { method: "DELETE" });
           if (!r.ok) { setAlert(msg, "danger", r.data.error); return; }
           load();

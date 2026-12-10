@@ -44,8 +44,8 @@ DLE.initShell("admin").then(async () => {
       ...["strong", "partial", "weak"].map((k) => el("div", { class: "col-4 col-md-2" }, el("label", { class: "form-label small", for: `th-${k}` }, k), inputs[k])),
       el("div", { class: "col-md-4" }, el("label", { class: "form-label small", for: "th-note" }, "Note"), note),
       el("div", { class: "col-md-2" }, save)),
-    el("div", { class: "table-responsive" }, el("table", { class: "table table-sm align-middle mb-0" },
-      el("thead", {}, el("tr", {}, ["", "Strong", "Partial", "Weak", "Calibration", "F1 @ partial", "Labelled pairs", "Created", "Note"].map((h) => el("th", {}, h)))),
+    DLE.scrollRegion(el("table", { class: "table table-sm align-middle mb-0" },
+      el("thead", {}, el("tr", {}, ["Active", "Strong", "Partial", "Weak", "Calibration", "F1 @ partial", "Labelled pairs", "Created", "Note"].map((h) => el("th", {}, h)))),
       thrTable)))));
 
   async function loadThresholds() {
@@ -56,7 +56,7 @@ DLE.initShell("admin").then(async () => {
       el("td", {}, String(t.strong)), el("td", {}, String(t.partial)), el("td", {}, String(t.weak)),
       el("td", {}, t.calibration === "evaluated" ? "evaluated" : el("span", { class: "text-warning-emphasis" }, "uncalibrated")),
       el("td", {}, t.eval_f1 === null ? "—" : String(t.eval_f1)), el("td", {}, fmt(t.eval_n)),
-      el("td", { class: "small" }, `${String(t.created_at).slice(0, 10)} ${t.created_by_name ? "· " + t.created_by_name : ""}`),
+      el("td", { class: "small" }, `${DLE.when(t.created_at, { time: false })} ${t.created_by_name ? "· " + t.created_by_name : ""}`),
       el("td", { class: "small" }, fmt(t.note)))));
     const active = r.data.items.find((t) => t.active);
     if (active) for (const k of ["strong", "partial", "weak"]) inputs[k].value = active[k];
@@ -85,7 +85,7 @@ DLE.initShell("admin").then(async () => {
     if (!r.ok) { setAlert(evalBody, "danger", r.data.error + (r.data.how_to_fix ? " " + r.data.how_to_fix : "")); return; }
     const d = r.data;
     const facts = el("p", { class: "small" },
-      `${d.n_pairs} labelled pair(s) usable (${d.positives} relevant), ${d.excluded_ties} excluded for tied labels. Minimum for metrics: ${d.min_pairs}.`);
+      `${DLE.plural(d.n_pairs, "labelled pair")} usable (${d.positives} relevant), ${d.excluded_ties} excluded for tied labels. Minimum for metrics: ${d.min_pairs}.`);
     if (!d.sufficient) {
       evalBody.replaceChildren(facts, el("div", { class: "alert alert-warning" },
         `Insufficient labels: precision, recall and F1 are not shown until faculty have labelled at least ${d.min_pairs} pairs. ` +
@@ -94,7 +94,7 @@ DLE.initShell("admin").then(async () => {
     }
     const pct = (x) => (x === null ? "undefined" : (x * 100).toFixed(1) + "%");
     evalBody.replaceChildren(facts,
-      el("div", { class: "table-responsive" }, el("table", { class: "table table-sm" },
+      DLE.scrollRegion(el("table", { class: "table table-sm" },
         el("thead", {}, el("tr", {}, ["Cut-off", "Cosine ≥", "Precision", "Recall", "F1", "TP", "FP", "FN", "TN"].map((h) => el("th", {}, h)))),
         el("tbody", {}, ["strong", "partial", "weak"].map((k) => { const m = d.metrics[k]; return el("tr", {},
           el("td", {}, k), el("td", {}, String(m.cutoff)), el("td", {}, pct(m.precision)), el("td", {}, pct(m.recall)),
@@ -122,8 +122,8 @@ DLE.initShell("admin").then(async () => {
       ...W.map(([k, l]) => el("div", { class: "col-6 col-md-2" }, el("label", { class: "form-label small", for: `w-${k}` }, l), wInputs[k])),
       el("div", { class: "col-md-8" }, el("label", { class: "form-label small", for: "w-note" }, "Note"), wNote),
       el("div", { class: "col-md-4" }, wSave)),
-    el("div", { class: "table-responsive" }, el("table", { class: "table table-sm align-middle mb-0" },
-      el("thead", {}, el("tr", {}, ["", "#", ...W.map(([, l]) => l), "Source", "Created", "Note", ""].map((h) => el("th", {}, h)))), wTable)))));
+    DLE.scrollRegion(el("table", { class: "table table-sm align-middle mb-0" },
+      el("thead", {}, el("tr", {}, ["Active", "#", ...W.map(([, l]) => l), "Source", "Created", "Note", "Actions"].map((h) => el("th", { scope: "col" }, h)))), wTable)))));
 
   async function loadWeights() {
     const r = await DLE.api("/api/config/weights");
@@ -131,7 +131,7 @@ DLE.initShell("admin").then(async () => {
     wTable.replaceChildren(...r.data.items.map((w) => el("tr", {},
       el("td", {}, w.active ? el("span", { class: "badge text-bg-success" }, "active") : ""), el("td", {}, String(w.id)),
       ...W.map(([k]) => el("td", {}, String(w[k]))), el("td", {}, w.source),
-      el("td", { class: "small" }, `${String(w.created_at).slice(0, 10)} ${w.created_by_name ? "· " + w.created_by_name : ""}`),
+      el("td", { class: "small" }, `${DLE.when(w.created_at, { time: false })} ${w.created_by_name ? "· " + w.created_by_name : ""}`),
       el("td", { class: "small" }, fmt(w.note)),
       el("td", {}, w.active ? "" : activateBtn(w)))));
     const active = r.data.items.find((w) => w.active);
@@ -149,7 +149,7 @@ DLE.initShell("admin").then(async () => {
   function activateBtn(w) {
     const b = el("button", { class: "btn btn-sm btn-outline-secondary", type: "button" }, "Activate");
     b.addEventListener("click", async () => {
-      if (!window.confirm(`Make weight set #${w.id} the active weights? The current set is kept and can be re-activated later.`)) return;
+      if (!(await DLE.confirmDialog({ title: `Activate weight set #${w.id}?`, confirmLabel: "Activate", message: "New recommendation runs will use these weights. The current set is kept and can be re-activated later." }))) return;
       const r = await DLE.api(`/api/config/weights/${w.id}/activate`, { method: "POST" });
       if (!r.ok) { setAlert(wMsg, "danger", r.data.error); return; }
       DLE.toast(`Weight set #${w.id} is active. Regenerate recommendations to apply it.`);
@@ -196,12 +196,12 @@ DLE.initShell("admin").then(async () => {
         ["Validated, not yet used", d.validated_unused]].map(([l, v]) => el("div", { class: "col-6 col-md-2" },
         el("div", { class: "eyebrow" }, l), el("div", { class: "fs-5 fw-semibold" }, String(v))))),
       el("div", { class: d.can_apply ? "alert alert-info small" : "alert alert-secondary small" }, d.mode),
-      rowsEl.length ? el("div", { class: "table-responsive" }, el("table", { class: "table table-sm align-middle" },
+      rowsEl.length ? DLE.scrollRegion(el("table", { class: "table table-sm align-middle" },
         el("caption", { class: "small" }, "Proposed change (mean factor value on accepted vs rejected recommendations)"),
         el("thead", {}, el("tr", {}, ["Factor", "Mean accepted", "Mean rejected", "Multiplier", "Current", "Proposed"].map((h) => el("th", {}, h)))),
         el("tbody", {}, rowsEl))) : null,
       el("div", { class: "d-flex flex-wrap gap-2 align-items-center" }, fApply,
-        el("span", { class: "small text-secondary" }, `${d.learned_sets} weight set(s) learned from feedback so far.`)),
+        el("span", { class: "small text-secondary" }, `${DLE.plural(d.learned_sets, "weight set")} learned from feedback so far.`)),
       el("p", { class: "small text-secondary mt-2 mb-0" }, d.definition)].filter(Boolean));
   }
   fSave.addEventListener("click", async () => {
@@ -213,7 +213,7 @@ DLE.initShell("admin").then(async () => {
     loadFeedback();
   });
   fApply.addEventListener("click", async () => {
-    if (!window.confirm("Create and activate a new weight set from validated feedback? The current set is kept and can be re-activated.")) return;
+    if (!(await DLE.confirmDialog({ title: "Create weights from feedback?", confirmLabel: "Create and activate", message: "A new weight set is created from validated faculty feedback and becomes active. The current set is kept and can be re-activated." }))) return;
     const r = await DLE.api("/api/feedback/learning/apply", { method: "POST" });
     if (!r.ok) { setAlert(fMsg, "danger", r.data.error); return; }
     DLE.toast(`Weight set #${r.data.id} created from feedback and activated. Regenerate recommendations to apply it.`);

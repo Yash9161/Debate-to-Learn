@@ -92,12 +92,12 @@ DLE.initShell("admin").then(() => {
     if (!res.ok) { setAlert(status, "danger", res.data.error); return; }
     const d = res.data;
     if (d.error_count) {
-      setAlert(status, "danger", `${d.total_rows} row(s) checked: ${d.error_count} problem(s). Nothing can be imported until every row is valid.`);
+      setAlert(status, "danger", `${DLE.plural(d.total_rows, "row")} checked: ${DLE.plural(d.error_count, "problem")}. Nothing can be imported until every row is valid.`);
       renderErrors(d.errors, d.errors_truncated);
     } else {
       const c = d.counts || {};
       const detail = (c.updated || c.unchanged) ? ` (${c.created} new, ${c.updated} to update, ${c.unchanged} unchanged)` : "";
-      setAlert(status, "success", `All ${d.total_rows} row(s) are valid${detail}. Nothing has been written yet. Click Import to save them.`);
+      setAlert(status, "success", `${d.total_rows === 1 ? "The row is" : "All " + d.total_rows + " rows are"} valid${detail}. Nothing has been written yet. Click Import to save them.`);
       commit.disabled = false;
     }
   });
@@ -113,10 +113,10 @@ DLE.initShell("admin").then(() => {
     }
     const r = res.data;
     setAlert(status, "success", (r.updated || r.unchanged)
-      ? `Imported: ${r.created} created, ${r.updated} updated, ${r.unchanged} unchanged.` : `Imported ${r.created} row(s).`);
+      ? `Imported: ${r.created} created, ${r.updated} updated, ${r.unchanged} unchanged.` : `Imported ${DLE.plural(r.created, "row")}.`);
     file.value = "";
     if (res.data.temporary_passwords && res.data.temporary_passwords.length) {
-      DLE.showSecrets(res.data.temporary_passwords, `Imported ${res.data.created} account(s).`);
+      DLE.showSecrets(res.data.temporary_passwords, `Imported ${DLE.plural(res.data.created, "account")}.`);
     }
   });
 

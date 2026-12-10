@@ -1,7 +1,7 @@
 // Renders an academic record from /api/students/<id>/record or /api/student/me/record.
 // DLE.renderRecord(container, record, { onEditEnrolment(enrolment), onDeleteEnrolment(enrolment) })
 (function () {
-  const { el, fmt, sampleBadge } = DLE;
+  const { el, fmt, sampleBadge, plural, icon } = DLE;
 
   DLE.renderRecord = function (container, rec, opts = {}) {
     const s = rec.student;
@@ -26,7 +26,7 @@
       scaleNote || "",
       el("div", { class: "row g-3 mb-3" },
         sum.cgpa === null ? stat("CGPA", "Not available", sum.cgpa_reason, true) : stat("CGPA", sum.cgpa.toFixed(2), "Credit-weighted over cleared courses"),
-        stat("Credits earned", String(sum.credits_earned), `${sum.courses_cleared} course(s) cleared`),
+        stat("Credits earned", String(sum.credits_earned), `${plural(sum.courses_cleared, "course")} cleared`),
         stat("Backlogs", String(sum.backlogs.length), sum.backlogs.map((b) => b.course_code).join(", ") || "None")),
       el("details", { class: "small text-secondary mb-3" }, el("summary", {}, "How CGPA is calculated"), el("p", { class: "mt-1" }, sum.formula),
         el("p", {}, rec.mastery_note)),
@@ -37,20 +37,23 @@
     }
 
     const tbody = el("tbody");
-    if (!rec.enrolments.length) tbody.append(el("tr", { class: "table-empty" }, el("td", { colspan: 7 }, "No enrolments recorded.")));
+    if (!rec.enrolments.length) tbody.append(el("tr", { class: "table-empty" }, el("td", { colspan: 7 }, DLE.emptyState("No enrolments recorded yet"))));
     for (const e of rec.enrolments) {
-      const actions = el("td", { class: "text-end text-nowrap" });
+      const actions = el("td", { class: "text-end text-nowrap", "data-label": "" });
       if (opts.onEditEnrolment) {
-        actions.append(el("button", { class: "btn btn-outline-secondary btn-sm me-1", type: "button", onclick: () => opts.onEditEnrolment(e) }, "Grade"),
-          el("button", { class: "btn btn-outline-danger btn-sm", type: "button", onclick: () => opts.onDeleteEnrolment(e) }, "Delete"));
+        actions.append(el("button", { class: "btn btn-outline-secondary btn-sm me-1", type: "button", "aria-label": `Grade ${e.course_code}`, onclick: () => opts.onEditEnrolment(e) }, icon("pencil"), "Grade"),
+          el("button", { class: "btn btn-outline-danger btn-sm", type: "button", "aria-label": `Delete enrolment in ${e.course_code}`, onclick: () => opts.onDeleteEnrolment(e) }, icon("trash"), "Delete"));
       }
       tbody.append(el("tr", {},
         el("td", {}, e.period_code), el("td", {}, `${e.course_code} – ${e.course_title}`, e.is_sample ? sampleBadge() : null),
         el("td", {}, String(e.credits)), el("td", {}, String(e.attempt_no)), el("td", {}, fmt(e.grade)),
         el("td", {}, e.status), actions));
     }
-    container.append(el("div", { class: "table-responsive" }, el("table", { class: "table table-sm align-middle" },
-      el("thead", {}, el("tr", {}, ["Period", "Course", "Credits", "Attempt", "Grade", "Status", ""].map((h) => el("th", {}, h)))), tbody)));
+    const table = el("table", { class: "table table-sm align-middle table-stack" },
+      el("thead", {}, el("tr", {}, ["Period", "Course", "Credits", "Attempt", "Grade", "Status"].map((h) => el("th", { scope: "col" }, h)),
+        el("th", { scope: "col" }, DLE.visuallyHidden("Actions")))), tbody);
+    DLE.labelCells(table);
+    container.append(DLE.scrollRegion(table, "Enrolments and grades"));
 
     if (sum.sgpa.length) {
       container.append(el("h3", { class: "h6 mt-3" }, "SGPA by period"),

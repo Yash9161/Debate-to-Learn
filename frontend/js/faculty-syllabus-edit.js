@@ -24,9 +24,9 @@ DLE.initShell("faculty").then(async () => {
       approved: ["text-bg-success", "Approved"], rejected: ["text-bg-secondary", "Rejected"],
     }[v.status] || ["text-bg-secondary", v.status];
     const meta = [
-      v.source === "pdf" ? `From PDF: ${fmt(v.original_filename)} (${fmt(v.page_count)} page(s))` : "Entered by hand",
-      `Created ${String(v.created_at).slice(0, 10)} by ${fmt(v.created_by_name)}`,
-      v.approved_at ? `Approved ${String(v.approved_at).slice(0, 10)} by ${fmt(v.approved_by_name)}` : null,
+      v.source === "pdf" ? `From PDF: ${fmt(v.original_filename)} (${v.page_count == null ? "page count unknown" : DLE.plural(v.page_count, "page")})` : "Entered by hand",
+      `Created ${DLE.when(v.created_at, { time: false })} by ${fmt(v.created_by_name)}`,
+      v.approved_at ? `Approved ${DLE.when(v.approved_at, { time: false })} by ${fmt(v.approved_by_name)}` : null,
       v.regulation ? `Regulation ${v.regulation}` : null,
       v.period_code ? `Effective ${v.period_code}` : null,
     ].filter(Boolean).join(" · ");
@@ -122,7 +122,7 @@ DLE.initShell("faculty").then(async () => {
         el("td", {}, input({ "aria-label": "Outcome codes", placeholder: "e.g. CO1", "data-k": "outcome_codes" }, (t.outcome_codes || []).join(", "))),
         el("td", { class: "text-end text-nowrap" },
           el("button", { class: "btn btn-sm btn-outline-secondary me-1", type: "button", title: "Insert a topic below", "aria-label": "Insert topic below",
-            onclick: () => { const cur = readRow(tr); topicRow({ unit_no: cur.unit_no, unit_title: cur.unit_title, text: "", outcome_codes: [] }, tr); dirty = true; } }, "+"),
+            onclick: () => { const cur = readRow(tr); topicRow({ unit_no: cur.unit_no, unit_title: cur.unit_title, text: "", outcome_codes: [] }, tr); dirty = true; } }, DLE.icon("plus-lg")),
           el("button", { class: "btn btn-sm btn-outline-danger", type: "button", "aria-label": "Remove topic",
             onclick: () => { tr.remove(); dirty = true; } }, "Remove")));
       if (after) after.after(tr); else topicsBody.append(tr);
@@ -162,7 +162,7 @@ DLE.initShell("faculty").then(async () => {
 
     save.addEventListener("click", async () => { if (await doSave()) { DLE.toast("Draft saved."); render(); } });
     approve.addEventListener("click", async () => {
-      if (!window.confirm("Approve this version? It will be frozen: topics and outcomes can no longer be changed, and it becomes available for matching.")) return;
+      if (!(await DLE.confirmDialog({ title: "Approve this version?", confirmLabel: "Approve", message: "It will be frozen: topics and outcomes can no longer be changed, and it becomes available for matching." }))) return;
       if (!(await doSave())) return;
       const res = await DLE.api(`/api/syllabus/${v.id}/approve`, { method: "POST" });
       if (!res.ok) { setAlert(msg, "danger", res.data.error); render(); return; }
@@ -170,7 +170,7 @@ DLE.initShell("faculty").then(async () => {
       v = res.data.item; render();
     });
     del.addEventListener("click", async () => {
-      if (!window.confirm("Delete this draft and its uploaded file? This cannot be undone.")) return;
+      if (!(await DLE.confirmDialog({ title: "Delete this draft?", danger: true, confirmLabel: "Delete draft", message: "The draft and its uploaded file are removed. This cannot be undone." }))) return;
       const res = await DLE.api(`/api/syllabus/${v.id}`, { method: "DELETE" });
       if (!res.ok) { setAlert(msg, "danger", res.data.error); return; }
       dirty = false;
@@ -182,17 +182,17 @@ DLE.initShell("faculty").then(async () => {
       const last = rows.length ? readRow(rows[rows.length - 1]) : { unit_no: 1, unit_title: "" };
       topicRow({ unit_no: last.unit_no, unit_title: last.unit_title, text: "", outcome_codes: [] }).querySelector('[data-k="text"]').focus();
       dirty = true;
-    } }, "+ Add topic");
+    } }, DLE.icon("plus-lg"), "Add topic");
     const addOutcome = el("button", { class: "btn btn-sm btn-outline-primary", type: "button", onclick: () => {
-      outcomeRow({ code: `CO${outcomesBody.children.length + 1}`, description: "" }); dirty = true; } }, "+ Add outcome");
+      outcomeRow({ code: `CO${outcomesBody.children.length + 1}`, description: "" }); dirty = true; } }, DLE.icon("plus-lg"), "Add outcome");
 
     const editorCard = el("div", { class: "card mb-3" }, el("div", { class: "card-body" },
       el("div", { class: "d-flex align-items-center mb-2" }, el("h2", { class: "h5 me-auto mb-0" }, "Topics"), addTopic),
       el("div", { class: "table-responsive" }, el("table", { class: "table table-sm align-middle syllabus-table" },
-        el("thead", {}, el("tr", {}, ["Unit", "Unit title", "Topic", "Outcomes", ""].map((h) => el("th", {}, h)))), topicsBody)),
+        el("thead", {}, el("tr", {}, ["Unit", "Unit title", "Topic", "Outcomes", "Actions"].map((h) => el("th", { scope: "col", class: h === "Actions" ? "text-end" : "" }, h === "Actions" ? DLE.visuallyHidden(h) : h)))), topicsBody)),
       el("div", { class: "d-flex align-items-center mb-2 mt-4" }, el("h2", { class: "h5 me-auto mb-0" }, "Course outcomes"), addOutcome),
       el("div", { class: "table-responsive" }, el("table", { class: "table table-sm align-middle" },
-        el("thead", {}, el("tr", {}, ["Code", "Description", ""].map((h) => el("th", {}, h)))), outcomesBody)),
+        el("thead", {}, el("tr", {}, ["Code", "Description", "Actions"].map((h) => el("th", { scope: "col" }, h === "Actions" ? DLE.visuallyHidden(h) : h)))), outcomesBody)),
       msg,
       el("div", { class: "d-flex flex-wrap gap-2 border-top pt-3" }, save, approve, del)));
 

@@ -3,30 +3,24 @@
 // Usage: DLE.initShell("student").then((user) => { ...page code... })
 (function () {
   const ROLE_LABEL = { student: "Student", faculty: "Faculty", admin: "Administrator" };
+  // [label, href, icon]
   const NAV = {
     admin: [
-      ["Overview", [["Dashboard", "/admin/index.html"]]],
-      ["People", [["Users", "/admin/users.html"], ["Faculty", "/admin/faculty.html"], ["Students", "/admin/students.html"]]],
-      ["Academics", [["Institution", "/admin/institution.html"], ["Courses", "/admin/courses.html"], ["Honours rules", "/admin/honours.html"]]],
-      ["Data", [["Courses (NPTEL & free)", "/admin/nptel.html"], ["Course catalogue", "/admin/catalog.html"], ["CSV / Excel import", "/admin/import.html"]]],
-      ["AI", [["Matching & model", "/admin/ai.html"], ["Knowledge graph", "/admin/kg.html"], ["Evaluation", "/admin/evaluation.html"]]],
+      ["Overview", [["Overview", "/admin/index.html", "grid-1x2"]]],
+      ["People", [["Users", "/admin/users.html", "people"], ["Faculty", "/admin/faculty.html", "person"], ["Students", "/admin/students.html", "mortarboard"]]],
+      ["Academics", [["Institution", "/admin/institution.html", "building"], ["Courses", "/admin/courses.html", "journal-bookmark"], ["Honours rules", "/admin/honours.html", "check-circle"]]],
+      ["Data", [["Courses (NPTEL & free)", "/admin/nptel.html", "collection"], ["Course catalogue", "/admin/catalog.html", "cloud-arrow-down"], ["CSV / Excel import", "/admin/import.html", "upload"]]],
+      ["AI", [["Matching & model", "/admin/ai.html", "cpu"], ["Knowledge graph", "/admin/kg.html", "diagram-3"], ["Evaluation", "/admin/evaluation.html", "bar-chart"]]],
     ],
-    faculty: [["Faculty", [["Dashboard", "/faculty/index.html"], ["Syllabi", "/faculty/syllabi.html"], ["NPTEL matching", "/faculty/matching.html"], ["Competency", "/faculty/competency.html"], ["Compare versions", "/faculty/compare.html"], ["Recommendations", "/faculty/recommendations.html"], ["Prerequisites", "/faculty/prerequisites.html"], ["Knowledge graph", "/faculty/kg.html"], ["Evaluation", "/faculty/evaluation.html"]]]],
-    student: [["Student", [["My records", "/student/index.html"]]]],
+    faculty: [
+      ["Teaching", [["Overview", "/faculty/index.html", "grid-1x2"], ["Syllabi", "/faculty/syllabi.html", "book"], ["NPTEL matching", "/faculty/matching.html", "arrow-left-right"], ["Compare versions", "/faculty/compare.html", "diagram-2"]]],
+      ["Students", [["Competency", "/faculty/competency.html", "clipboard-data"], ["Recommendations", "/faculty/recommendations.html", "lightbulb"]]],
+      ["Data", [["Prerequisites", "/faculty/prerequisites.html", "signpost-split"], ["Knowledge graph", "/faculty/kg.html", "diagram-3"], ["Evaluation", "/faculty/evaluation.html", "bar-chart"]]],
+    ],
+    student: [["Student", [["My progress", "/student/index.html", "house"]]]],
   };
 
-  function el(tag, attrs = {}, ...children) {
-    const node = document.createElement(tag);
-    for (const [k, v] of Object.entries(attrs)) {
-      if (v === null || v === undefined || v === false) continue;
-      if (k === "class") node.className = v; else node.setAttribute(k, v === true ? "" : v);
-    }
-    for (const c of children.flat()) {
-      if (c === null || c === undefined || c === false) continue;
-      node.append(c instanceof Node ? c : document.createTextNode(String(c)));
-    }
-    return node;
-  }
+  const { el, icon } = DLE;
 
   function initials(name) {
     return name.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0].toUpperCase()).join("") || "?";
@@ -41,7 +35,8 @@
     }
     const t = el("div", { class: `toast align-items-center text-bg-${kind} border-0`, role: kind === "danger" ? "alert" : "status",
       "aria-live": kind === "danger" ? "assertive" : "polite", "aria-atomic": "true" },
-      el("div", { class: "d-flex" }, el("div", { class: "toast-body" }, message),
+      el("div", { class: "d-flex align-items-start" }, el("div", { class: "toast-body d-flex gap-2" },
+        icon(kind === "danger" ? "exclamation-triangle" : "check-circle", { cls: "mt-1" }), el("span", {}, message)),
         el("button", { type: "button", class: "btn-close btn-close-white me-2 m-auto", "data-bs-dismiss": "toast", "aria-label": "Close" })));
     box.append(t);
     t.addEventListener("hidden.bs.toast", () => t.remove());
@@ -52,41 +47,41 @@
   function buildSidebar(user) {
     const path = window.location.pathname;
     const body = el("div", { class: "offcanvas-body d-flex flex-column p-0" },
-      el("a", { class: "app-brand d-none d-lg-flex", href: user.home }, el("span", { class: "app-brand-mark", "aria-hidden": "true" }, "DL"), "DeepLearnEdu"));
+      el("a", { class: "app-brand d-none d-lg-flex border-bottom", href: user.home }, el("span", { class: "app-brand-mark", "aria-hidden": "true" }, "DL"), "DeepLearnEdu"));
     for (const [section, links] of NAV[user.role] || []) {
       body.append(el("div", { class: "app-nav-label" }, section));
       const ul = el("ul", { class: "app-nav" });
-      for (const [label, href] of links) {
-        const a = el("a", { href }, label);
+      for (const [label, href, ico] of links) {
+        const a = el("a", { href }, icon(ico), label);
         if (path === href) { a.classList.add("active"); a.setAttribute("aria-current", "page"); }
         ul.append(el("li", {}, a));
       }
       body.append(ul);
     }
     body.append(el("div", { class: "app-sidebar-footer" }, "Signed in as " + ROLE_LABEL[user.role]));
-    return el("aside", { class: "app-sidebar offcanvas-lg offcanvas-start", id: "app-sidebar", tabindex: "-1", "aria-label": "Main navigation" },
-      el("div", { class: "offcanvas-header" },
+    return el("nav", { class: "app-sidebar offcanvas-lg offcanvas-start", id: "app-sidebar", tabindex: "-1", "aria-label": "Main" },
+      el("div", { class: "offcanvas-header p-0 border-bottom" },
         el("a", { class: "app-brand p-0", href: user.home }, el("span", { class: "app-brand-mark", "aria-hidden": "true" }, "DL"), "DeepLearnEdu"),
-        el("button", { type: "button", class: "btn-close", "data-bs-dismiss": "offcanvas", "data-bs-target": "#app-sidebar", "aria-label": "Close menu" })),
+        el("button", { type: "button", class: "btn-close me-2", "data-bs-dismiss": "offcanvas", "data-bs-target": "#app-sidebar", "aria-label": "Close menu" })),
       body);
   }
 
   function buildTopbar(user) {
-    const menuBtn = el("button", { class: "btn btn-link p-2 d-lg-none", type: "button", "data-bs-toggle": "offcanvas",
-      "data-bs-target": "#app-sidebar", "aria-controls": "app-sidebar", "aria-label": "Open menu" },
-      el("span", { class: "navbar-toggler-icon-dark", "aria-hidden": "true" }));
+    const menuBtn = el("button", { class: "btn btn-link btn-icon d-lg-none text-reset", type: "button", "data-bs-toggle": "offcanvas",
+      "data-bs-target": "#app-sidebar", "aria-controls": "app-sidebar", "aria-label": "Open menu" }, icon("list", { cls: "icon-lg" }));
     const userMenu = el("div", { class: "dropdown app-user" },
       el("button", { class: "btn btn-link dropdown-toggle d-flex align-items-center gap-2 px-1", type: "button",
         "data-bs-toggle": "dropdown", "aria-expanded": "false" },
         el("span", { class: "app-avatar", "aria-hidden": "true" }, initials(user.full_name)),
-        el("span", { class: "d-none d-sm-inline fw-medium" }, user.full_name)),
-      el("ul", { class: "dropdown-menu dropdown-menu-end shadow-sm" },
+        el("span", { class: "app-user-name fw-medium" }, user.full_name, DLE.visuallyHidden(", account menu"))),
+      el("ul", { class: "dropdown-menu dropdown-menu-end" },
         el("li", {}, el("div", { class: "dropdown-header" }, user.username + " · " + ROLE_LABEL[user.role])),
-        el("li", {}, el("button", { class: "dropdown-item", type: "button", id: "btn-change-password" }, "Change password")),
+        el("li", {}, el("button", { class: "dropdown-item", type: "button", id: "btn-change-password" }, icon("key"), "Change password")),
         el("li", {}, el("hr", { class: "dropdown-divider" })),
-        el("li", {}, el("button", { class: "dropdown-item text-danger", type: "button", id: "btn-logout" }, "Sign out"))));
-    return el("header", { class: "app-topbar" }, menuBtn,
-      el("a", { class: "fw-bold text-decoration-none text-reset d-lg-none", href: user.home }, "DeepLearnEdu"),
+        el("li", {}, el("button", { class: "dropdown-item text-danger", type: "button", id: "btn-logout" }, icon("box-arrow-right"), "Sign out"))));
+    // students have a single page with its own section bar, so no navigation drawer on small screens
+    return el("header", { class: "app-topbar" }, user.role === "student" ? el("span", { class: "d-lg-none ps-2" }) : menuBtn,
+      el("a", { class: "app-topbar-title d-lg-none", href: user.home }, "DeepLearnEdu"),
       el("div", { class: "ms-auto d-flex align-items-center gap-2" },
         user.is_sample ? el("span", { class: "badge badge-sample d-none d-sm-inline", title: "This is a sample account from the seed script" }, "Sample account") : null,
         userMenu));
@@ -97,26 +92,27 @@
     const content = el("div", { class: "app-content" });
     const appMain = el("div", { class: "app-main" }, buildTopbar(user), content);
     const layout = el("div", { class: "app-layout" }, buildSidebar(user), appMain);
-    document.body.prepend(layout);
-    if (main) content.append(main);
+    document.body.prepend(el("a", { class: "skip-link", href: "#main" }, "Skip to main content"), layout);
+    if (main) { main.id = "main"; main.tabIndex = -1; content.append(main); }
     // Sample-data banner (rule: sample records must be visibly marked).
     fetch("/api/health", { headers: { Accept: "application/json" } }).then((r) => r.json()).then((h) => {
-      if (h.database && h.database.sample_data_present) {
-        appMain.insertBefore(el("div", { class: "sample-banner", role: "note" },
-          el("strong", {}, "Sample data is loaded. "),
-          "Records marked SAMPLE DATA are fictional and exist only for demonstration."), appMain.children[1]);
+      if (main && h.database && h.database.sample_data_present) {
+        const note = el("div", { class: "sample-banner", role: "note" }, icon("info-circle"),
+          el("div", {}, el("strong", {}, "Sample data is loaded. "), "Records marked SAMPLE DATA are fictional and exist only for demonstration."));
+        const anchor = main.querySelector("h1 + p") || main.querySelector("h1");
+        if (anchor) anchor.after(note); else main.prepend(note);
       }
     }).catch(() => {});
   }
 
   // ---------------------------------------------------------------- change password
   function buildPasswordModal() {
-    const modal = el("div", { class: "modal fade", id: "password-modal", tabindex: "-1", "aria-labelledby": "pw-title" });
+    const modal = el("div", { class: "modal fade", id: "password-modal", tabindex: "-1", role: "dialog", "aria-modal": "true", "aria-labelledby": "pw-title" });
     modal.innerHTML = `
       <div class="modal-dialog modal-dialog-centered">
         <form class="modal-content" id="password-form" novalidate>
           <div class="modal-header">
-            <h2 class="modal-title fs-5" id="pw-title">Change password</h2>
+            <h2 class="modal-title" id="pw-title">Change password</h2>
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
           </div>
           <div class="modal-body">

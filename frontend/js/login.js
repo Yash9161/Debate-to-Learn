@@ -1,3 +1,4 @@
+// Sign-in form: inline field errors, one summary for server errors, busy button.
 (function () {
   const form = document.getElementById("login-form");
   const errorBox = document.getElementById("login-error");
@@ -6,6 +7,12 @@
   function showError(msg) {
     errorBox.textContent = msg;
     errorBox.classList.remove("d-none");
+  }
+  function fieldError(input, msg) {
+    const err = document.getElementById(input.id + "-err");
+    input.classList.toggle("is-invalid", !!msg);
+    if (msg) input.setAttribute("aria-invalid", "true"); else input.removeAttribute("aria-invalid");
+    err.textContent = msg || "";
   }
 
   // Already signed in: go straight to the role's home page.
@@ -18,11 +25,12 @@
     errorBox.classList.add("d-none");
     const username = form.username.value.trim();
     const password = form.password.value;
-    if (!username || !password) {
-      showError("Enter your username and password.");
-      return;
-    }
+    fieldError(form.username, username ? null : "Enter your username.");
+    fieldError(form.password, password ? null : "Enter your password.");
+    if (!username) { form.username.focus(); return; }
+    if (!password) { form.password.focus(); return; }
     submit.disabled = true;
+    submit.classList.add("is-busy");
     submit.textContent = "Signing in…";
     const res = await DLE.api("/api/auth/login", { method: "POST", body: { username, password } });
     if (res.ok) {
@@ -31,7 +39,9 @@
     }
     showError((res.data && res.data.error) || "Sign-in failed.");
     form.password.value = "";
+    form.password.focus();
     submit.disabled = false;
+    submit.classList.remove("is-busy");
     submit.textContent = "Sign in";
   });
 })();

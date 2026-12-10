@@ -1,183 +1,213 @@
-// Faculty: class summary per course, per-student competency, record and import topic evidence.
+// Faculty: per course, the class summary by topic, recording or importing topic-level scores, and one student's detail.
+// Sections are tabs; the chosen course is kept in ?course=<id>.
 DLE.initShell("faculty").then(async () => {
-  const { el, setAlert, sampleBadge } = DLE;
+  const { el, icon, plural } = DLE;
   const page = document.getElementById("page");
   const pct = (x) => (x === null ? "—" : Math.round(x * 100) + "%");
 
+  page.replaceChildren(DLE.skeleton(3));
   const me = await DLE.api("/api/faculty/me");
-  if (!me.ok) { setAlert(page, "warning", me.data.error); return; }
+  if (!me.ok) { page.replaceChildren(DLE.errorState(me.data.error, () => location.reload())); return; }
   const courses = [...new Map(me.data.item.courses.map((c) => [c.course_id, `${c.course_code} – ${c.course_title}`])).entries()];
-  if (!courses.length) { setAlert(page, "info", "You are not assigned to any course yet."); return; }
-
-  const courseSel = el("select", { class: "form-select", id: "cp-course" }, courses.map(([id, l]) => el("option", { value: id }, l)));
-  page.append(el("div", { class: "row g-2 mb-3" }, el("div", { class: "col-md-6" },
-    el("label", { class: "form-label", for: "cp-course" }, "Course"), courseSel)));
-
-  const summary = el("section", { class: "card mb-3" });
-  const entry = el("section", { class: "card mb-3" });
-  const detail = el("section", { class: "card mb-3" });
-  page.append(summary, entry, detail);
-
-  let current = null;   // course summary payload
-
-  // ---------------------------------------------------------------- class summary
-  let versionId = null;
-  async function loadSummary() {
-    const qs = versionId ? `?version_id=${versionId}` : "";
-    const res = await DLE.api(`/api/competency/courses/${courseSel.value}${qs}`);
-    if (!res.ok) { summary.replaceChildren(el("div", { class: "card-body" }, DLE.alertBox("danger", res.data.error))); return; }
-    current = res.data;
-    const body = el("div", { class: "card-body" }, el("h2", { class: "h5" }, "Class summary"));
-    if (!current.version) {
-      body.append(el("div", { class: "alert alert-info mb-0" }, current.message + " Approve a syllabus first."));
-    } else {
-      const vSel = el("select", { class: "form-select form-select-sm w-auto d-inline-block", "aria-label": "Syllabus version" },
-        current.versions.map((v) => el("option", { value: v.id }, `${v.version_label}${v.is_sample ? " (sample)" : ""} · ${v.evidence_count} evidence record(s)`)));
-      vSel.value = String(current.version.id);
-      vSel.addEventListener("change", () => { versionId = vSel.value; loadSummary(); });
-      body.append(el("div", { class: "small text-secondary mb-2 d-flex flex-wrap align-items-center gap-2" },
-        "Syllabus version", vSel,
-        `· ${current.students.length} enrolled student(s) · gap = mastery below ${pct(current.settings.mastery_threshold)}`),
-        el("div", { class: "table-responsive" }, el("table", { class: "table table-sm align-middle mb-0" },
-          el("thead", {}, el("tr", {}, ["Unit", "Topic", "Met", "Gap", "Insufficient evidence", "Mean mastery"].map((h) => el("th", {}, h)))),
-          el("tbody", {}, current.topics.map((t) => el("tr", {},
-            el("td", { class: "small text-secondary" }, t.unit_no ? `U${t.unit_no}` : "—"), el("td", {}, t.text),
-            el("td", {}, String(t.met)), el("td", { class: t.gap ? "text-danger fw-semibold" : "" }, String(t.gap)),
-            el("td", { class: "text-secondary" }, String(t.insufficient)), el("td", {}, pct(t.mean_mastery))))))));
-    }
-    summary.replaceChildren(body);
-    renderEntry();
-    renderStudentPicker();
+  if (!courses.length) {
+    page.replaceChildren(DLE.emptyState("You are not assigned to any course yet", "An administrator assigns courses on the Faculty page."));
+    return;
   }
 
-  // ---------------------------------------------------------------- evidence entry + import
-  function renderEntry() {
-    const body = el("div", { class: "card-body" }, el("h2", { class: "h5" }, "Record evidence"));
-    entry.replaceChildren(body);
-    if (!current.version) { body.append(el("p", { class: "text-secondary small mb-0" }, "Available once the course has an approved syllabus.")); return; }
-    if (!current.students.length) { body.append(el("p", { class: "text-secondary small mb-0" }, "No students are enrolled in this course.")); return; }
-    const msg = el("div");
-    const student = el("select", { class: "form-select form-select-sm", id: "ev-student" },
+  const courseSel = el("select", { class: "form-select" }, courses.map(([id, l]) => el("option", { value: id }, l)));
+  const wanted = new URLSearchParams(location.search).get("course");
+  if (wanted && courses.some(([id]) => String(id) === wanted)) courseSel.value = wanted;
+  const head = el("div", { class: "row g-2 mb-3 align-items-end" },
+    el("div", { class: "col-md-6" }, DLE.field({ label: "Course", input: courseSel, cls: "mb-0" })));
+  const tabsBox = el("div");
+  page.replaceChildren(head, tabsBox);
+
+  let current = null;     // class summary payload
+  let versionId = null;
+  let tabsApi = null, currentTab = "summary";
+  let selectedStudent = null;
+
+  async function loadCourse() {
+    tabsBox.replaceChildren(DLE.skeleton(5));
+    const qs = versionId ? `?version_id=${versionId}` : "";
+    const res = await DLE.api(`/api/competency/courses/${courseSel.value}${qs}`);
+    if (!res.ok) { tabsBox.replaceChildren(DLE.errorState(res.data.error, loadCourse)); return; }
+    current = res.data;
+    if (!current.version) {
+      tabsBox.replaceChildren(DLE.emptyState("No approved syllabus for this course", `${current.message} Approve a syllabus on the Syllabi page first.`,
+        el("a", { class: "btn btn-sm btn-outline-secondary", href: "/faculty/syllabi.html" }, "Go to Syllabi")));
+      return;
+    }
+    tabsApi = DLE.tabs([
+      { id: "summary", label: "Class summary", render: renderSummary },
+      { id: "record", label: "Record scores", render: renderEntry },
+      { id: "student", label: "Student detail", render: renderStudent },
+    ], { label: "Competency sections", initial: currentTab, onChange: (id) => { currentTab = id; } });
+    tabsBox.replaceChildren(tabsApi.node);
+  }
+
+  // ---------------------------------------------------------------- class summary
+  function renderSummary(panel) {
+    const vSel = el("select", { class: "form-select form-select-sm" },
+      current.versions.map((v) => el("option", { value: v.id }, `${v.version_label}${v.is_sample ? " (sample)" : ""} · ${plural(v.evidence_count, "assessment record")}`)));
+    vSel.value = String(current.version.id);
+    vSel.addEventListener("change", () => { versionId = vSel.value; loadCourse(); });
+    const t = el("table", { class: "table table-sm align-middle table-stack" },
+      el("thead", {}, el("tr", {}, ["Unit", "Topic", "Met", "Gap", "Insufficient evidence", "Mean mastery"].map((h) => el("th", { scope: "col" }, h)))),
+      el("tbody", {}, current.topics.map((tp) => el("tr", {},
+        el("td", { class: "text-secondary" }, tp.unit_no ? `Unit ${tp.unit_no}` : "—"), el("td", {}, tp.text),
+        el("td", {}, String(tp.met)), el("td", { class: tp.gap ? "text-danger fw-semibold" : "" }, String(tp.gap)),
+        el("td", { class: "text-secondary" }, String(tp.insufficient)), el("td", {}, pct(tp.mean_mastery))))));
+    DLE.labelCells(t);
+    panel.append(
+      el("h2", { class: "visually-hidden" }, "Class summary"),
+      el("div", { class: "row g-2 align-items-end mb-2" },
+        el("div", { class: "col-sm-6 col-lg-4" }, DLE.field({ label: "Syllabus version", input: vSel, cls: "mb-0" })),
+        el("div", { class: "col-sm-6 col-lg-8 small text-secondary" },
+          `${plural(current.students.length, "enrolled student")} · a gap is mastery below ${pct(current.settings.mastery_threshold)}`)),
+      current.topics.length ? DLE.scrollRegion(t, "Class summary by topic") : DLE.emptyState("This syllabus version has no topics"));
+  }
+
+  // ---------------------------------------------------------------- record one score + import many
+  function renderEntry(panel) {
+    panel.append(el("h2", { class: "visually-hidden" }, "Record scores"));
+    if (!current.students.length) { panel.append(DLE.emptyState("No students are enrolled in this course")); return; }
+    const msg = el("div", { "aria-live": "assertive" });
+    const student = el("select", { class: "form-select", name: "student_id", required: true },
       current.students.map((s) => el("option", { value: s.id }, `${s.roll_no} – ${s.full_name}${s.is_sample ? " (sample)" : ""}`)));
-    const target = el("select", { class: "form-select form-select-sm", id: "ev-target" });
-    const name = el("input", { class: "form-control form-control-sm", id: "ev-name", maxlength: 120, placeholder: "e.g. Quiz 2" });
-    const score = el("input", { class: "form-control form-control-sm", id: "ev-score", type: "number", min: 0, step: "0.5" });
-    const max = el("input", { class: "form-control form-control-sm", id: "ev-max", type: "number", min: 0.5, step: "0.5" });
-    const date = el("input", { class: "form-control form-control-sm", id: "ev-date", type: "date" });
-    const save = el("button", { class: "btn btn-sm btn-primary", type: "button" }, "Save");
-    body.append(msg, el("div", { class: "row g-2 align-items-end" },
-      el("div", { class: "col-md-3" }, el("label", { class: "form-label small", for: "ev-student" }, "Student"), student),
-      el("div", { class: "col-md-3" }, el("label", { class: "form-label small", for: "ev-target" }, "Topic or course outcome"), target),
-      el("div", { class: "col-md-2" }, el("label", { class: "form-label small", for: "ev-name" }, "Assessment"), name),
-      el("div", { class: "col-4 col-md-1" }, el("label", { class: "form-label small", for: "ev-score" }, "Score"), score),
-      el("div", { class: "col-4 col-md-1" }, el("label", { class: "form-label small", for: "ev-max" }, "Out of"), max),
-      el("div", { class: "col-4 col-md-1" }, el("label", { class: "form-label small", for: "ev-date" }, "Date"), date),
-      el("div", { class: "col-md-1" }, save)),
-      el("div", { class: "form-text" }, "A course-outcome score is applied to every topic linked to that outcome and shown as \"via COn\"."));
-
+    const target = el("select", { class: "form-select", name: "target", required: true }, el("option", { value: "" }, "Loading topics…"));
+    const name = el("input", { class: "form-control", name: "assessment_name", maxlength: 120, required: true, placeholder: "e.g. Quiz 2" });
+    const score = el("input", { class: "form-control", name: "score", type: "number", min: 0, step: "0.5", required: true });
+    const max = el("input", { class: "form-control", name: "max_score", type: "number", min: 0.5, step: "0.5", required: true });
+    const date = el("input", { class: "form-control", name: "assessed_on", type: "date" });
+    const save = el("button", { class: "btn btn-primary", type: "submit" }, "Save score");
+    const form = el("form", { novalidate: true },
+      el("div", { class: "row g-3" },
+        el("div", { class: "col-md-6" }, DLE.field({ label: "Student", input: student, cls: "mb-0" })),
+        el("div", { class: "col-md-6" }, DLE.field({ label: "Topic or course outcome", input: target, cls: "mb-0",
+          hint: "A course-outcome score is applied to every topic linked to that outcome." })),
+        el("div", { class: "col-md-6" }, DLE.field({ label: "Assessment", input: name, cls: "mb-0" })),
+        el("div", { class: "col-4 col-md-2" }, DLE.field({ label: "Score", input: score, cls: "mb-0" })),
+        el("div", { class: "col-4 col-md-2" }, DLE.field({ label: "Out of", input: max, cls: "mb-0" })),
+        el("div", { class: "col-4 col-md-2" }, DLE.field({ label: "Date", input: date, optional: true, cls: "mb-0" })),
+        el("div", { class: "col-12" }, msg, save)));
     DLE.api(`/api/syllabus/${current.version.id}`).then((r) => {
-      if (!r.ok) return;
-      const topicsGroup = el("optgroup", { label: "Topics" }, r.data.item.topics.map((t) => el("option", { value: `t:${t.id}` },
-        `${t.unit_no ? "U" + t.unit_no + ": " : ""}${t.text}`)));
-      const coGroup = el("optgroup", { label: "Course outcomes" }, r.data.item.outcomes.map((o) => el("option", { value: `co:${o.code}` },
-        `${o.code}: ${o.description.slice(0, 60)}`)));
-      target.append(topicsGroup);
-      if (r.data.item.outcomes.length) target.append(coGroup);
+      if (!r.ok) { target.replaceChildren(el("option", { value: "" }, "Could not load topics")); return; }
+      target.replaceChildren(el("option", { value: "" }, "Choose…"),
+        el("optgroup", { label: "Topics" }, r.data.item.topics.map((t) => el("option", { value: `t:${t.id}` }, `${t.unit_no ? "U" + t.unit_no + ": " : ""}${t.text}`))),
+        r.data.item.outcomes.length ? el("optgroup", { label: "Course outcomes" }, r.data.item.outcomes.map((o) => el("option", { value: `co:${o.code}` },
+          `${o.code}: ${o.description.slice(0, 60)}`))) : "");
     });
-
-    save.addEventListener("click", async () => {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      msg.replaceChildren();
+      if (!DLE.validateForm(form)) return;
+      if (Number(score.value) > Number(max.value)) { DLE.setFieldError(score, "Score cannot be more than the maximum."); score.focus(); return; }
       const [kind, ref] = target.value.split(":");
-      const bodyData = { student_id: student.value, assessment_name: name.value, score: score.value, max_score: max.value,
+      const body = { student_id: student.value, assessment_name: name.value, score: score.value, max_score: max.value,
         assessed_on: date.value, version_id: current.version.id };
-      if (kind === "t") bodyData.topic_id = ref; else bodyData.outcome_code = ref;
-      const res = await DLE.api("/api/evidence", { method: "POST", body: bodyData });
-      if (!res.ok) { setAlert(msg, "danger", res.data.error); return; }
-      setAlert(msg, null, "");
-      DLE.toast(`Saved ${res.data.records} evidence record(s).`);
+      if (kind === "t") body.topic_id = ref; else body.outcome_code = ref;
+      const res = await DLE.busy(save, () => DLE.api("/api/evidence", { method: "POST", body }));
+      if (!res.ok) { DLE.showApiError(form, res, msg); return; }
+      DLE.toast(`Saved ${plural(res.data.records, "assessment record")}.`);
       score.value = "";
-      await loadSummary();
-      showStudent(student.value);
+      selectedStudent = student.value;
+      refreshSummaryData();
     });
 
-    // import
-    const file = el("input", { class: "form-control form-control-sm", type: "file", id: "ev-file", accept: ".csv,.xlsx" });
-    const preview = el("button", { class: "btn btn-sm btn-outline-primary", type: "button" }, "Preview");
-    const commit = el("button", { class: "btn btn-sm btn-primary", type: "button", disabled: true }, "Import");
-    const impMsg = el("div", { class: "mt-2" });
-    body.append(el("hr"), el("h3", { class: "h6" }, "Import many scores (CSV or Excel)"),
-      el("p", { class: "small text-secondary mb-2" },
-        "Columns: roll_no, course_code, version_label, assessment_name, score, max_score, and either topic_id or co_code; assessed_on is optional. ",
-        el("a", { href: "/api/evidence/template?format=csv" }, "Empty template"), " · ",
-        el("a", { href: "/api/evidence/template?format=xlsx" }, "Excel template"), " · ",
-        el("a", { href: `/api/evidence/topics?version_id=${current.version.id}&format=csv` }, "Topic IDs for this syllabus")),
-      el("div", { class: "d-flex flex-wrap gap-2 align-items-center" }, el("div", { class: "flex-grow-1" }, file), preview, commit), impMsg);
-
+    // import many
+    const file = el("input", { class: "form-control", type: "file", accept: ".csv,.xlsx", required: true });
+    const preview = el("button", { class: "btn btn-outline-secondary", type: "button" }, "Check file");
+    const commit = el("button", { class: "btn btn-primary", type: "button", disabled: true }, "Import");
+    const impMsg = el("div", { class: "mt-2", "aria-live": "polite" });
     async function send(mode) {
-      if (!file.files.length) { setAlert(impMsg, "warning", "Choose a file first."); return null; }
-      const form = new FormData();
-      form.append("file", file.files[0]);
+      if (!file.files.length) { DLE.setFieldError(file, "Choose a CSV or Excel file first."); file.focus(); return null; }
+      DLE.setFieldError(file, null);
+      const fd = new FormData();
+      fd.append("file", file.files[0]);
       const tok = (await DLE.me()).csrf_token;
-      const res = await fetch(`/api/evidence/import?mode=${mode}`, { method: "POST", body: form, credentials: "same-origin",
+      const res = await fetch(`/api/evidence/import?mode=${mode}`, { method: "POST", body: fd, credentials: "same-origin",
         headers: { "X-CSRF-Token": tok, Accept: "application/json" } });
       return { ok: res.ok, data: await res.json() };
     }
     function showErrors(d) {
-      const list = (d.errors || []).slice(0, 50).map((e) => el("li", {}, `Line ${e.row}${e.column ? " (" + e.column + ")" : ""}: ${e.message}`));
-      impMsg.append(el("ul", { class: "small text-danger" }, list));
+      const list = (d.errors || []).slice(0, 50).map((x) => el("li", {}, `Line ${x.row}${x.column ? " (" + x.column + ")" : ""}: ${x.message}`));
+      impMsg.append(el("ul", { class: "small text-danger mb-0" }, list));
     }
     preview.addEventListener("click", async () => {
       commit.disabled = true;
-      const r = await send("preview");
+      const r = await DLE.busy(preview, () => send("preview"));
       if (!r) return;
-      if (!r.ok) { setAlert(impMsg, "danger", r.data.error); return; }
-      if (r.data.error_count) { setAlert(impMsg, "danger", `${r.data.error_count} problem(s); nothing can be imported yet.`); showErrors(r.data); return; }
-      setAlert(impMsg, "success", `All ${r.data.total_rows} row(s) are valid. Nothing written yet; click Import.`);
+      if (!r.ok) { DLE.setAlert(impMsg, "danger", r.data.error); return; }
+      if (r.data.error_count) { DLE.setAlert(impMsg, "danger", `${plural(r.data.error_count, "problem")}; nothing can be imported yet.`); showErrors(r.data); return; }
+      DLE.setAlert(impMsg, "success", `All ${plural(r.data.total_rows, "row")} are valid. Nothing is saved until you click Import.`);
       commit.disabled = false;
     });
     commit.addEventListener("click", async () => {
-      commit.disabled = true;
-      const r = await send("commit");
+      const r = await DLE.busy(commit, () => send("commit"));
       if (!r) return;
-      if (!r.ok) { setAlert(impMsg, "danger", r.data.error); showErrors(r.data); return; }
-      setAlert(impMsg, "success", `Imported ${r.data.created} row(s).`);
-      file.value = "";
-      loadSummary();
+      if (!r.ok) { DLE.setAlert(impMsg, "danger", r.data.error); showErrors(r.data); return; }
+      DLE.setAlert(impMsg, "success", `Imported ${plural(r.data.created, "row")}.`);
+      file.value = ""; commit.disabled = true;
+      refreshSummaryData();
     });
-    file.addEventListener("change", () => { commit.disabled = true; setAlert(impMsg, null, ""); });
+    file.addEventListener("change", () => { commit.disabled = true; DLE.setAlert(impMsg, null, ""); DLE.setFieldError(file, null); });
+
+    panel.append(
+      el("section", { class: "card mb-3", "aria-labelledby": "rec-one" }, el("div", { class: "card-body" },
+        el("h3", { class: "h5", id: "rec-one" }, "Record one score"), form)),
+      el("section", { class: "card", "aria-labelledby": "rec-many" }, el("div", { class: "card-body" },
+        el("h3", { class: "h5", id: "rec-many" }, "Import many scores"),
+        el("p", { class: "small text-secondary" }, "CSV or Excel with columns roll_no, course_code, version_label, assessment_name, score, max_score, and topic_id or co_code (assessed_on optional)."),
+        el("div", { class: "toolbar small mb-3" },
+          el("a", { href: "/api/evidence/template?format=csv" }, "CSV template"),
+          el("a", { href: "/api/evidence/template?format=xlsx" }, "Excel template"),
+          el("a", { href: `/api/evidence/topics?version_id=${current.version.id}&format=csv` }, "Topic IDs for this syllabus")),
+        DLE.field({ label: "File", input: file, cls: "mb-2" }),
+        el("div", { class: "toolbar" }, preview, commit), impMsg)));
   }
 
-  // ---------------------------------------------------------------- student detail
-  function renderStudentPicker() {
-    const body = el("div", { class: "card-body" }, el("h2", { class: "h5" }, "Student competency"));
-    detail.replaceChildren(body);
-    if (!current.students.length) { body.append(el("p", { class: "small text-secondary mb-0" }, "No students enrolled.")); return; }
-    const sel = el("select", { class: "form-select form-select-sm mb-3", "aria-label": "Student" },
-      current.students.map((s) => el("option", { value: s.id }, `${s.roll_no} – ${s.full_name}`)));
-    const view = el("div", { id: "student-view" });
-    sel.addEventListener("change", () => showStudent(sel.value));
-    body.append(sel, view);
-    showStudent(sel.value);
+  async function refreshSummaryData() {
+    const qs = versionId ? `?version_id=${versionId}` : "";
+    const res = await DLE.api(`/api/competency/courses/${courseSel.value}${qs}`);
+    if (res.ok) current = res.data;
+    // summary and student panels re-render on next visit
+    const keep = currentTab;
+    tabsApi = DLE.tabs([
+      { id: "summary", label: "Class summary", render: renderSummary },
+      { id: "record", label: "Record scores", render: renderEntry },
+      { id: "student", label: "Student detail", render: renderStudent },
+    ], { label: "Competency sections", initial: keep, onChange: (id) => { currentTab = id; } });
+    tabsBox.replaceChildren(tabsApi.node);
   }
 
-  async function showStudent(id) {
-    const view = document.getElementById("student-view");
-    if (!view) return;
-    const sel = view.previousSibling;
-    if (sel && sel.value !== String(id)) sel.value = String(id);
-    const res = await DLE.api(`/api/students/${id}/competency`);
-    if (!res.ok) { setAlert(view, "danger", res.data.error); return; }
-    DLE.renderCompetency(view, res.data, {
-      onDeleteEvidence: async (e) => {
-        if (!window.confirm(`Delete "${e.assessment_name}" (${e.score}/${e.max_score})?`)) return;
-        const r = await DLE.api(`/api/evidence/${e.id}`, { method: "DELETE" });
-        if (!r.ok) { DLE.toast(r.data.error, "danger"); return; }
-        DLE.toast("Evidence deleted.");
-        await loadSummary();
-        showStudent(id);
-      },
-    });
+  // ---------------------------------------------------------------- one student
+  function renderStudent(panel) {
+    panel.append(el("h2", { class: "visually-hidden" }, "Student detail"));
+    if (!current.students.length) { panel.append(DLE.emptyState("No students are enrolled in this course")); return; }
+    const sel = el("select", { class: "form-select" }, current.students.map((s) => el("option", { value: s.id }, `${s.roll_no} – ${s.full_name}`)));
+    if (selectedStudent && current.students.some((s) => String(s.id) === String(selectedStudent))) sel.value = String(selectedStudent);
+    const view = el("div", { "aria-live": "polite" });
+    async function show() {
+      selectedStudent = sel.value;
+      view.replaceChildren(DLE.skeleton(4));
+      const res = await DLE.api(`/api/students/${sel.value}/competency`);
+      if (!res.ok) { view.replaceChildren(DLE.errorState(res.data.error, show)); return; }
+      DLE.renderCompetency(view, res.data, {
+        onDeleteEvidence: async (e) => {
+          // confirmed in the view's dialog (DLE.confirmDialog)
+          const r = await DLE.api(`/api/evidence/${e.id}`, { method: "DELETE" });
+          if (!r.ok) { DLE.toast(r.data.error, "danger"); return; }
+          DLE.toast("Assessment record deleted.");
+          refreshSummaryData();
+        },
+      });
+    }
+    sel.addEventListener("change", show);
+    panel.append(el("div", { class: "row mb-3" }, el("div", { class: "col-md-6" }, DLE.field({ label: "Student", input: sel, cls: "mb-0" }))), view);
+    show();
   }
 
-  courseSel.addEventListener("change", () => { versionId = null; loadSummary(); });
-  loadSummary();
+  courseSel.addEventListener("change", () => { versionId = null; history.replaceState(null, "", `?course=${courseSel.value}`); loadCourse(); });
+  loadCourse();
 });

@@ -31,3 +31,6 @@ Thumbs.db
 
 # Local tool config
 .claude/
+
+# Local audit tooling (Playwright, Lighthouse, axe); never part of the app
+tools/

@@ -1,8 +1,10 @@
 // Generic list + add/edit/delete section backed by a JSON API.
 // DLE.crud({ mount, title, listUrl, createUrl, itemUrl(row), columns, fields, canEdit, canDelete,
-//            actions: [{label, onClick(row, reload)}], onCreated(data, reload), emptyText, intro })
+//            actions: [{label, onClick(row, reload), visible(row)}], onCreated(data, reload), emptyText, intro })
+// Lists show loading rows, an error state with retry and an empty state; on phones rows stack as labelled cards.
+// Forms validate inline before sending and show server field errors next to the field.
 (function () {
-  const { el, sampleBadge, setAlert, modal, fmt } = DLE;
+  const { el, icon, sampleBadge, modal, fmt, plural } = DLE;
 
   async function resolveOptions(field) {
     const opts = typeof field.options === "function" ? await field.options() : field.options || [];
@@ -10,34 +12,26 @@
   }
 
   async function buildInput(field, value) {
-    const id = "f-" + field.name + "-" + Math.random().toString(36).slice(2, 7);
     let input;
     if (field.type === "select") {
-      input = el("select", { class: "form-select", id, name: field.name });
+      input = el("select", { class: "form-select", name: field.name });
       if (!field.required) input.append(el("option", { value: "" }, field.placeholder || "—"));
-      for (const o of await resolveOptions(field)) {
-        input.append(el("option", { value: o.value }, o.label));
-      }
+      for (const o of await resolveOptions(field)) input.append(el("option", { value: o.value }, o.label));
       input.value = value === null || value === undefined ? "" : String(value);
     } else if (field.type === "textarea") {
-      input = el("textarea", { class: "form-control", id, name: field.name, rows: 3, maxlength: field.maxlength || null });
+      input = el("textarea", { class: "form-control", name: field.name, rows: 3, maxlength: field.maxlength || null });
       input.value = value ?? "";
     } else if (field.type === "checkbox") {
-      input = el("input", { class: "form-check-input", type: "checkbox", id, name: field.name });
+      input = el("input", { class: "form-check-input", type: "checkbox", name: field.name });
       input.checked = !!value;
-      return el("div", { class: "form-check mb-3" }, input, el("label", { class: "form-check-label", for: id }, field.label),
-        field.help ? el("div", { class: "form-text" }, field.help) : null);
     } else {
-      input = el("input", { class: "form-control", id, name: field.name, type: field.type || "text",
+      input = el("input", { class: "form-control", name: field.name, type: field.type || "text",
         step: field.step || null, min: field.min ?? null, max: field.max ?? null, maxlength: field.maxlength || null,
         autocomplete: field.type === "password" ? "new-password" : "off" });
       input.value = value ?? "";
     }
     if (field.required) input.required = true;
-    return el("div", { class: "mb-3" },
-      el("label", { class: "form-label", for: id }, field.label + (field.required ? " *" : "")),
-      input, el("div", { class: "invalid-feedback" }),
-      field.help ? el("div", { class: "form-text" }, field.help) : null);
+    return DLE.field({ label: field.label, input, hint: field.help || null, optional: !field.required && field.type !== "checkbox" });
   }
 
   function readForm(form, fields) {
@@ -50,69 +44,80 @@
     return data;
   }
 
-  function showFieldError(form, res) {
-    form.querySelectorAll(".is-invalid").forEach((n) => n.classList.remove("is-invalid"));
-    const field = res.data && res.data.field;
-    const input = field && form.elements[field];
-    if (input && input.classList) {
-      input.classList.add("is-invalid");
-      const fb = input.parentElement.querySelector(".invalid-feedback");
-      if (fb) fb.textContent = res.data.error;
-    }
-  }
-
   DLE.crud = function (cfg) {
     const status = el("div");
     const tbody = el("tbody");
-    const addBtn = cfg.createUrl ? el("button", { class: "btn btn-primary btn-sm", type: "button" }, "+ Add " + (cfg.singular || "")) : null;
-    const section = el("section", { class: "card shadow-sm mb-4" },
+    const cols = cfg.columns.length + 1;
+    const singular = cfg.singular || "item";
+    const addBtn = cfg.createUrl ? el("button", { class: "btn btn-primary btn-sm", type: "button" }, icon("plus-lg"), "Add " + singular) : null;
+    const count = el("span", { class: "small text-secondary", "data-count": "", "aria-live": "polite" });
+    const table = el("table", { class: "table table-hover align-middle table-stack" },
+      el("thead", {}, el("tr", {}, cfg.columns.map((c) => el("th", { scope: "col" }, c.label)),
+        el("th", { scope: "col", class: "text-end" }, DLE.visuallyHidden("Actions")))),
+      tbody);
+    const section = el("section", { class: "card mb-4" },
       el("div", { class: "card-body" },
-        el("div", { class: "d-flex align-items-center flex-wrap gap-2 mb-2" }, el("h2", { class: "h5 me-auto mb-0" }, cfg.title),
-          el("span", { class: "badge rounded-pill text-bg-light border", "data-count": "" }, ""), addBtn),
+        el("div", { class: "d-flex align-items-center flex-wrap gap-2 mb-2" },
+          el("h2", { class: "h5 mb-0 me-2" }, cfg.title), count, el("div", { class: "ms-auto" }, addBtn)),
         cfg.intro ? el("p", { class: "text-secondary small" }, cfg.intro) : null,
         status,
-        el("div", { class: "table-responsive" },
-          el("table", { class: "table table-sm table-hover align-middle mb-0" },
-            el("thead", {}, el("tr", {}, cfg.columns.map((c) => el("th", {}, c.label)), el("th", { class: "text-end" }, ""))),
-            tbody))));
+        DLE.scrollRegion(table, cfg.title)));
     cfg.mount.append(section);
 
     let rowsCache = [];
 
     async function reload() {
+      DLE.skeletonRows(tbody, cols, 3);
       const res = await DLE.api(cfg.listUrl);
-      if (!res.ok) { setAlert(status, "danger", res.data.error || "Could not load data."); return; }
-      setAlert(status, null, "");
+      if (!res.ok) {
+        status.replaceChildren();
+        DLE.tableMessage(tbody, cols, DLE.errorState(res.data.error || "Could not load the list.", reload));
+        count.textContent = "";
+        return;
+      }
+      status.replaceChildren();
       rowsCache = res.data.items;
       const total = res.data.total;
-      section.querySelector("[data-count]").textContent = total !== undefined && total > rowsCache.length
-        ? `showing ${rowsCache.length} of ${total} records; search or filter to narrow`
-        : rowsCache.length + (rowsCache.length === 1 ? " record" : " records");
+      count.textContent = total !== undefined && total > rowsCache.length
+        ? `Showing ${rowsCache.length} of ${total}; search or filter to narrow`
+        : plural(rowsCache.length, "record");
       tbody.replaceChildren();
       if (!rowsCache.length) {
-        tbody.append(el("tr", { class: "table-empty" }, el("td", { colspan: cfg.columns.length + 1 }, cfg.emptyText || "Nothing here yet.")));
+        DLE.tableMessage(tbody, cols, DLE.emptyState(cfg.emptyTitle || `No ${cfg.title.toLowerCase()} yet`, cfg.emptyText || null,
+          addBtn ? el("button", { class: "btn btn-sm btn-outline-secondary", type: "button", onclick: () => openForm(null) }, icon("plus-lg"), "Add " + singular) : null));
+        return;
       }
       for (const row of rowsCache) {
         const cells = cfg.columns.map((c, i) => {
           const v = c.render ? c.render(row) : fmt(row[c.key]);
-          const td = el("td", {}, v instanceof Node ? v : fmt(v));
+          const td = el("td", { "data-label": c.label }, v instanceof Node ? v : fmt(v));
           if (i === 0 && row.is_sample) td.append(sampleBadge());
           return td;
         });
-        const buttons = el("div", { class: "btn-group btn-group-sm" });
-        if (cfg.canEdit !== false && cfg.itemUrl) buttons.append(el("button", { class: "btn btn-outline-secondary", type: "button", "aria-label": "Edit", onclick: () => openForm(row) }, "Edit"));
+        const name = row.code || row.title || row.name || row.full_name || row.username || row.roll_no || ("#" + row.id);
+        const buttons = el("div", { class: "d-flex flex-wrap gap-1 justify-content-end" });
+        if (cfg.canEdit !== false && cfg.itemUrl) {
+          buttons.append(el("button", { class: "btn btn-sm btn-outline-secondary", type: "button", "aria-label": `Edit ${name}`, onclick: () => openForm(row) },
+            icon("pencil"), "Edit"));
+        }
         for (const a of cfg.actions || []) {
           if (a.visible && !a.visible(row)) continue;
-          buttons.append(el("button", { class: "btn btn-outline-secondary", type: "button", onclick: () => a.onClick(row, reload) }, a.label));
+          const b = el("button", { class: "btn btn-sm btn-outline-secondary", type: "button", "aria-label": `${a.label}: ${name}` }, a.label);
+          b.addEventListener("click", () => DLE.busy(b, () => a.onClick(row, reload)));
+          buttons.append(b);
         }
-        if (cfg.canDelete && cfg.itemUrl) buttons.append(el("button", { class: "btn btn-outline-danger", type: "button", onclick: () => remove(row) }, "Delete"));
-        tbody.append(el("tr", {}, cells, el("td", { class: "text-end text-nowrap" }, buttons)));
+        if (cfg.canDelete && cfg.itemUrl) {
+          buttons.append(el("button", { class: "btn btn-sm btn-outline-danger", type: "button", "aria-label": `Delete ${name}`, onclick: () => remove(row, name) },
+            icon("trash"), "Delete"));
+        }
+        tbody.append(el("tr", {}, cells, el("td", { class: "text-end", "data-label": "" }, buttons)));
       }
     }
 
-    async function remove(row) {
-      const name = row.code || row.name || row.username || row.roll_no || ("#" + row.id);
-      if (!window.confirm(`Delete ${name}? This cannot be undone.`)) return;
+    async function remove(row, name) {
+      const ok = await DLE.confirmDialog({ title: `Delete ${name}?`, danger: true, confirmLabel: "Delete",
+        message: "This removes the record permanently. It cannot be undone." });
+      if (!ok) return;
       const res = await DLE.api(cfg.itemUrl(row), { method: "DELETE" });
       if (!res.ok) { DLE.toast(res.data.error || "Delete failed.", "danger"); return; }
       DLE.toast(`Deleted ${name}.`);
@@ -122,27 +127,30 @@
     async function openForm(row) {
       const editing = !!row;
       const fields = cfg.fields.filter((f) => !(editing && f.createOnly) && !(!editing && f.editOnly));
-      const m = modal((editing ? "Edit " : "Add ") + (cfg.singular || "item"));
-      const msg = el("div");
+      const m = modal((editing ? "Edit " : "Add ") + singular);
+      const msg = el("div", { class: "form-error-summary", "aria-live": "assertive" });
       const form = el("form", { novalidate: true });
       for (const f of fields) form.append(await buildInput(f, editing ? row[f.name] : f.default));
       m.body.append(msg, form);
-      m.footer.append(el("button", { class: "btn btn-outline-secondary", type: "button", "data-bs-dismiss": "modal" }, "Cancel"),
-        el("button", { class: "btn btn-primary", type: "button", onclick: () => form.requestSubmit() }, editing ? "Save" : "Add"));
-      form.append(el("button", { type: "submit", class: "d-none" }));
+      const save = el("button", { class: "btn btn-primary", type: "submit" }, editing ? "Save changes" : "Add " + singular);
+      save.setAttribute("form", form.id = DLE.nextId("form"));
+      m.footer.append(el("button", { class: "btn btn-outline-secondary", type: "button", "data-bs-dismiss": "modal" }, "Cancel"), save);
       form.addEventListener("submit", async (e) => {
         e.preventDefault();
+        msg.replaceChildren();
+        if (!DLE.validateForm(form)) return;
         const data = readForm(form, fields);
         if (cfg.transform) Object.assign(data, cfg.transform(data, editing));
-        const res = editing
-          ? await DLE.api(cfg.itemUrl(row), { method: "PATCH", body: data })
-          : await DLE.api(cfg.createUrl, { method: "POST", body: data });
-        if (!res.ok) { setAlert(msg, "danger", res.data.error || "Save failed."); showFieldError(form, res); return; }
+        const res = await DLE.busy(save, () => (editing
+          ? DLE.api(cfg.itemUrl(row), { method: "PATCH", body: data })
+          : DLE.api(cfg.createUrl, { method: "POST", body: data })));
+        if (!res.ok) { DLE.showApiError(form, res, msg); return; }
         m.hide();
-        DLE.toast((editing ? "Saved " : "Added ") + (cfg.singular || "record") + ".");
+        DLE.toast((editing ? "Saved " : "Added ") + singular + ".");
         await reload();
         if (!editing && cfg.onCreated) cfg.onCreated(res.data, reload);
       });
+      m.node.addEventListener("shown.bs.modal", () => { const f = form.querySelector("input, select, textarea"); if (f) f.focus(); });
       m.node.addEventListener("hidden.bs.modal", () => m.node.remove());
       m.show();
     }

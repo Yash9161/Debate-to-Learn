@@ -1,0 +1,2007 @@
+[
+ {
+  "route": "/",
+  "user": "anonymous",
+  "width": 375,
+  "load_s": 2.01,
+  "console_errors": [
+   "Failed to load resource: the server responded with a status of 404 (NOT FOUND)"
+  ],
+  "failed_requests": [],
+  "js_bytes": 1389,
+  "css_bytes": 22468,
+  "horizontal_overflow_px": 32,
+  "screenshot": "home__375.jpg",
+  "axe": []
+ },
+ {
+  "route": "/",
+  "user": "anonymous",
+  "width": 768,
+  "load_s": 1.97,
+  "console_errors": [],
+  "failed_requests": [],
+  "js_bytes": 1855,
+  "css_bytes": 22468,
+  "horizontal_overflow_px": 8,
+  "screenshot": "home__768.jpg"
+ },
+ {
+  "route": "/",
+  "user": "anonymous",
+  "width": 1440,
+  "load_s": 1.93,
+  "console_errors": [],
+  "failed_requests": [],
+  "js_bytes": 1855,
+  "css_bytes": 22468,
+  "horizontal_overflow_px": 0,
+  "screenshot": "home__1440.jpg",
+  "axe": []
+ },
+ {
+  "route": "/login.html",
+  "user": "anonymous",
+  "width": 375,
+  "load_s": 1.89,
+  "console_errors": [],
+  "failed_requests": [],
+  "js_bytes": 1389,
+  "css_bytes": 22468,
+  "horizontal_overflow_px": 0,
+  "screenshot": "login__375.jpg",
+  "axe": [
+   {
+    "id": "page-has-heading-one",
+    "impact": "moderate",
+    "help": "Page should contain a level-one heading",
+    "count": 1,
+    "targets": [
+     "html"
+    ]
+   }
+  ]
+ },
+ {
+  "route": "/login.html",
+  "user": "anonymous",
+  "width": 768,
+  "load_s": 1.96,
+  "console_errors": [],
+  "failed_requests": [],
+  "js_bytes": 1274,
+  "css_bytes": 22468,
+  "horizontal_overflow_px": 0,
+  "screenshot": "login__768.jpg"
+ },
+ {
+  "route": "/login.html",
+  "user": "anonymous",
+  "width": 1440,
+  "load_s": 1.91,
+  "console_errors": [],
+  "failed_requests": [],
+  "js_bytes": 1389,
+  "css_bytes": 22468,
+  "horizontal_overflow_px": 0,
+  "screenshot": "login__1440.jpg",
+  "axe": [
+   {
+    "id": "page-has-heading-one",
+    "impact": "moderate",
+    "help": "Page should contain a level-one heading",
+    "count": 1,
+    "targets": [
+     "html"
+    ]
+   }
+  ]
+ },
+ {
+  "route": "/student/index.html",
+  "user": "sample_student1",
+  "width": 375,
+  "load_s": 2.74,
+  "console_errors": [],
+  "failed_requests": [],
+  "js_bytes": 317627,
+  "css_bytes": 254828,
+  "horizontal_overflow_px": 0,
+  "screenshot": "student_index__375.jpg",
+  "axe": [
+   {
+    "id": "button-name",
+    "impact": "critical",
+    "help": "Buttons must have discernible text",
+    "count": 1,
+    "targets": [
+     ".dropdown-toggle"
+    ]
+   },
+   {
+    "id": "empty-table-header",
+    "impact": "minor",
+    "help": "Table header text should not be empty",
+    "count": 1,
+    "targets": [
+     "th:nth-child(7)"
+    ]
+   },
+   {
+    "id": "region",
+    "impact": "moderate",
+    "help": "All page content should be contained by landmarks",
+    "count": 1,
+    "targets": [
+     ".sample-banner"
+    ]
+   },
+   {
+    "id": "scrollable-region-focusable",
+    "impact": "serious",
+    "help": "Scrollable region must have keyboard access",
+    "count": 1,
+    "targets": [
+     ".card-body:nth-child(2) > .table-responsive"
+    ]
+   }
+  ]
+ },
+ {
+  "route": "/student/index.html",
+  "user": "sample_student1",
+  "width": 768,
+  "load_s": 2.53,
+  "console_errors": [],
+  "failed_requests": [],
+  "js_bytes": 7348,
+  "css_bytes": 22468,
+  "horizontal_overflow_px": 0,
+  "screenshot": "student_index__768.jpg"
+ },
+ {
+  "route": "/student/index.html",
+  "user": "sample_student1",
+  "width": 1440,
+  "load_s": 2.51,
+  "console_errors": [],
+  "failed_requests": [],
+  "js_bytes": 6316,
+  "css_bytes": 254828,
+  "horizontal_overflow_px": 0,
+  "screenshot": "student_index__1440.jpg",
+  "axe": [
+   {
+    "id": "empty-table-header",
+    "impact": "minor",
+    "help": "Table header text should not be empty",
+    "count": 1,
+    "targets": [
+     "th:nth-child(7)"
+    ]
+   },
+   {
+    "id": "region",
+    "impact": "moderate",
+    "help": "All page content should be contained by landmarks",
+    "count": 1,
+    "targets": [
+     ".sample-banner"
+    ]
+   }
+  ]
+ },
+ {
+  "route": "/faculty/compare.html",
+  "user": "sample_faculty1",
+  "width": 375,
+  "load_s": 2.09,
+  "console_errors": [],
+  "failed_requests": [],
+  "js_bytes": 7618,
+  "css_bytes": 22468,
+  "horizontal_overflow_px": 0,
+  "screenshot": "faculty_compare__375.jpg",
+  "axe": [
+   {
+    "id": "button-name",
+    "impact": "critical",
+    "help": "Buttons must have discernible text",
+    "count": 1,
+    "targets": [
+     ".dropdown-toggle"
+    ]
+   },
+   {
+    "id": "region",
+    "impact": "moderate",
+    "help": "All page content should be contained by landmarks",
+    "count": 1,
+    "targets": [
+     ".sample-banner"
+    ]
+   }
+  ]
+ },
+ {
+  "route": "/faculty/compare.html",
+  "user": "sample_faculty1",
+  "width": 768,
+  "load_s": 2.01,
+  "console_errors": [],
+  "failed_requests": [],
+  "js_bytes": 7618,
+  "css_bytes": 232360,
+  "horizontal_overflow_px": 0,
+  "screenshot": "faculty_compare__768.jpg"
+ },
+ {
+  "route": "/faculty/compare.html",
+  "user": "sample_faculty1",
+  "width": 1440,
+  "load_s": 2.02,
+  "console_errors": [],
+  "failed_requests": [],
+  "js_bytes": 12053,
+  "css_bytes": 254828,
+  "horizontal_overflow_px": 0,
+  "screenshot": "faculty_compare__1440.jpg",
+  "axe": [
+   {
+    "id": "region",
+    "impact": "moderate",
+    "help": "All page content should be contained by landmarks",
+    "count": 1,
+    "targets": [
+     ".sample-banner"
+    ]
+   }
+  ]
+ },
+ {
+  "route": "/faculty/competency.html",
+  "user": "sample_faculty1",
+  "width": 375,
+  "load_s": 2.15,
+  "console_errors": [],
+  "failed_requests": [],
+  "js_bytes": 27857,
+  "css_bytes": 232360,
+  "horizontal_overflow_px": 0,
+  "screenshot": "faculty_competency__375.jpg",
+  "axe": [
+   {
+    "id": "button-name",
+    "impact": "critical",
+    "help": "Buttons must have discernible text",
+    "count": 1,
+    "targets": [
+     ".dropdown-toggle"
+    ]
+   },
+   {
+    "id": "label",
+    "impact": "critical",
+    "help": "Form elements must have labels",
+    "count": 1,
+    "targets": [
+     "#ev-file"
+    ]
+   },
+   {
+    "id": "region",
+    "impact": "moderate",
+    "help": "All page content should be contained by landmarks",
+    "count": 1,
+    "targets": [
+     ".sample-banner"
+    ]
+   },
+   {
+    "id": "scrollable-region-focusable",
+    "impact": "serious",
+    "help": "Scrollable region must have keyboard access",
+    "count": 1,
+    "targets": [
+     "section:nth-child(2) > .card-body > .table-responsive"
+    ]
+   }
+  ]
+ },
+ {
+  "route": "/faculty/competency.html",
+  "user": "sample_faculty1",
+  "width": 768,
+  "load_s": 2.08,
+  "console_errors": [],
+  "failed_requests": [],
+  "js_bytes": 11912,
+  "css_bytes": 22468,
+  "horizontal_overflow_px": 0,
+  "screenshot": "faculty_competency__768.jpg"
+ },
+ {
+  "route": "/faculty/competency.html",
+  "user": "sample_faculty1",
+  "width": 1440,
+  "load_s": 2.11,
+  "console_errors": [],
+  "failed_requests": [],
+  "js_bytes": 11912,
+  "css_bytes": 254828,
+  "horizontal_overflow_px": 0,
+  "screenshot": "faculty_competency__1440.jpg",
+  "axe": [
+   {
+    "id": "label",
+    "impact": "critical",
+    "help": "Form elements must have labels",
+    "count": 1,
+    "targets": [
+     "#ev-file"
+    ]
+   },
+   {
+    "id": "region",
+    "impact": "moderate",
+    "help": "All page content should be contained by landmarks",
+    "count": 1,
+    "targets": [
+     ".sample-banner"
+    ]
+   }
+  ]
+ },
+ {
+  "route": "/faculty/evaluation.html",
+  "user": "sample_faculty1",
+  "width": 375,
+  "load_s": 2.0,
+  "console_errors": [],
+  "failed_requests": [],
+  "js_bytes": 12053,
+  "css_bytes": 254828,
+  "horizontal_overflow_px": 0,
+  "screenshot": "faculty_evaluation__375.jpg",
+  "axe": [
+   {
+    "id": "button-name",
+    "impact": "critical",
+    "help": "Buttons must have discernible text",
+    "count": 1,
+    "targets": [
+     ".dropdown-toggle"
+    ]
+   },
+   {
+    "id": "region",
+    "impact": "moderate",
+    "help": "All page content should be contained by landmarks",
+    "count": 1,
+    "targets": [
+     ".sample-banner"
+    ]
+   }
+  ]
+ },
+ {
+  "route": "/faculty/evaluation.html",
+  "user": "sample_faculty1",
+  "width": 768,
+  "load_s": 1.97,
+  "console_errors": [],
+  "failed_requests": [],
+  "js_bytes": 12053,
+  "css_bytes": 22468,
+  "horizontal_overflow_px": 0,
+  "screenshot": "faculty_evaluation__768.jpg"
+ },
+ {
+  "route": "/faculty/evaluation.html",
+  "user": "sample_faculty1",
+  "width": 1440,
+  "load_s": 2.0,
+  "console_errors": [],
+  "failed_requests": [],
+  "js_bytes": 5608,
+  "css_bytes": 254828,
+  "horizontal_overflow_px": 0,
+  "screenshot": "faculty_evaluation__1440.jpg",
+  "axe": [
+   {
+    "id": "region",
+    "impact": "moderate",
+    "help": "All page content should be contained by landmarks",
+    "count": 1,
+    "targets": [
+     ".sample-banner"
+    ]
+   }
+  ]
+ },
+ {
+  "route": "/faculty/index.html",
+  "user": "sample_faculty1",
+  "width": 375,
+  "load_s": 2.16,
+  "console_errors": [],
+  "failed_requests": [],
+  "js_bytes": 3436,
+  "css_bytes": 22468,
+  "horizontal_overflow_px": 60,
+  "screenshot": "faculty_index__375.jpg",
+  "axe": [
+   {
+    "id": "button-name",
+    "impact": "critical",
+    "help": "Buttons must have discernible text",
+    "count": 1,
+    "targets": [
+     ".dropdown-toggle"
+    ]
+   },
+   {
+    "id": "color-contrast",
+    "impact": "serious",
+    "help": "Elements must meet minimum color contrast ratio thresholds",
+    "count": 1,
+    "targets": [
+     ".small[href$=\"syllabi.html\"]"
+    ]
+   },
+   {
+    "id": "empty-table-header",
+    "impact": "minor",
+    "help": "Table header text should not be empty",
+    "count": 2,
+    "targets": [
+     "th:nth-child(6)",
+     ".card-body > table > thead > tr > th:nth-child(5)"
+    ]
+   },
+   {
+    "id": "region",
+    "impact": "moderate",
+    "help": "All page content should be contained by landmarks",
+    "count": 1,
+    "targets": [
+     ".sample-banner"
+    ]
+   }
+  ]
+ },
+ {
+  "route": "/faculty/index.html",
+  "user": "sample_faculty1",
+  "width": 768,
+  "load_s": 2.17,
+  "console_errors": [],
+  "failed_requests": [],
+  "js_bytes": 4825,
+  "css_bytes": 254828,
+  "horizontal_overflow_px": 0,
+  "screenshot": "faculty_index__768.jpg"
+ },
+ {
+  "route": "/faculty/index.html",
+  "user": "sample_faculty1",
+  "width": 1440,
+  "load_s": 2.13,
+  "console_errors": [],
+  "failed_requests": [],
+  "js_bytes": 222343,
+  "css_bytes": 254828,
+  "horizontal_overflow_px": 0,
+  "screenshot": "faculty_index__1440.jpg",
+  "axe": [
+   {
+    "id": "color-contrast",
+    "impact": "serious",
+    "help": "Elements must meet minimum color contrast ratio thresholds",
+    "count": 1,
+    "targets": [
+     ".small[href$=\"syllabi.html\"]"
+    ]
+   },
+   {
+    "id": "empty-table-header",
+    "impact": "minor",
+    "help": "Table header text should not be empty",
+    "count": 2,
+    "targets": [
+     "th:nth-child(6)",
+     ".card-body > table > thead > tr > th:nth-child(5)"
+    ]
+   },
+   {
+    "id": "region",
+    "impact": "moderate",
+    "help": "All page content should be contained by landmarks",
+    "count": 1,
+    "targets": [
+     ".sample-banner"
+    ]
+   }
+  ]
+ },
+ {
+  "route": "/faculty/kg.html",
+  "user": "sample_faculty1",
+  "width": 375,
+  "load_s": 2.73,
+  "console_errors": [],
+  "failed_requests": [],
+  "js_bytes": 12053,
+  "css_bytes": 22468,
+  "horizontal_overflow_px": 0,
+  "screenshot": "faculty_kg__375.jpg",
+  "axe": [
+   {
+    "id": "button-name",
+    "impact": "critical",
+    "help": "Buttons must have discernible text",
+    "count": 1,
+    "targets": [
+     ".dropdown-toggle"
+    ]
+   },
+   {
+    "id": "region",
+    "impact": "moderate",
+    "help": "All page content should be contained by landmarks",
+    "count": 1,
+    "targets": [
+     ".sample-banner"
+    ]
+   }
+  ]
+ },
+ {
+  "route": "/faculty/kg.html",
+  "user": "sample_faculty1",
+  "width": 768,
+  "load_s": 2.55,
+  "console_errors": [],
+  "failed_requests": [],
+  "js_bytes": 80669,
+  "css_bytes": 254828,
+  "horizontal_overflow_px": 0,
+  "screenshot": "faculty_kg__768.jpg"
+ },
+ {
+  "route": "/faculty/kg.html",
+  "user": "sample_faculty1",
+  "width": 1440,
+  "load_s": 2.51,
+  "console_errors": [],
+  "failed_requests": [],
+  "js_bytes": 8595,
+  "css_bytes": 22468,
+  "horizontal_overflow_px": 0,
+  "screenshot": "faculty_kg__1440.jpg",
+  "axe": [
+   {
+    "id": "region",
+    "impact": "moderate",
+    "help": "All page content should be contained by landmarks",
+    "count": 1,
+    "targets": [
+     ".sample-banner"
+    ]
+   }
+  ]
+ },
+ {
+  "route": "/faculty/matching.html",
+  "user": "sample_faculty1",
+  "width": 375,
+  "load_s": 2.12,
+  "console_errors": [],
+  "failed_requests": [],
+  "js_bytes": 7843,
+  "css_bytes": 254828,
+  "horizontal_overflow_px": 0,
+  "screenshot": "faculty_matching__375.jpg",
+  "axe": [
+   {
+    "id": "button-name",
+    "impact": "critical",
+    "help": "Buttons must have discernible text",
+    "count": 1,
+    "targets": [
+     ".dropdown-toggle"
+    ]
+   },
+   {
+    "id": "region",
+    "impact": "moderate",
+    "help": "All page content should be contained by landmarks",
+    "count": 1,
+    "targets": [
+     ".sample-banner"
+    ]
+   }
+  ]
+ },
+ {
+  "route": "/faculty/matching.html",
+  "user": "sample_faculty1",
+  "width": 768,
+  "load_s": 2.13,
+  "console_errors": [],
+  "failed_requests": [],
+  "js_bytes": 7843,
+  "css_bytes": 254828,
+  "horizontal_overflow_px": 0,
+  "screenshot": "faculty_matching__768.jpg"
+ },
+ {
+  "route": "/faculty/matching.html",
+  "user": "sample_faculty1",
+  "width": 1440,
+  "load_s": 2.11,
+  "console_errors": [],
+  "failed_requests": [],
+  "js_bytes": 7843,
+  "css_bytes": 22468,
+  "horizontal_overflow_px": 0,
+  "screenshot": "faculty_matching__1440.jpg",
+  "axe": [
+   {
+    "id": "region",
+    "impact": "moderate",
+    "help": "All page content should be contained by landmarks",
+    "count": 1,
+    "targets": [
+     ".sample-banner"
+    ]
+   }
+  ]
+ },
+ {
+  "route": "/faculty/prerequisites.html",
+  "user": "sample_faculty1",
+  "width": 375,
+  "load_s": 2.35,
+  "console_errors": [],
+  "failed_requests": [],
+  "js_bytes": 5569,
+  "css_bytes": 22468,
+  "horizontal_overflow_px": 0,
+  "screenshot": "faculty_prerequisites__375.jpg",
+  "axe": [
+   {
+    "id": "button-name",
+    "impact": "critical",
+    "help": "Buttons must have discernible text",
+    "count": 1,
+    "targets": [
+     ".dropdown-toggle"
+    ]
+   },
+   {
+    "id": "empty-table-header",
+    "impact": "minor",
+    "help": "Table header text should not be empty",
+    "count": 1,
+    "targets": [
+     "th:nth-child(5)"
+    ]
+   },
+   {
+    "id": "region",
+    "impact": "moderate",
+    "help": "All page content should be contained by landmarks",
+    "count": 1,
+    "targets": [
+     ".sample-banner"
+    ]
+   }
+  ]
+ },
+ {
+  "route": "/faculty/prerequisites.html",
+  "user": "sample_faculty1",
+  "width": 768,
+  "load_s": 2.36,
+  "console_errors": [],
+  "failed_requests": [],
+  "js_bytes": 86238,
+  "css_bytes": 254828,
+  "horizontal_overflow_px": 0,
+  "screenshot": "faculty_prerequisites__768.jpg"
+ },
+ {
+  "route": "/faculty/prerequisites.html",
+  "user": "sample_faculty1",
+  "width": 1440,
+  "load_s": 2.35,
+  "console_errors": [],
+  "failed_requests": [],
+  "js_bytes": 5569,
+  "css_bytes": 254828,
+  "horizontal_overflow_px": 0,
+  "screenshot": "faculty_prerequisites__1440.jpg",
+  "axe": [
+   {
+    "id": "empty-table-header",
+    "impact": "minor",
+    "help": "Table header text should not be empty",
+    "count": 1,
+    "targets": [
+     "th:nth-child(5)"
+    ]
+   },
+   {
+    "id": "region",
+    "impact": "moderate",
+    "help": "All page content should be contained by landmarks",
+    "count": 1,
+    "targets": [
+     ".sample-banner"
+    ]
+   }
+  ]
+ },
+ {
+  "route": "/faculty/recommendations.html",
+  "user": "sample_faculty1",
+  "width": 375,
+  "load_s": 2.55,
+  "console_errors": [],
+  "failed_requests": [],
+  "js_bytes": 84186,
+  "css_bytes": 254828,
+  "horizontal_overflow_px": 0,
+  "screenshot": "faculty_recommendations__375.jpg",
+  "axe": [
+   {
+    "id": "button-name",
+    "impact": "critical",
+    "help": "Buttons must have discernible text",
+    "count": 1,
+    "targets": [
+     ".dropdown-toggle"
+    ]
+   },
+   {
+    "id": "heading-order",
+    "impact": "moderate",
+    "help": "Heading levels should only increase by one",
+    "count": 1,
+    "targets": [
+     "h3"
+    ]
+   },
+   {
+    "id": "region",
+    "impact": "moderate",
+    "help": "All page content should be contained by landmarks",
+    "count": 1,
+    "targets": [
+     ".sample-banner"
+    ]
+   }
+  ]
+ },
+ {
+  "route": "/faculty/recommendations.html",
+  "user": "sample_faculty1",
+  "width": 768,
+  "load_s": 2.58,
+  "console_errors": [],
+  "failed_requests": [],
+  "js_bytes": 3517,
+  "css_bytes": 22468,
+  "horizontal_overflow_px": 0,
+  "screenshot": "faculty_recommendations__768.jpg"
+ },
+ {
+  "route": "/faculty/recommendations.html",
+  "user": "sample_faculty1",
+  "width": 1440,
+  "load_s": 2.5,
+  "console_errors": [],
+  "failed_requests": [],
+  "js_bytes": 3517,
+  "css_bytes": 254828,
+  "horizontal_overflow_px": 0,
+  "screenshot": "faculty_recommendations__1440.jpg",
+  "axe": [
+   {
+    "id": "heading-order",
+    "impact": "moderate",
+    "help": "Heading levels should only increase by one",
+    "count": 1,
+    "targets": [
+     "h3"
+    ]
+   },
+   {
+    "id": "region",
+    "impact": "moderate",
+    "help": "All page content should be contained by landmarks",
+    "count": 1,
+    "targets": [
+     ".sample-banner"
+    ]
+   }
+  ]
+ },
+ {
+  "route": "/faculty/syllabi.html",
+  "user": "sample_faculty1",
+  "width": 375,
+  "load_s": 2.33,
+  "console_errors": [],
+  "failed_requests": [],
+  "js_bytes": 1389,
+  "css_bytes": 254828,
+  "horizontal_overflow_px": 0,
+  "screenshot": "faculty_syllabi__375.jpg",
+  "axe": [
+   {
+    "id": "button-name",
+    "impact": "critical",
+    "help": "Buttons must have discernible text",
+    "count": 1,
+    "targets": [
+     ".dropdown-toggle"
+    ]
+   },
+   {
+    "id": "empty-table-header",
+    "impact": "minor",
+    "help": "Table header text should not be empty",
+    "count": 1,
+    "targets": [
+     "th:nth-child(7)"
+    ]
+   },
+   {
+    "id": "region",
+    "impact": "moderate",
+    "help": "All page content should be contained by landmarks",
+    "count": 1,
+    "targets": [
+     ".sample-banner"
+    ]
+   }
+  ]
+ },
+ {
+  "route": "/faculty/syllabi.html",
+  "user": "sample_faculty1",
+  "width": 768,
+  "load_s": 2.06,
+  "console_errors": [],
+  "failed_requests": [],
+  "js_bytes": 86833,
+  "css_bytes": 232360,
+  "horizontal_overflow_px": 0,
+  "screenshot": "faculty_syllabi__768.jpg"
+ },
+ {
+  "route": "/faculty/syllabi.html",
+  "user": "sample_faculty1",
+  "width": 1440,
+  "load_s": 2.01,
+  "console_errors": [],
+  "failed_requests": [],
+  "js_bytes": 12053,
+  "css_bytes": 22468,
+  "horizontal_overflow_px": 0,
+  "screenshot": "faculty_syllabi__1440.jpg",
+  "axe": [
+   {
+    "id": "empty-table-header",
+    "impact": "minor",
+    "help": "Table header text should not be empty",
+    "count": 1,
+    "targets": [
+     "th:nth-child(7)"
+    ]
+   },
+   {
+    "id": "region",
+    "impact": "moderate",
+    "help": "All page content should be contained by landmarks",
+    "count": 1,
+    "targets": [
+     ".sample-banner"
+    ]
+   }
+  ]
+ },
+ {
+  "route": "/faculty/syllabus.html",
+  "user": "sample_faculty1",
+  "width": 375,
+  "load_s": 1.98,
+  "console_errors": [],
+  "failed_requests": [],
+  "js_bytes": 13754,
+  "css_bytes": 254828,
+  "horizontal_overflow_px": 0,
+  "screenshot": "faculty_syllabus__375.jpg",
+  "axe": [
+   {
+    "id": "button-name",
+    "impact": "critical",
+    "help": "Buttons must have discernible text",
+    "count": 1,
+    "targets": [
+     ".dropdown-toggle"
+    ]
+   },
+   {
+    "id": "region",
+    "impact": "moderate",
+    "help": "All page content should be contained by landmarks",
+    "count": 1,
+    "targets": [
+     ".sample-banner"
+    ]
+   }
+  ]
+ },
+ {
+  "route": "/faculty/syllabus.html",
+  "user": "sample_faculty1",
+  "width": 768,
+  "load_s": 2.02,
+  "console_errors": [],
+  "failed_requests": [],
+  "js_bytes": 82058,
+  "css_bytes": 254828,
+  "horizontal_overflow_px": 0,
+  "screenshot": "faculty_syllabus__768.jpg"
+ },
+ {
+  "route": "/faculty/syllabus.html",
+  "user": "sample_faculty1",
+  "width": 1440,
+  "load_s": 1.98,
+  "console_errors": [],
+  "failed_requests": [],
+  "js_bytes": 12053,
+  "css_bytes": 254828,
+  "horizontal_overflow_px": 0,
+  "screenshot": "faculty_syllabus__1440.jpg",
+  "axe": [
+   {
+    "id": "region",
+    "impact": "moderate",
+    "help": "All page content should be contained by landmarks",
+    "count": 1,
+    "targets": [
+     ".sample-banner"
+    ]
+   }
+  ]
+ },
+ {
+  "route": "/admin/ai.html",
+  "user": "sample_admin",
+  "width": 375,
+  "load_s": 2.07,
+  "console_errors": [],
+  "failed_requests": [],
+  "js_bytes": 15631,
+  "css_bytes": 254828,
+  "horizontal_overflow_px": 0,
+  "screenshot": "admin_ai__375.jpg",
+  "axe": [
+   {
+    "id": "button-name",
+    "impact": "critical",
+    "help": "Buttons must have discernible text",
+    "count": 1,
+    "targets": [
+     ".dropdown-toggle"
+    ]
+   },
+   {
+    "id": "empty-table-header",
+    "impact": "minor",
+    "help": "Table header text should not be empty",
+    "count": 3,
+    "targets": [
+     "section:nth-child(2) > .card-body > .table-responsive > table > thead > tr > th:nth-child(1)",
+     "section:nth-child(4) > .card-body > .table-responsive > table > thead > tr > th:nth-child(1)",
+     "th:nth-child(12)"
+    ]
+   },
+   {
+    "id": "region",
+    "impact": "moderate",
+    "help": "All page content should be contained by landmarks",
+    "count": 1,
+    "targets": [
+     ".sample-banner"
+    ]
+   },
+   {
+    "id": "scrollable-region-focusable",
+    "impact": "serious",
+    "help": "Scrollable region must have keyboard access",
+    "count": 2,
+    "targets": [
+     "section:nth-child(2) > .card-body > .table-responsive",
+     "section:nth-child(4) > .card-body > .table-responsive"
+    ]
+   }
+  ]
+ },
+ {
+  "route": "/admin/ai.html",
+  "user": "sample_admin",
+  "width": 768,
+  "load_s": 2.14,
+  "console_errors": [],
+  "failed_requests": [],
+  "js_bytes": 96300,
+  "css_bytes": 22468,
+  "horizontal_overflow_px": 0,
+  "screenshot": "admin_ai__768.jpg"
+ },
+ {
+  "route": "/admin/ai.html",
+  "user": "sample_admin",
+  "width": 1440,
+  "load_s": 2.08,
+  "console_errors": [],
+  "failed_requests": [],
+  "js_bytes": 15631,
+  "css_bytes": 254828,
+  "horizontal_overflow_px": 0,
+  "screenshot": "admin_ai__1440.jpg",
+  "axe": [
+   {
+    "id": "empty-table-header",
+    "impact": "minor",
+    "help": "Table header text should not be empty",
+    "count": 3,
+    "targets": [
+     "section:nth-child(2) > .card-body > .table-responsive > table > thead > tr > th:nth-child(1)",
+     "section:nth-child(4) > .card-body > .table-responsive > table > thead > tr > th:nth-child(1)",
+     "th:nth-child(12)"
+    ]
+   },
+   {
+    "id": "region",
+    "impact": "moderate",
+    "help": "All page content should be contained by landmarks",
+    "count": 1,
+    "targets": [
+     ".sample-banner"
+    ]
+   }
+  ]
+ },
+ {
+  "route": "/admin/catalog.html",
+  "user": "sample_admin",
+  "width": 375,
+  "load_s": 2.02,
+  "console_errors": [],
+  "failed_requests": [],
+  "js_bytes": 12053,
+  "css_bytes": 254828,
+  "horizontal_overflow_px": 0,
+  "screenshot": "admin_catalog__375.jpg",
+  "axe": [
+   {
+    "id": "button-name",
+    "impact": "critical",
+    "help": "Buttons must have discernible text",
+    "count": 1,
+    "targets": [
+     ".dropdown-toggle"
+    ]
+   },
+   {
+    "id": "region",
+    "impact": "moderate",
+    "help": "All page content should be contained by landmarks",
+    "count": 1,
+    "targets": [
+     ".sample-banner"
+    ]
+   }
+  ]
+ },
+ {
+  "route": "/admin/catalog.html",
+  "user": "sample_admin",
+  "width": 768,
+  "load_s": 2.04,
+  "console_errors": [],
+  "failed_requests": [],
+  "js_bytes": 8033,
+  "css_bytes": 22468,
+  "horizontal_overflow_px": 0,
+  "screenshot": "admin_catalog__768.jpg"
+ },
+ {
+  "route": "/admin/catalog.html",
+  "user": "sample_admin",
+  "width": 1440,
+  "load_s": 2.01,
+  "console_errors": [],
+  "failed_requests": [],
+  "js_bytes": 8033,
+  "css_bytes": 232360,
+  "horizontal_overflow_px": 0,
+  "screenshot": "admin_catalog__1440.jpg",
+  "axe": [
+   {
+    "id": "region",
+    "impact": "moderate",
+    "help": "All page content should be contained by landmarks",
+    "count": 1,
+    "targets": [
+     ".sample-banner"
+    ]
+   }
+  ]
+ },
+ {
+  "route": "/admin/courses.html",
+  "user": "sample_admin",
+  "width": 375,
+  "load_s": 2.0,
+  "console_errors": [],
+  "failed_requests": [],
+  "js_bytes": 8904,
+  "css_bytes": 22468,
+  "horizontal_overflow_px": 0,
+  "screenshot": "admin_courses__375.jpg",
+  "axe": [
+   {
+    "id": "button-name",
+    "impact": "critical",
+    "help": "Buttons must have discernible text",
+    "count": 1,
+    "targets": [
+     ".dropdown-toggle"
+    ]
+   },
+   {
+    "id": "empty-table-header",
+    "impact": "minor",
+    "help": "Table header text should not be empty",
+    "count": 1,
+    "targets": [
+     "thead > tr > .text-end"
+    ]
+   },
+   {
+    "id": "region",
+    "impact": "moderate",
+    "help": "All page content should be contained by landmarks",
+    "count": 1,
+    "targets": [
+     ".sample-banner"
+    ]
+   }
+  ]
+ },
+ {
+  "route": "/admin/courses.html",
+  "user": "sample_admin",
+  "width": 768,
+  "load_s": 1.99,
+  "console_errors": [],
+  "failed_requests": [],
+  "js_bytes": 8904,
+  "css_bytes": 22468,
+  "horizontal_overflow_px": 0,
+  "screenshot": "admin_courses__768.jpg"
+ },
+ {
+  "route": "/admin/courses.html",
+  "user": "sample_admin",
+  "width": 1440,
+  "load_s": 1.99,
+  "console_errors": [],
+  "failed_requests": [],
+  "js_bytes": 1143,
+  "css_bytes": 254828,
+  "horizontal_overflow_px": 0,
+  "screenshot": "admin_courses__1440.jpg",
+  "axe": [
+   {
+    "id": "empty-table-header",
+    "impact": "minor",
+    "help": "Table header text should not be empty",
+    "count": 1,
+    "targets": [
+     "thead > tr > .text-end"
+    ]
+   },
+   {
+    "id": "region",
+    "impact": "moderate",
+    "help": "All page content should be contained by landmarks",
+    "count": 1,
+    "targets": [
+     ".sample-banner"
+    ]
+   }
+  ]
+ },
+ {
+  "route": "/admin/evaluation.html",
+  "user": "sample_admin",
+  "width": 375,
+  "load_s": 1.97,
+  "console_errors": [],
+  "failed_requests": [],
+  "js_bytes": 12053,
+  "css_bytes": 254828,
+  "horizontal_overflow_px": 0,
+  "screenshot": "admin_evaluation__375.jpg",
+  "axe": [
+   {
+    "id": "button-name",
+    "impact": "critical",
+    "help": "Buttons must have discernible text",
+    "count": 1,
+    "targets": [
+     ".dropdown-toggle"
+    ]
+   },
+   {
+    "id": "region",
+    "impact": "moderate",
+    "help": "All page content should be contained by landmarks",
+    "count": 1,
+    "targets": [
+     ".sample-banner"
+    ]
+   }
+  ]
+ },
+ {
+  "route": "/admin/evaluation.html",
+  "user": "sample_admin",
+  "width": 768,
+  "load_s": 1.98,
+  "console_errors": [],
+  "failed_requests": [],
+  "js_bytes": 5608,
+  "css_bytes": 254828,
+  "horizontal_overflow_px": 0,
+  "screenshot": "admin_evaluation__768.jpg"
+ },
+ {
+  "route": "/admin/evaluation.html",
+  "user": "sample_admin",
+  "width": 1440,
+  "load_s": 1.97,
+  "console_errors": [],
+  "failed_requests": [],
+  "js_bytes": 80669,
+  "css_bytes": 254828,
+  "horizontal_overflow_px": 0,
+  "screenshot": "admin_evaluation__1440.jpg",
+  "axe": [
+   {
+    "id": "region",
+    "impact": "moderate",
+    "help": "All page content should be contained by landmarks",
+    "count": 1,
+    "targets": [
+     ".sample-banner"
+    ]
+   }
+  ]
+ },
+ {
+  "route": "/admin/faculty.html",
+  "user": "sample_admin",
+  "width": 375,
+  "load_s": 2.0,
+  "console_errors": [],
+  "failed_requests": [],
+  "js_bytes": 6322,
+  "css_bytes": 254828,
+  "horizontal_overflow_px": 0,
+  "screenshot": "admin_faculty__375.jpg",
+  "axe": [
+   {
+    "id": "button-name",
+    "impact": "critical",
+    "help": "Buttons must have discernible text",
+    "count": 1,
+    "targets": [
+     ".dropdown-toggle"
+    ]
+   },
+   {
+    "id": "empty-table-header",
+    "impact": "minor",
+    "help": "Table header text should not be empty",
+    "count": 1,
+    "targets": [
+     "thead > tr > .text-end"
+    ]
+   },
+   {
+    "id": "region",
+    "impact": "moderate",
+    "help": "All page content should be contained by landmarks",
+    "count": 1,
+    "targets": [
+     ".sample-banner"
+    ]
+   }
+  ]
+ },
+ {
+  "route": "/admin/faculty.html",
+  "user": "sample_admin",
+  "width": 768,
+  "load_s": 2.01,
+  "console_errors": [],
+  "failed_requests": [],
+  "js_bytes": 4933,
+  "css_bytes": 254828,
+  "horizontal_overflow_px": 0,
+  "screenshot": "admin_faculty__768.jpg"
+ },
+ {
+  "route": "/admin/faculty.html",
+  "user": "sample_admin",
+  "width": 1440,
+  "load_s": 2.0,
+  "console_errors": [],
+  "failed_requests": [],
+  "js_bytes": 4933,
+  "css_bytes": 254828,
+  "horizontal_overflow_px": 0,
+  "screenshot": "admin_faculty__1440.jpg",
+  "axe": [
+   {
+    "id": "empty-table-header",
+    "impact": "minor",
+    "help": "Table header text should not be empty",
+    "count": 1,
+    "targets": [
+     "thead > tr > .text-end"
+    ]
+   },
+   {
+    "id": "region",
+    "impact": "moderate",
+    "help": "All page content should be contained by landmarks",
+    "count": 1,
+    "targets": [
+     ".sample-banner"
+    ]
+   }
+  ]
+ },
+ {
+  "route": "/admin/honours.html",
+  "user": "sample_admin",
+  "width": 375,
+  "load_s": 1.99,
+  "console_errors": [],
+  "failed_requests": [],
+  "js_bytes": 12053,
+  "css_bytes": 22468,
+  "horizontal_overflow_px": 0,
+  "screenshot": "admin_honours__375.jpg",
+  "axe": [
+   {
+    "id": "button-name",
+    "impact": "critical",
+    "help": "Buttons must have discernible text",
+    "count": 1,
+    "targets": [
+     ".dropdown-toggle"
+    ]
+   },
+   {
+    "id": "region",
+    "impact": "moderate",
+    "help": "All page content should be contained by landmarks",
+    "count": 1,
+    "targets": [
+     ".sample-banner"
+    ]
+   }
+  ]
+ },
+ {
+  "route": "/admin/honours.html",
+  "user": "sample_admin",
+  "width": 768,
+  "load_s": 2.0,
+  "console_errors": [],
+  "failed_requests": [],
+  "js_bytes": 80669,
+  "css_bytes": 254828,
+  "horizontal_overflow_px": 0,
+  "screenshot": "admin_honours__768.jpg"
+ },
+ {
+  "route": "/admin/honours.html",
+  "user": "sample_admin",
+  "width": 1440,
+  "load_s": 1.97,
+  "console_errors": [],
+  "failed_requests": [],
+  "js_bytes": 12053,
+  "css_bytes": 22468,
+  "horizontal_overflow_px": 0,
+  "screenshot": "admin_honours__1440.jpg",
+  "axe": [
+   {
+    "id": "region",
+    "impact": "moderate",
+    "help": "All page content should be contained by landmarks",
+    "count": 1,
+    "targets": [
+     ".sample-banner"
+    ]
+   }
+  ]
+ },
+ {
+  "route": "/admin/import.html",
+  "user": "sample_admin",
+  "width": 375,
+  "load_s": 2.03,
+  "console_errors": [],
+  "failed_requests": [],
+  "js_bytes": 87804,
+  "css_bytes": 22468,
+  "horizontal_overflow_px": 0,
+  "screenshot": "admin_import__375.jpg",
+  "axe": [
+   {
+    "id": "button-name",
+    "impact": "critical",
+    "help": "Buttons must have discernible text",
+    "count": 1,
+    "targets": [
+     ".dropdown-toggle"
+    ]
+   },
+   {
+    "id": "region",
+    "impact": "moderate",
+    "help": "All page content should be contained by landmarks",
+    "count": 1,
+    "targets": [
+     ".sample-banner"
+    ]
+   }
+  ]
+ },
+ {
+  "route": "/admin/import.html",
+  "user": "sample_admin",
+  "width": 768,
+  "load_s": 1.99,
+  "console_errors": [],
+  "failed_requests": [],
+  "js_bytes": 7135,
+  "css_bytes": 254828,
+  "horizontal_overflow_px": 0,
+  "screenshot": "admin_import__768.jpg"
+ },
+ {
+  "route": "/admin/import.html",
+  "user": "sample_admin",
+  "width": 1440,
+  "load_s": 2.03,
+  "console_errors": [],
+  "failed_requests": [],
+  "js_bytes": 7135,
+  "css_bytes": 254828,
+  "horizontal_overflow_px": 0,
+  "screenshot": "admin_import__1440.jpg",
+  "axe": [
+   {
+    "id": "region",
+    "impact": "moderate",
+    "help": "All page content should be contained by landmarks",
+    "count": 1,
+    "targets": [
+     ".sample-banner"
+    ]
+   }
+  ]
+ },
+ {
+  "route": "/admin/index.html",
+  "user": "sample_admin",
+  "width": 375,
+  "load_s": 2.16,
+  "console_errors": [],
+  "failed_requests": [],
+  "js_bytes": 223732,
+  "css_bytes": 254828,
+  "horizontal_overflow_px": 0,
+  "screenshot": "admin_index__375.jpg",
+  "axe": [
+   {
+    "id": "button-name",
+    "impact": "critical",
+    "help": "Buttons must have discernible text",
+    "count": 1,
+    "targets": [
+     ".dropdown-toggle"
+    ]
+   },
+   {
+    "id": "region",
+    "impact": "moderate",
+    "help": "All page content should be contained by landmarks",
+    "count": 1,
+    "targets": [
+     ".sample-banner"
+    ]
+   },
+   {
+    "id": "scrollable-region-focusable",
+    "impact": "serious",
+    "help": "Scrollable region must have keyboard access",
+    "count": 1,
+    "targets": [
+     ".table-responsive"
+    ]
+   }
+  ]
+ },
+ {
+  "route": "/admin/index.html",
+  "user": "sample_admin",
+  "width": 768,
+  "load_s": 2.17,
+  "console_errors": [],
+  "failed_requests": [],
+  "js_bytes": 222343,
+  "css_bytes": 254828,
+  "horizontal_overflow_px": 0,
+  "screenshot": "admin_index__768.jpg"
+ },
+ {
+  "route": "/admin/index.html",
+  "user": "sample_admin",
+  "width": 1440,
+  "load_s": 2.21,
+  "console_errors": [],
+  "failed_requests": [],
+  "js_bytes": 223732,
+  "css_bytes": 22468,
+  "horizontal_overflow_px": 0,
+  "screenshot": "admin_index__1440.jpg",
+  "axe": [
+   {
+    "id": "region",
+    "impact": "moderate",
+    "help": "All page content should be contained by landmarks",
+    "count": 1,
+    "targets": [
+     ".sample-banner"
+    ]
+   }
+  ]
+ },
+ {
+  "route": "/admin/institution.html",
+  "user": "sample_admin",
+  "width": 375,
+  "load_s": 2.1,
+  "console_errors": [],
+  "failed_requests": [],
+  "js_bytes": 7369,
+  "css_bytes": 254828,
+  "horizontal_overflow_px": 188,
+  "screenshot": "admin_institution__375.jpg",
+  "axe": [
+   {
+    "id": "button-name",
+    "impact": "critical",
+    "help": "Buttons must have discernible text",
+    "count": 1,
+    "targets": [
+     ".dropdown-toggle"
+    ]
+   },
+   {
+    "id": "empty-table-header",
+    "impact": "minor",
+    "help": "Table header text should not be empty",
+    "count": 3,
+    "targets": [
+     "section:nth-child(1) > .card-body > .table-responsive > table > thead > tr > .text-end",
+     "section:nth-child(2) > .card-body > .table-responsive > table > thead > tr > .text-end",
+     "section:nth-child(3) > .card-body > .table-responsive > table > thead > tr > .text-end"
+    ]
+   },
+   {
+    "id": "region",
+    "impact": "moderate",
+    "help": "All page content should be contained by landmarks",
+    "count": 1,
+    "targets": [
+     ".sample-banner"
+    ]
+   }
+  ]
+ },
+ {
+  "route": "/admin/institution.html",
+  "user": "sample_admin",
+  "width": 768,
+  "load_s": 2.03,
+  "console_errors": [],
+  "failed_requests": [],
+  "js_bytes": 8758,
+  "css_bytes": 254828,
+  "horizontal_overflow_px": 0,
+  "screenshot": "admin_institution__768.jpg"
+ },
+ {
+  "route": "/admin/institution.html",
+  "user": "sample_admin",
+  "width": 1440,
+  "load_s": 1.99,
+  "console_errors": [],
+  "failed_requests": [],
+  "js_bytes": 7369,
+  "css_bytes": 254828,
+  "horizontal_overflow_px": 0,
+  "screenshot": "admin_institution__1440.jpg",
+  "axe": [
+   {
+    "id": "empty-table-header",
+    "impact": "minor",
+    "help": "Table header text should not be empty",
+    "count": 3,
+    "targets": [
+     "section:nth-child(1) > .card-body > .table-responsive > table > thead > tr > .text-end",
+     "section:nth-child(2) > .card-body > .table-responsive > table > thead > tr > .text-end",
+     "section:nth-child(3) > .card-body > .table-responsive > table > thead > tr > .text-end"
+    ]
+   },
+   {
+    "id": "region",
+    "impact": "moderate",
+    "help": "All page content should be contained by landmarks",
+    "count": 1,
+    "targets": [
+     ".sample-banner"
+    ]
+   }
+  ]
+ },
+ {
+  "route": "/admin/kg.html",
+  "user": "sample_admin",
+  "width": 375,
+  "load_s": 2.56,
+  "console_errors": [],
+  "failed_requests": [],
+  "js_bytes": 8595,
+  "css_bytes": 254828,
+  "horizontal_overflow_px": 0,
+  "screenshot": "admin_kg__375.jpg",
+  "axe": [
+   {
+    "id": "button-name",
+    "impact": "critical",
+    "help": "Buttons must have discernible text",
+    "count": 1,
+    "targets": [
+     ".dropdown-toggle"
+    ]
+   },
+   {
+    "id": "region",
+    "impact": "moderate",
+    "help": "All page content should be contained by landmarks",
+    "count": 1,
+    "targets": [
+     ".sample-banner"
+    ]
+   }
+  ]
+ },
+ {
+  "route": "/admin/kg.html",
+  "user": "sample_admin",
+  "width": 768,
+  "load_s": 2.57,
+  "console_errors": [],
+  "failed_requests": [],
+  "js_bytes": 8595,
+  "css_bytes": 22468,
+  "horizontal_overflow_px": 0,
+  "screenshot": "admin_kg__768.jpg"
+ },
+ {
+  "route": "/admin/kg.html",
+  "user": "sample_admin",
+  "width": 1440,
+  "load_s": 2.51,
+  "console_errors": [],
+  "failed_requests": [],
+  "js_bytes": 8595,
+  "css_bytes": 254828,
+  "horizontal_overflow_px": 0,
+  "screenshot": "admin_kg__1440.jpg",
+  "axe": [
+   {
+    "id": "region",
+    "impact": "moderate",
+    "help": "All page content should be contained by landmarks",
+    "count": 1,
+    "targets": [
+     ".sample-banner"
+    ]
+   }
+  ]
+ },
+ {
+  "route": "/admin/nptel.html",
+  "user": "sample_admin",
+  "width": 375,
+  "load_s": 2.1,
+  "console_errors": [],
+  "failed_requests": [],
+  "js_bytes": 12418,
+  "css_bytes": 254828,
+  "horizontal_overflow_px": 0,
+  "screenshot": "admin_nptel__375.jpg",
+  "axe": [
+   {
+    "id": "button-name",
+    "impact": "critical",
+    "help": "Buttons must have discernible text",
+    "count": 1,
+    "targets": [
+     ".dropdown-toggle"
+    ]
+   },
+   {
+    "id": "empty-table-header",
+    "impact": "minor",
+    "help": "Table header text should not be empty",
+    "count": 1,
+    "targets": [
+     "th:nth-child(6)"
+    ]
+   },
+   {
+    "id": "region",
+    "impact": "moderate",
+    "help": "All page content should be contained by landmarks",
+    "count": 1,
+    "targets": [
+     ".sample-banner"
+    ]
+   }
+  ]
+ },
+ {
+  "route": "/admin/nptel.html",
+  "user": "sample_admin",
+  "width": 768,
+  "load_s": 2.13,
+  "console_errors": [],
+  "failed_requests": [],
+  "js_bytes": 89573,
+  "css_bytes": 22468,
+  "horizontal_overflow_px": 0,
+  "screenshot": "admin_nptel__768.jpg"
+ },
+ {
+  "route": "/admin/nptel.html",
+  "user": "sample_admin",
+  "width": 1440,
+  "load_s": 2.11,
+  "console_errors": [],
+  "failed_requests": [],
+  "js_bytes": 93087,
+  "css_bytes": 22468,
+  "horizontal_overflow_px": 0,
+  "screenshot": "admin_nptel__1440.jpg",
+  "axe": [
+   {
+    "id": "empty-table-header",
+    "impact": "minor",
+    "help": "Table header text should not be empty",
+    "count": 1,
+    "targets": [
+     "th:nth-child(6)"
+    ]
+   },
+   {
+    "id": "region",
+    "impact": "moderate",
+    "help": "All page content should be contained by landmarks",
+    "count": 1,
+    "targets": [
+     ".sample-banner"
+    ]
+   }
+  ]
+ },
+ {
+  "route": "/admin/students.html",
+  "user": "sample_admin",
+  "width": 375,
+  "load_s": 2.05,
+  "console_errors": [],
+  "failed_requests": [],
+  "js_bytes": 86224,
+  "css_bytes": 254828,
+  "horizontal_overflow_px": 0,
+  "screenshot": "admin_students__375.jpg",
+  "axe": [
+   {
+    "id": "button-name",
+    "impact": "critical",
+    "help": "Buttons must have discernible text",
+    "count": 1,
+    "targets": [
+     ".dropdown-toggle"
+    ]
+   },
+   {
+    "id": "empty-table-header",
+    "impact": "minor",
+    "help": "Table header text should not be empty",
+    "count": 1,
+    "targets": [
+     "thead > tr > .text-end"
+    ]
+   },
+   {
+    "id": "region",
+    "impact": "moderate",
+    "help": "All page content should be contained by landmarks",
+    "count": 1,
+    "targets": [
+     ".sample-banner"
+    ]
+   }
+  ]
+ },
+ {
+  "route": "/admin/students.html",
+  "user": "sample_admin",
+  "width": 768,
+  "load_s": 2.01,
+  "console_errors": [],
+  "failed_requests": [],
+  "js_bytes": 89573,
+  "css_bytes": 254828,
+  "horizontal_overflow_px": 0,
+  "screenshot": "admin_students__768.jpg"
+ },
+ {
+  "route": "/admin/students.html",
+  "user": "sample_admin",
+  "width": 1440,
+  "load_s": 1.98,
+  "console_errors": [],
+  "failed_requests": [],
+  "js_bytes": 9447,
+  "css_bytes": 22468,
+  "horizontal_overflow_px": 0,
+  "screenshot": "admin_students__1440.jpg",
+  "axe": [
+   {
+    "id": "empty-table-header",
+    "impact": "minor",
+    "help": "Table header text should not be empty",
+    "count": 1,
+    "targets": [
+     "thead > tr > .text-end"
+    ]
+   },
+   {
+    "id": "region",
+    "impact": "moderate",
+    "help": "All page content should be contained by landmarks",
+    "count": 1,
+    "targets": [
+     ".sample-banner"
+    ]
+   }
+  ]
+ },
+ {
+  "route": "/admin/users.html",
+  "user": "sample_admin",
+  "width": 375,
+  "load_s": 2.03,
+  "console_errors": [],
+  "failed_requests": [],
+  "js_bytes": 3768,
+  "css_bytes": 22468,
+  "horizontal_overflow_px": 0,
+  "screenshot": "admin_users__375.jpg",
+  "axe": [
+   {
+    "id": "button-name",
+    "impact": "critical",
+    "help": "Buttons must have discernible text",
+    "count": 1,
+    "targets": [
+     ".dropdown-toggle"
+    ]
+   },
+   {
+    "id": "empty-table-header",
+    "impact": "minor",
+    "help": "Table header text should not be empty",
+    "count": 1,
+    "targets": [
+     "th:nth-child(7)"
+    ]
+   },
+   {
+    "id": "region",
+    "impact": "moderate",
+    "help": "All page content should be contained by landmarks",
+    "count": 1,
+    "targets": [
+     ".sample-banner"
+    ]
+   }
+  ]
+ },
+ {
+  "route": "/admin/users.html",
+  "user": "sample_admin",
+  "width": 768,
+  "load_s": 2.02,
+  "console_errors": [],
+  "failed_requests": [],
+  "js_bytes": 84437,
+  "css_bytes": 22468,
+  "horizontal_overflow_px": 0,
+  "screenshot": "admin_users__768.jpg"
+ },
+ {
+  "route": "/admin/users.html",
+  "user": "sample_admin",
+  "width": 1440,
+  "load_s": 2.02,
+  "console_errors": [],
+  "failed_requests": [],
+  "js_bytes": 3768,
+  "css_bytes": 254828,
+  "horizontal_overflow_px": 0,
+  "screenshot": "admin_users__1440.jpg",
+  "axe": [
+   {
+    "id": "empty-table-header",
+    "impact": "minor",
+    "help": "Table header text should not be empty",
+    "count": 1,
+    "targets": [
+     "th:nth-child(7)"
+    ]
+   },
+   {
+    "id": "region",
+    "impact": "moderate",
+    "help": "All page content should be contained by landmarks",
+    "count": 1,
+    "targets": [
+     ".sample-banner"
+    ]
+   }
+  ]
+ }
+]

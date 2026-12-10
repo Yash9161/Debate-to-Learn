@@ -24,7 +24,7 @@ DLE.initShell("admin").then(() => {
     if (search.value.trim()) p.set("q", search.value.trim());
     if (status.value) p.set("status", status.value);
     if (provider.value) p.set("provider", provider.value);
-    p.set("limit", "300");
+    p.set("limit", window.matchMedia("(max-width: 575.98px)").matches ? "20" : "50");   // stacked rows are tall on phones
     return "/api/nptel/courses?" + p;
   }
 
@@ -110,7 +110,7 @@ DLE.initShell("admin").then(() => {
       const runRows = c.runs.length ? c.runs.map((r) => el("tr", {},
         el("td", {}, r.run_period), el("td", {}, fmt(r.start_date)), el("td", {}, fmt(r.end_date)), el("td", {}, fmt(r.exam_date)),
         el("td", { class: "text-end" }, el("button", { class: "btn btn-sm btn-outline-danger", type: "button", onclick: async () => {
-          if (!window.confirm(`Delete run ${r.run_period}?`)) return;
+          if (!(await DLE.confirmDialog({ title: `Delete run ${r.run_period}?`, danger: true, confirmLabel: "Delete", message: "The run and its dates are removed; availability is recalculated without it." }))) return;
           const res = await DLE.api(`/api/nptel/runs/${r.id}`, { method: "DELETE" });
           if (!res.ok) return fail(res);
           load();
@@ -132,7 +132,7 @@ DLE.initShell("admin").then(() => {
         el("td", {}, fmt(mo.week_no)), el("td", {}, mo.title, mo.is_sample ? sampleBadge() : null),
         el("td", { class: "small" }, fmt(mo.topics_text)),
         el("td", { class: "text-end" }, el("button", { class: "btn btn-sm btn-outline-danger", type: "button", onclick: async () => {
-          if (!window.confirm(`Delete module "${mo.title}"?`)) return;
+          if (!(await DLE.confirmDialog({ title: `Delete module "${mo.title}"?`, danger: true, confirmLabel: "Delete", message: "Matches to this module disappear from the next matching run." }))) return;
           const res = await DLE.api(`/api/nptel/modules/${mo.id}`, { method: "DELETE" });
           if (!res.ok) return fail(res);
           load();
@@ -155,7 +155,7 @@ DLE.initShell("admin").then(() => {
           badge(AVAIL[c.availability.status], c.availability.label),
           c.url ? el("a", { href: c.url, target: "_blank", rel: "noopener noreferrer", class: "small ms-auto" }, "Official page ↗") : null),
         el("p", { class: "small text-secondary" }, [c.external_id && `ID ${c.external_id}`, c.institute, c.instructor,
-          c.duration_weeks && `${c.duration_weeks} weeks`, `source: ${c.source}`, `updated ${String(c.updated_at).slice(0, 10)}`].filter(Boolean).join(" · ")),
+          c.duration_weeks && `${c.duration_weeks} weeks`, `source: ${c.source}`, `updated ${DLE.when(c.updated_at, { time: false })}`].filter(Boolean).join(" · ")),
         c.prerequisites_text ? el("p", { class: "small" }, el("strong", {}, "Stated prerequisites: "), c.prerequisites_text) : null,
         msg,
         el("h3", { class: "h6 mt-3" }, "Verification"), verifyBox,
