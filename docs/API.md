@@ -62,6 +62,7 @@ Reference data, faculty and student profiles, enrolments and academic records (C
 | `POST` | `/api/faculty` | admin |
 | `GET` | `/api/faculty/<int:faculty_id>` | admin, faculty |
 | `PATCH` | `/api/faculty/<int:faculty_id>` | admin |
+| `DELETE` | `/api/faculty/<int:faculty_id>` | admin (permanent; refused with 409 when the person has authored or approved syllabi, or given labels, feedback or ratings) |
 | `POST` | `/api/faculty/<int:faculty_id>/courses` | admin |
 | `DELETE` | `/api/faculty/<int:faculty_id>/courses/<int:course_id>/<int:period_id>` | admin |
 | `GET` | `/api/faculty/me` | faculty |
@@ -85,6 +86,7 @@ Reference data, faculty and student profiles, enrolments and academic records (C
 | `GET` | `/api/students` | admin, faculty |
 | `POST` | `/api/students` | admin |
 | `PATCH` | `/api/students/<int:student_id>` | admin |
+| `DELETE` | `/api/students/<int:student_id>` | admin (permanent: profile, account, enrolments, marks, recommendations, paths) |
 | `GET` | `/api/students/<int:student_id>/record` | admin, faculty |
 
 ## Syllabi

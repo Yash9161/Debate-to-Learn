@@ -115,10 +115,21 @@
 
     async function remove(row, name) {
       const ok = await DLE.confirmDialog({ title: `Delete ${name}?`, danger: true, confirmLabel: "Delete",
-        message: "This removes the record permanently. It cannot be undone." });
+        message: cfg.deleteMessage ? cfg.deleteMessage(row) : "This removes the record permanently. It cannot be undone." });
       if (!ok) return;
       const res = await DLE.api(cfg.itemUrl(row), { method: "DELETE" });
-      if (!res.ok) { DLE.toast(res.data.error || "Delete failed.", "danger"); return; }
+      if (!res.ok) {
+        if (res.status === 409) {   // refused because the record has history: explain in a dialog, a toast disappears too fast
+          const m = modal(`Cannot delete ${name}`);
+          m.body.append(el("p", { class: "mb-0" }, res.data.error));
+          m.footer.append(el("button", { class: "btn btn-primary", type: "button", "data-bs-dismiss": "modal" }, "OK"));
+          m.node.addEventListener("hidden.bs.modal", () => m.node.remove());
+          m.show();
+          return;
+        }
+        DLE.toast(res.data.error || "Delete failed.", "danger");
+        return;
+      }
       DLE.toast(`Deleted ${name}.`);
       reload();
     }
