@@ -383,3 +383,16 @@ def set_hidden(conn, course_id: int, hidden: bool, *, user_id: int) -> None:
             raise not_found("Course")
         log_event(conn, "course_hidden" if hidden else "course_unhidden", user_id=user_id, entity_type="nptel_course",
                   entity_id=course_id)
+
+
+def public_summary(conn) -> dict:
+    """Totals for the public landing page, straight from the database (hidden courses excluded)."""
+    totals = conn.execute(
+        """SELECT COUNT(*) AS courses, COALESCE(SUM(is_verified), 0) AS verified, MAX(collected_at) AS last_collected_at
+           FROM nptel_courses WHERE hidden = 0""").fetchone()
+    modules = conn.execute(
+        """SELECT COUNT(*) FROM nptel_modules m JOIN nptel_courses c ON c.id = m.course_id WHERE c.hidden = 0""").fetchone()[0]
+    sources = [{"provider": r["provider"], "courses": r["n"]} for r in conn.execute(
+        "SELECT provider, COUNT(*) AS n FROM nptel_courses WHERE hidden = 0 GROUP BY provider ORDER BY n DESC, provider")]
+    return {"courses": totals["courses"], "modules": modules, "verified": totals["verified"],
+            "last_collected_at": totals["last_collected_at"], "sources": sources}

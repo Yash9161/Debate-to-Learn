@@ -23,6 +23,7 @@ from backend.routes.health import bp as health_bp
 from backend.routes.kg import bp as kg_bp
 from backend.routes.nptel import bp as nptel_bp
 from backend.routes.people import bp as people_bp
+from backend.routes.public import bp as public_bp
 from backend.routes.recommendations import bp as recommendations_bp
 from backend.routes.reference import bp as reference_bp
 from backend.routes.self_service import bp as self_service_bp
@@ -46,6 +47,7 @@ def create_app(config: Config | None = None) -> Flask:
     register_error_handlers(app)
     init_security(app)
     app.register_blueprint(health_bp)
+    app.register_blueprint(public_bp)
     app.register_blueprint(auth_bp)
     app.register_blueprint(admin_bp)
     app.register_blueprint(reference_bp)
