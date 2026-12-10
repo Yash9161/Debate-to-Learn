@@ -173,7 +173,7 @@ Open **<http://127.0.0.1:5000>** (use your `PORT` if you changed it). There is n
    .venv\Scripts\python.exe -m pytest -q
    ```
 
-   Expected: **474 passed**, no failures.
+   Expected on a new PC: **474 passed, 1 skipped**, no failures. The one skipped test needs the matching model ("all-MiniLM-L6-v2 not installed"); once the model is installed (step 4) it runs too and the result is **475 passed**.
 
 ## 9. Installing on a PC without internet
 
@@ -192,7 +192,7 @@ Copy the `wheels` folder into the project folder on the offline PC, and copy the
 | **"Python 3.12 or 3.13 (64-bit) was not found."** | Python is missing, the wrong version, or not on PATH. Install 3.13 from python.org with "Add python.exe to PATH" ticked, open a **new** PowerShell window, run `.\run.bat` again. Check with `py -0` (lists installed versions). |
 | **"The .venv folder was made with an unsupported Python version."** | The `.venv` came from another PC or an old Python. Delete the `.venv` folder (`Remove-Item .venv -Recurse -Force`) and run `.\run.bat` again. |
 | **"Package installation failed."** or pip errors about a network or a missing `torch` | No internet, a proxy or a firewall. Fix the connection and run again (finished steps are skipped), or use the offline method in section 9. |
-| **Port 5000 is already in use** (the page does not open, or the log says the address is taken) | Another program, or another copy of this app, uses it. Find it with `Get-NetTCPConnection -LocalPort 5000 -State Listen`, or set `PORT=5050` in `.env` and open `http://127.0.0.1:5050`. |
+| **Another program or another copy of this app already uses port 5000** | On Windows the second copy does **not** report an error: it prints "Running on http://127.0.0.1:5000" but the browser keeps reaching the first program (you see the wrong app, old data, or nothing changes). Check who owns the port with `Get-NetTCPConnection -LocalPort 5000 -State Listen`: if it is not this copy's process, stop the other program, or set `PORT=5050` in `.env`, restart, and open `http://127.0.0.1:5050`. |
 | **`.env` is missing** (the app warns "SECRET_KEY is not set" and everyone is signed out on every restart) | Run `.\run.bat setup`, which creates it, or copy `.env.example` to `.env` and set `SECRET_KEY` (section 4). |
 | **PowerShell: "running scripts is disabled on this system"** | This appears only if you try to activate the environment with `Activate.ps1`. You do not need to: call `.venv\Scripts\python.exe` directly as this guide does, or run `.\run.bat`. If you really want to activate it, run `Set-ExecutionPolicy -Scope Process Bypass` first (affects only that window). |
 | **"Embedding model unavailable"** when running matching | The model is not in `models\all-MiniLM-L6-v2\` and could not be downloaded. Connect to the internet and click **Load now** on **Matching & model**, or copy the folder from another PC (`docs/OFFLINE_MODEL.md`). Everything else keeps working. |

@@ -38,7 +38,7 @@ def main(argv: list[str] | None = None, stdin=None) -> int:
         return 1
 
     if args.password_stdin:
-        password = (stdin or sys.stdin).readline().rstrip("\r\n")
+        password = (stdin or sys.stdin).readline().rstrip("\r\n").lstrip("\ufeff")   # Windows PowerShell prepends a byte-order mark to piped text
     else:
         password = getpass.getpass("New admin password: ")
         if getpass.getpass("Repeat password: ") != password:

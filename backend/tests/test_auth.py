@@ -381,6 +381,15 @@ def test_create_admin_cli(db_path):
     assert _run_create_admin(db_path, "otheradmin", "short") == 1            # weak password
 
 
+def test_create_admin_ignores_a_byte_order_mark_on_piped_passwords(tmp_path):
+    """Windows PowerShell puts U+FEFF before piped text; it must not become part of the password."""
+    db = tmp_path / "bom.db"
+    from backend.database.migrate import apply_migrations
+    apply_migrations(db)
+    assert _run_create_admin(db, "bomadmin", chr(0xFEFF) + "Strong-admin-pw1") == 0
+    assert login(make_app(db).test_client(), "bomadmin", "Strong-admin-pw1").status_code == 200
+
+
 def test_create_admin_requires_database(tmp_path):
     assert _run_create_admin(tmp_path / "missing.db", "headadmin", "Strong-admin-pw1") == 1
 
