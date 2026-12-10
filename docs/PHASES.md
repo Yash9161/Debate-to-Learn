@@ -220,7 +220,7 @@ There are 15 phases, numbered **P0–P14**. P0 is requirements and architecture 
   - Offline install bundle instructions (wheels + model).
   - Clean-PC install test.
   - Demo script.
-- **Files:** `run.bat`, `run.py`, `README.md`, `docs/INSTALL_WINDOWS.md`, `docs/OFFLINE_MODEL.md`, `docs/DEMO_SCRIPT.md`.
+- **Files:** `run.bat`, `run.py`, `README.md`, `docs/INSTALL.md`, `docs/OFFLINE_MODEL.md`, `docs/DEMO_SCRIPT.md`.
 - **Dependencies:** P13, Q-07, Q-08.
 - **Acceptance:**
   - On a fresh Windows PC with only Python installed, `run.bat` brings the app up.

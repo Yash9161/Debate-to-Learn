@@ -17,6 +17,6 @@ def test_every_api_route_is_documented(app3):
 
 
 def test_docs_referenced_by_the_readme_exist():
-    for name in ("USER_GUIDE.md", "API.md", "SECURITY_REVIEW.md", "STATUS.md", "OFFLINE_MODEL.md", "INSTALL_WINDOWS.md",
+    for name in ("USER_GUIDE.md", "API.md", "SECURITY_REVIEW.md", "STATUS.md", "OFFLINE_MODEL.md", "INSTALL.md",
                  "DEMO_SCRIPT.md", "ASSUMPTIONS.md", "suggestions.md"):
         assert (ROOT / "docs" / name).is_file(), name

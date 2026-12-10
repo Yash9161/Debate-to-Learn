@@ -91,5 +91,5 @@ Nothing is ticked yet. An item is ticked only when it meets the Definition of Do
 - [x] `run.py` cross-platform entry point (BRF-21) — P1/P14
 - [x] Relative paths only; no machine-specific paths (BRF-03) — P14 (`test_portability.py`)
 - [x] Offline model install documented (`models/` folder) (BRF-18) — P6
-- [x] README install guide for a clean Windows PC (BRF-03) — P14 (`docs/INSTALL_WINDOWS.md`)
+- [x] README install guide for a clean Windows PC (BRF-03) — P14 (`docs/INSTALL.md`)
 - [ ] Fresh-machine install test (P14) — fresh-copy test on the development PC passed; a second clean PC still to be tried

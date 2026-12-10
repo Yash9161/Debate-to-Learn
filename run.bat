@@ -55,7 +55,7 @@ if exist "wheels\" (
   "%VPY%" -m pip install --disable-pip-version-check -r requirements-lock.txt
 )
 if errorlevel 1 (
-  echo Package installation failed. Check the internet connection, or see docs\INSTALL_WINDOWS.md for the offline method.
+  echo Package installation failed. Check the internet connection, or see docs\INSTALL.md for the offline method.
   goto :fail
 )
 "%VPY%" -m backend.utils.setup_helper deps-done

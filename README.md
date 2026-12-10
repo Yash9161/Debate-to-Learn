@@ -6,7 +6,7 @@ Status: **all 14 planned phases complete, plus Phase 15 (course catalogue collec
 
 | Document | For |
 |---|---|
-| `docs/INSTALL_WINDOWS.md` | installing on a new PC, offline install, troubleshooting |
+| `docs/INSTALL.md` | installing on a new PC, offline install, troubleshooting |
 | `docs/USER_GUIDE.md` | what each role does on each page |
 | `docs/DEMO_SCRIPT.md` | a 15-minute walk-through for the review |
 | `docs/OFFLINE_MODEL.md` | the embedding model, with and without internet |

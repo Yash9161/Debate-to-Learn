@@ -48,7 +48,7 @@ The Python packages also need installing offline. On a PC with internet, run eac
    .venv\Scripts\python.exe -m pip install --no-index --find-links wheels -r requirements-lock.txt
    ```
 
-Both PCs need the same Python version (3.12 or 3.13, 64-bit) for the wheels to match. `run.bat` installs from a `wheels` folder automatically when it finds one (see `docs/INSTALL_WINDOWS.md`).
+Both PCs need the same Python version (3.12 or 3.13, 64-bit) for the wheels to match. `run.bat` installs from a `wheels` folder automatically when it finds one (see `docs/INSTALL.md`).
 
 ## If the model is missing or broken
 
