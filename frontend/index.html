@@ -3,7 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>DeepLearnEdu</title>
+  <title>DeepLearnEdu: personalised learning with NPTEL courses</title>
+  <meta name="description" content="DeepLearnEdu matches your syllabi and topic-level marks with NPTEL courses and explains every recommendation.">
   <link rel="icon" href="/assets/brand/favicon.png" type="image/png">
   <link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png">
   <link rel="preload" href="/assets/vendor/inter-5.3.1/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -20,6 +21,12 @@
           <img src="/assets/brand/logo-symbol.webp" width="234" height="96" alt="DeepLearnEdu">
         </picture>
       </a>
+      <nav class="site-nav" aria-label="Page sections">
+        <a href="/" aria-current="page">Home</a>
+        <a href="#students">For students</a>
+        <a href="#faculty">For faculty</a>
+        <a href="#how">How it works</a>
+      </nav>
       <div class="app-header-actions">
         <a id="primary-action" class="btn btn-primary" href="/login.html">Sign in</a>
       </div>
@@ -27,61 +34,142 @@
   </header>
 
   <main id="main" tabindex="-1">
-    <section class="site-section" aria-labelledby="hero-title">
+    <section class="site-section hero" aria-labelledby="hero-title">
       <div class="site-section-inner">
         <div class="row g-4 g-lg-5 align-items-center">
-          <div class="col-lg-7">
-            <h1 class="hero-title" id="hero-title">Close your topic gaps with the right NPTEL course</h1>
-            <p class="hero-lead">DeepLearnEdu reads your institution's syllabi and topic-level assessment marks, finds the topics a student
-              has not mastered yet, and recommends NPTEL courses and weekly lessons that cover them. Every suggestion says why.</p>
-            <div class="toolbar">
+          <div class="col-lg-6">
+            <p class="hero-pill"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/vendor/lucide-1.89.0/icons.svg#graduation-cap"></use></svg>
+              Explainable, competency-based recommendations</p>
+            <h1 class="hero-title" id="hero-title">Personalised learning with <span class="accent">NPTEL courses</span></h1>
+            <p class="hero-lead">Connect your syllabi to NPTEL courses using a knowledge graph, topic-level competency analysis and
+              recommendations that explain themselves.</p>
+            <div class="toolbar mb-5">
               <a class="btn btn-primary btn-lg" href="/login.html">Sign in to continue <svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/vendor/lucide-1.89.0/icons.svg#arrow-right"></use></svg></a>
               <a class="btn btn-outline-secondary btn-lg" href="#how">See how it works</a>
             </div>
+            <ul class="feature-row">
+              <li><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/vendor/lucide-1.89.0/icons.svg#shield-check"></use></svg><span>Explainable recommendations</span></li>
+              <li><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/vendor/lucide-1.89.0/icons.svg#layers"></use></svg><span>Curriculum alignment</span></li>
+              <li><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/vendor/lucide-1.89.0/icons.svg#chart-column"></use></svg><span>B.E. Honours eligibility</span></li>
+            </ul>
           </div>
-          <div class="col-lg-5">
-            <section class="status-card" aria-labelledby="status-title" aria-live="polite">
-              <h2 class="h6 mb-2" id="status-title">System status</h2>
-              <p id="status-summary" class="mb-0">Checking…</p>
-              <div id="status-details" class="small mt-2" hidden></div>
+          <div class="col-lg-6">
+            <!-- Real figures from /api/public/catalogue: nothing here is typed in. -->
+            <section class="catalogue-panel" id="catalogue" aria-labelledby="catalogue-title" aria-live="polite">
+              <div class="catalogue-head">
+                <h2 class="h5 mb-0" id="catalogue-title">The course catalogue right now</h2>
+                <span class="status-pill" id="status-summary">Checking…</span>
+              </div>
+              <div id="catalogue-body">
+                <div class="skeleton skeleton-block" aria-busy="true"></div>
+              </div>
+              <div id="status-details" class="small mt-3" hidden></div>
             </section>
           </div>
         </div>
       </div>
     </section>
 
-    <section class="site-section alt" id="how" aria-labelledby="how-title">
+    <section class="site-section" id="how" aria-labelledby="how-title">
       <div class="site-section-inner">
-        <h2 id="how-title" class="mb-4">How it works</h2>
-        <ol class="steps">
-          <li><h3 class="h5">Syllabi become topics</h3><p>Faculty upload a syllabus PDF or type it in, then review and approve the extracted topics.</p></li>
-          <li><h3 class="h5">Marks show topic mastery</h3><p>Topic-level assessment scores show what each student has mastered. Grades and CGPA alone are never used as evidence.</p></li>
-          <li><h3 class="h5">Topics are matched to NPTEL</h3><p>Each topic is compared with NPTEL course and lesson content; faculty can label and correct the matches.</p></li>
-          <li><h3 class="h5">Recommendations explain themselves</h3><p>Students see which gaps a course covers, how the score was calculated and what is still uncertain.</p></li>
+        <h2 class="section-title-center" id="how-title">How <span class="accent">DeepLearnEdu</span> works</h2>
+        <ol class="how-grid">
+          <li class="step-card">
+            <span class="icon-tile"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/vendor/lucide-1.89.0/icons.svg#database"></use></svg></span>
+            <h3>Integrate academic data</h3>
+            <p>Bring syllabi, faculty, student records and the NPTEL catalogue into one knowledge graph.</p>
+            <svg class="icon step-arrow" aria-hidden="true" focusable="false"><use href="/assets/vendor/lucide-1.89.0/icons.svg#arrow-right"></use></svg>
+          </li>
+          <li class="step-card">
+            <span class="icon-tile"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/vendor/lucide-1.89.0/icons.svg#brain"></use></svg></span>
+            <h3>Align and analyse</h3>
+            <p>Match syllabus topics with NPTEL modules and find each student's competency gaps from topic-level marks.</p>
+            <svg class="icon step-arrow" aria-hidden="true" focusable="false"><use href="/assets/vendor/lucide-1.89.0/icons.svg#arrow-right"></use></svg>
+          </li>
+          <li class="step-card">
+            <span class="icon-tile"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/vendor/lucide-1.89.0/icons.svg#sliders-horizontal"></use></svg></span>
+            <h3>Recommend and explain</h3>
+            <p>Suggest courses and learning paths with a confidence score and a plain explanation of why.</p>
+            <svg class="icon step-arrow" aria-hidden="true" focusable="false"><use href="/assets/vendor/lucide-1.89.0/icons.svg#arrow-right"></use></svg>
+          </li>
+          <li class="step-card">
+            <span class="icon-tile"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/vendor/lucide-1.89.0/icons.svg#users"></use></svg></span>
+            <h3>Validate</h3>
+            <p>Faculty accept, reject or correct recommendations. Their feedback is kept for evaluation.</p>
+          </li>
         </ol>
       </div>
     </section>
 
-    <section class="site-section" aria-labelledby="roles-title">
+    <section class="site-section pt-0" aria-labelledby="benefits-title">
       <div class="site-section-inner">
-        <h2 id="roles-title" class="mb-4">One place for students, faculty and administrators</h2>
+        <div class="benefits-panel">
+          <h2 class="section-title-center" id="benefits-title">Key benefits</h2>
+          <ul class="benefits">
+            <li><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/vendor/lucide-1.89.0/icons.svg#signpost"></use></svg>
+              <h3>Personalised learning paths</h3><p>Recommended courses in prerequisite order.</p></li>
+            <li><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/vendor/lucide-1.89.0/icons.svg#target"></use></svg>
+              <h3>Close competency gaps</h3><p>Topic-level evidence, never CGPA alone.</p></li>
+            <li><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/vendor/lucide-1.89.0/icons.svg#medal"></use></svg>
+              <h3>B.E. Honours eligibility</h3><p>Checked against the rules your institution enters.</p></li>
+            <li><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/vendor/lucide-1.89.0/icons.svg#badge-check"></use></svg>
+              <h3>Faculty-driven validation</h3><p>Faculty label and correct the matches.</p></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="site-section alt" aria-labelledby="roles-title">
+      <div class="site-section-inner">
+        <h2 id="roles-title" class="mb-4">Built for the people who use it</h2>
         <ul class="role-list">
-          <li class="role-item"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/vendor/lucide-1.89.0/icons.svg#graduation-cap"></use></svg>
-            <h3>Students</h3><p>See your record, topic gaps, recommended courses, a learning path and your B.E. Honours status.</p></li>
-          <li class="role-item"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/vendor/lucide-1.89.0/icons.svg#book-open"></use></svg>
-            <h3>Faculty</h3><p>Review syllabi, record assessments, label matches and accept, reject or correct recommendations.</p></li>
+          <li class="role-item" id="students"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/vendor/lucide-1.89.0/icons.svg#graduation-cap"></use></svg>
+            <h3>For students</h3><p>See your record, the topics you still need to master, recommended courses, a learning path and your B.E. Honours status.</p></li>
+          <li class="role-item" id="faculty"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/vendor/lucide-1.89.0/icons.svg#book-open"></use></svg>
+            <h3>For faculty</h3><p>Review syllabi, record assessments, label matches and accept, reject or correct recommendations.</p></li>
           <li class="role-item"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/vendor/lucide-1.89.0/icons.svg#building-2"></use></svg>
-            <h3>Administrators</h3><p>Manage people, courses, the course catalogue, Honours rules and the matching settings.</p></li>
+            <h3>For administrators</h3><p>Manage people, courses, the course catalogue, Honours rules and the matching settings.</p></li>
         </ul>
         <p class="small text-secondary mt-4 mb-0">Recommendation scores are heuristic rankings with explanations; they are not probabilities.</p>
+      </div>
+    </section>
+
+    <section class="site-section" aria-labelledby="cta-title">
+      <div class="site-section-inner">
+        <div class="cta-panel">
+          <div>
+            <h2 id="cta-title" class="mb-2">Ready to see your gaps and your next courses?</h2>
+            <p class="mb-0">Sign in with the account your administrator gave you.</p>
+          </div>
+          <div class="toolbar">
+            <a class="btn btn-primary btn-lg" href="/login.html">Sign in <svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/vendor/lucide-1.89.0/icons.svg#arrow-right"></use></svg></a>
+            <a class="btn btn-outline-secondary btn-lg" href="#how">How it works</a>
+          </div>
+        </div>
       </div>
     </section>
   </main>
 
   <footer class="site-footer">
     <div class="site-footer-inner">
-      <img src="/assets/brand/logo.webp" width="758" height="96" alt="DeepLearnEdu">
-      <span>Final-year engineering project · <a href="/login.html">Sign in</a></span>
+      <div class="footer-brand">
+        <img src="/assets/brand/logo.webp" width="758" height="96" alt="DeepLearnEdu">
+        <p>A framework for personalised, explainable course recommendation.</p>
+      </div>
+      <nav aria-label="Quick links">
+        <h2 class="footer-title">Quick links</h2>
+        <ul>
+          <li><a href="/">Home</a></li>
+          <li><a href="#students">For students</a></li>
+          <li><a href="#faculty">For faculty</a></li>
+          <li><a href="#how">How it works</a></li>
+        </ul>
+      </nav>
+      <div>
+        <h2 class="footer-title">Account</h2>
+        <ul><li><a href="/login.html">Sign in</a></li></ul>
+      </div>
+      <p class="footer-copy">© 2026 DeepLearnEdu · Final-year engineering project</p>
     </div>
   </footer>
   <script src="/js/api.js"></script>

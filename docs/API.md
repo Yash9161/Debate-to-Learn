@@ -24,6 +24,7 @@ Sign in, sign out, current user and CSRF token, own password change.
 | `POST` | `/api/auth/logout` | any signed-in user |
 | `GET` | `/api/auth/me` | public |
 | `GET` | `/api/health` | public |
+| `GET` | `/api/public/catalogue` | public (aggregate counts only: courses, modules, verified, last collection date, courses per provider) |
 
 ## Administration
 
