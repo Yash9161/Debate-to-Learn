@@ -59,7 +59,7 @@
       body.append(ul);
     }
     body.append(el("div", { class: "app-sidebar-footer" }, "Signed in as " + ROLE_LABEL[user.role]));
-    return el("aside", { class: "app-sidebar offcanvas-lg offcanvas-start", id: "app-sidebar", tabindex: "-1", "aria-label": "Main navigation" },
+    return el("nav", { class: "app-sidebar offcanvas-lg offcanvas-start", id: "app-sidebar", tabindex: "-1", "aria-label": "Main" },
       el("div", { class: "offcanvas-header p-0 border-bottom" },
         el("a", { class: "app-brand p-0", href: user.home }, el("span", { class: "app-brand-mark", "aria-hidden": "true" }, "DL"), "DeepLearnEdu"),
         el("button", { type: "button", class: "btn-close me-2", "data-bs-dismiss": "offcanvas", "data-bs-target": "#app-sidebar", "aria-label": "Close menu" })),
@@ -92,8 +92,8 @@
     const content = el("div", { class: "app-content" });
     const appMain = el("div", { class: "app-main" }, buildTopbar(user), content);
     const layout = el("div", { class: "app-layout" }, buildSidebar(user), appMain);
-    document.body.prepend(layout);
-    if (main) content.append(main);
+    document.body.prepend(el("a", { class: "skip-link", href: "#main" }, "Skip to main content"), layout);
+    if (main) { main.id = "main"; main.tabIndex = -1; content.append(main); }
     // Sample-data banner (rule: sample records must be visibly marked).
     fetch("/api/health", { headers: { Accept: "application/json" } }).then((r) => r.json()).then((h) => {
       if (main && h.database && h.database.sample_data_present) {

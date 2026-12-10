@@ -108,6 +108,11 @@ details > summary:hover { color: var(--dle-text); }
 /* Small uppercase-free label used above figures and inside panels */
 .eyebrow { font-size: var(--dle-fs-1); font-weight: 600; color: var(--dle-text-2); letter-spacing: 0; text-transform: none; }
 .visually-hidden-focusable:focus { position: static; }
+/* first focusable element on every page */
+.skip-link { position: absolute; left: .5rem; top: -3rem; z-index: 2000; background: var(--dle-surface); color: var(--dle-accent);
+  border: 1px solid var(--dle-border-strong); border-radius: var(--dle-radius-1); padding: .5rem .75rem; font-weight: 600; text-decoration: none; }
+.skip-link:focus { top: .5rem; }
+main:focus { outline: none; }
 
 /* ================================================================ 4. components */
 /* ---- icons: <svg class="icon"><use href="/assets/vendor/bootstrap-icons-1.13.2/icons.svg#name"/></svg> */

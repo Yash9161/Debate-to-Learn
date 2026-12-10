@@ -212,6 +212,16 @@
     document.body.append(node);
     const instance = new bootstrap.Modal(node, isStatic ? { backdrop: "static", keyboard: false } : {});
     node.addEventListener("hidden.bs.modal", () => { if (opener && document.contains(opener)) opener.focus(); });
+    // Tab and Shift+Tab wrap inside the dialog instead of leaving for the browser's own controls.
+    node.addEventListener("keydown", (e) => {
+      if (e.key !== "Tab") return;
+      const items = [...node.querySelectorAll("a[href], button:not([disabled]), input:not([disabled]):not([type=hidden]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex='-1'])")]
+        .filter((x) => x.offsetParent !== null);
+      if (!items.length) return;
+      const first = items[0], last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    });
     return { node, body, footer, title, show: () => instance.show(), hide: () => instance.hide() };
   }
 
@@ -335,11 +345,12 @@
     }
     input.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(search, 250); });
     input.addEventListener("keydown", (e) => {
-      if (list.hidden || !options.length) return;
+      if (list.hidden) return;
+      if (e.key === "Escape") { e.preventDefault(); close(); return; }
+      if (!options.length) return;
       if (e.key === "ArrowDown") { e.preventDefault(); highlight(Math.min(active + 1, options.length - 1)); }
       else if (e.key === "ArrowUp") { e.preventDefault(); highlight(Math.max(active - 1, 0)); }
       else if (e.key === "Enter" && active >= 0) { e.preventDefault(); options[active].dispatchEvent(new MouseEvent("mousedown")); }
-      else if (e.key === "Escape") { close(); }
     });
     input.addEventListener("blur", () => setTimeout(close, 100));
     const node = field({ label, input, hint, cls: "mb-0" });
