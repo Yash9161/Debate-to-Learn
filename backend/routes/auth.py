@@ -1,7 +1,7 @@
 """/api/auth: sign in, sign out, current user, change password."""
 from __future__ import annotations
 
-from flask import Blueprint, g, jsonify, request
+from flask import Blueprint, current_app, g, jsonify, request
 
 from backend.database.db import get_db
 from backend.services import auth_service
@@ -33,6 +33,7 @@ def me():
         "authenticated": user is not None,
         "user": _user_json(user) if user is not None else None,
         "csrf_token": csrf_token(),
+        "demo_notice": current_app.config.get("DEMO_NOTICE") or None,
     })
 
 

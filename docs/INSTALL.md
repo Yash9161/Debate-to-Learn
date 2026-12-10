@@ -108,6 +108,7 @@ Not supported and **not tested**. The lock file and `run.bat` are for Windows x6
 | `PORT` | `5000` | The port. Change it if 5000 is taken (section 10). |
 | `SESSION_COOKIE_SECURE` | `0` | Set to `1` only when the app is served over HTTPS. |
 | `SESSION_LIFETIME_MINUTES` | `120` | Sign-in expires after this many idle minutes. |
+| `DEMO_NOTICE` | (empty) | Optional text shown as a label on every page, for a demo on a database with fictional records. Leave empty for real use. |
 | `CATALOG_SCHEDULER` | `1` | While the app runs, collect the NPTEL / MIT OpenCourseWare catalogue when it is due. `0` turns it off. |
 
 `run.bat` also sets `DLE_OPEN_BROWSER=1` for its own run so the browser opens by itself; you do not put it in `.env`.

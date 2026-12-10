@@ -64,6 +64,8 @@ class Config:
         self.DEBUG = _bool("FLASK_DEBUG", False)
         self.HOST = os.environ.get("HOST", "127.0.0.1")
         self.PORT = _int("PORT", 5000)
+        # Optional label shown on every page, for a demo database (e.g. "Demo data: the student and marks are fictional"). Empty = off.
+        self.DEMO_NOTICE = os.environ.get("DEMO_NOTICE", "").strip()[:200]
 
         self.SESSION_COOKIE_HTTPONLY = True
         self.SESSION_COOKIE_SAMESITE = "Lax"

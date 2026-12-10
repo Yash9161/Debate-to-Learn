@@ -18,6 +18,7 @@
 
   // Already signed in: go straight to the role's home page.
   DLE.me().then((info) => {
+    if (info.demo_notice) document.getElementById("demo-notice").textContent = info.demo_notice;
     if (info.authenticated) window.location.replace(info.user.home);
   }).catch(() => showError("Cannot reach the server. Is it running?"));
 

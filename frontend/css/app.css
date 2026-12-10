@@ -558,6 +558,9 @@ body.has-bottom-nav .app-content > main.container { padding-bottom: calc(var(--b
 .cta-panel h2 { font-size: var(--fs-h3); color: var(--color-brand-navy); }
 .cta-panel p { color: var(--color-text-secondary); }
 
+.demo-notice { background: var(--color-brand-blue-soft); color: var(--color-brand-navy); border: 1px solid var(--edge-action); border-radius: var(--radius-pill);
+  padding: var(--space-1) var(--space-3); font-size: var(--fs-caption); font-weight: var(--fw-semibold); align-items: center; }
+.demo-notice:empty { display: none; }
 /* header and footer content line up with the page sections (their max-width includes the side gutters) */
 .site-header-inner, .site-footer-inner { max-width: calc(var(--content-max-width) + 2 * var(--page-gutter)); }
 .site-footer-inner { display: grid; gap: var(--space-8); grid-template-columns: 1fr; align-items: start; font-size: var(--fs-small); }

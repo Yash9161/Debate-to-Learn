@@ -74,7 +74,7 @@
       body);
   }
 
-  function buildHeader(user) {
+  function buildHeader(user, demoNotice) {
     const userMenu = el("div", { class: "dropdown app-user" },
       el("button", { class: "btn btn-link dropdown-toggle d-flex align-items-center gap-2 px-1", type: "button",
         "data-bs-toggle": "dropdown", "aria-expanded": "false" },
@@ -91,14 +91,15 @@
       icon("menu", { cls: "icon-lg" }));
     return el("header", { class: "app-header" }, logoLink(user.home),
       el("div", { class: "app-header-actions" },
+        demoNotice ? el("span", { class: "demo-notice d-none d-md-inline-flex" }, demoNotice) : null,
         userMenu, menuBtn));
   }
 
-  function buildLayout(user) {
+  function buildLayout(user, demoNotice) {
     const main = document.querySelector("main");
     const content = el("div", { class: "app-content" });
     const layout = el("div", { class: "app-layout" }, buildSidebar(user), el("div", { class: "app-main" }, content));
-    document.body.prepend(el("a", { class: "skip-link", href: "#main" }, "Skip to main content"), buildHeader(user), layout);
+    document.body.prepend(el("a", { class: "skip-link", href: "#main" }, "Skip to main content"), buildHeader(user, demoNotice), layout);
     if (main) { main.id = "main"; main.tabIndex = -1; content.append(main); }
   }
 
@@ -185,7 +186,7 @@
     }
     if (!info.authenticated) { window.location.replace("/login.html"); return new Promise(() => {}); }
     if (info.user.role !== role) { window.location.replace(info.user.home); return new Promise(() => {}); }
-    buildLayout(info.user);
+    buildLayout(info.user, info.demo_notice);
     const modalNode = buildPasswordModal();
     document.body.append(modalNode);
     modalNode.querySelectorAll("input[type=password]").forEach((i) => DLE.passwordToggle(i));

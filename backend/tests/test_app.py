@@ -69,3 +69,9 @@ def test_no_hardcoded_secret_key(monkeypatch):
     monkeypatch.delenv("SECRET_KEY", raising=False)
     a, b = Config(), Config()
     assert a.SECRET_KEY_IS_EPHEMERAL and a.SECRET_KEY != b.SECRET_KEY
+
+
+def test_demo_notice_is_off_by_default_and_shown_when_configured(db_path):
+    assert make_app(db_path).test_client().get("/api/auth/me").get_json()["demo_notice"] is None
+    app = make_app(db_path, DEMO_NOTICE="Demo data: the student and marks are fictional")
+    assert app.test_client().get("/api/auth/me").get_json()["demo_notice"] == "Demo data: the student and marks are fictional"
