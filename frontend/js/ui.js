@@ -21,7 +21,7 @@
     return node;
   }
 
-  const ICONS = "/assets/vendor/bootstrap-icons-1.13.2/icons.svg";
+  const ICONS = "/assets/vendor/lucide-1.89.0/icons.svg";
   // Decorative by default; pass a label to make the icon meaningful on its own.
   function icon(name, { label = null, cls = "" } = {}) {
     const s = el("svg", { class: ("icon " + cls).trim(), "aria-hidden": label ? null : "true", role: label ? "img" : null,
@@ -55,9 +55,6 @@
   }
 
   // ---------------------------------------------------------------- feedback
-  function sampleBadge() {
-    return el("span", { class: "badge badge-sample ms-2", title: "Fictional sample record from the seed script" }, "SAMPLE DATA");
-  }
   function alertBox(kind, message) {
     return el("div", { class: `alert alert-${kind}`, role: kind === "danger" ? "alert" : "status" }, message);
   }
@@ -69,9 +66,15 @@
       text ? el("p", {}, text) : null, action);
   }
   function errorState(message, onRetry = null) {
+    // An account without a student or faculty profile is not a failure and retrying cannot help: say what is missing.
+    const missing = /^(Student|Faculty) profile \(ask an admin to create it\)/.exec(message || "");
+    if (missing) {
+      return emptyState(`Your ${missing[1].toLowerCase()} profile has not been set up yet`,
+        "An administrator adds it from the People pages. Nothing can be shown until it exists.", null, "user");
+    }
     const retry = onRetry ? el("button", { class: "btn btn-sm btn-outline-secondary ms-auto", type: "button", onclick: onRetry },
-      icon("arrow-clockwise"), "Try again") : null;
-    return el("div", { class: "error-state", role: "alert" }, icon("exclamation-triangle"),
+      icon("rotate-cw"), "Try again") : null;
+    return el("div", { class: "error-state", role: "alert" }, icon("triangle-alert"),
       el("div", { class: "flex-grow-1" }, message || "Something went wrong."), retry);
   }
   function skeleton(lines = 3) {
@@ -359,9 +362,35 @@
     return { node, input, value: () => chosen, clear: () => { chosen = null; input.value = ""; } };
   }
 
+  // Resolves a design token (CSS custom property) to a concrete colour, e.g. token("--color-action") -> "rgb(6, 105, 216)".
+  // Used where a library needs real colour values (Chart.js, the graph SVG). Tokens stay the single source of truth.
+  let probe = null;
+  function token(name) {
+    if (!probe) { probe = el("span", { "aria-hidden": "true", hidden: true }); document.body.append(probe); }
+    probe.style.setProperty("color", `var(${name})`);
+    return getComputedStyle(probe).color;
+  }
+
+  // Show/hide toggle for a password input (spec 8.6). Wraps the input; the button keeps a clear name and state.
+  function passwordToggle(input) {
+    const btn = el("button", { type: "button", class: "pw-toggle", "aria-label": "Show password", "aria-pressed": "false",
+      "aria-controls": input.id || (input.id = nextId("pw")) }, icon("eye"));
+    btn.addEventListener("click", () => {
+      const show = input.type === "password";
+      input.type = show ? "text" : "password";
+      btn.setAttribute("aria-pressed", String(show));
+      btn.setAttribute("aria-label", show ? "Hide password" : "Show password");
+      btn.replaceChildren(icon(show ? "eye-off" : "eye"));
+    });
+    const wrap = el("div", { class: "pw-field" });
+    input.replaceWith(wrap);
+    wrap.append(input, btn);
+    return wrap;
+  }
+
   window.DLE = Object.assign(window.DLE || {}, {
-    el, icon, fmt, plural, when, timeEl, sampleBadge, alertBox, setAlert, emptyState, errorState, skeleton, busy,
+    el, icon, fmt, plural, when, timeEl, alertBox, setAlert, emptyState, errorState, skeleton, busy,
     field, setFieldError, validateForm, showApiError, scrollRegion, skeletonRows, tableMessage, labelCells, visuallyHidden,
-    modal, confirmDialog, showSecrets, tabs, coursePicker, nextId,
+    modal, confirmDialog, showSecrets, tabs, coursePicker, nextId, passwordToggle, token,
   });
 })();

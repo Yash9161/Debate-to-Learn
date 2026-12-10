@@ -4,7 +4,7 @@
 // Lists show loading rows, an error state with retry and an empty state; on phones rows stack as labelled cards.
 // Forms validate inline before sending and show server field errors next to the field.
 (function () {
-  const { el, icon, sampleBadge, modal, fmt, plural } = DLE;
+  const { el, icon, modal, fmt, plural } = DLE;
 
   async function resolveOptions(field) {
     const opts = typeof field.options === "function" ? await field.options() : field.options || [];
@@ -49,7 +49,7 @@
     const tbody = el("tbody");
     const cols = cfg.columns.length + 1;
     const singular = cfg.singular || "item";
-    const addBtn = cfg.createUrl ? el("button", { class: "btn btn-primary btn-sm", type: "button" }, icon("plus-lg"), "Add " + singular) : null;
+    const addBtn = cfg.createUrl ? el("button", { class: "btn btn-primary btn-sm", type: "button" }, icon("plus"), "Add " + singular) : null;
     const count = el("span", { class: "small text-secondary", "data-count": "", "aria-live": "polite" });
     const table = el("table", { class: "table table-hover align-middle table-stack" },
       el("thead", {}, el("tr", {}, cfg.columns.map((c) => el("th", { scope: "col" }, c.label)),
@@ -84,14 +84,13 @@
       tbody.replaceChildren();
       if (!rowsCache.length) {
         DLE.tableMessage(tbody, cols, DLE.emptyState(cfg.emptyTitle || `No ${cfg.title.toLowerCase()} yet`, cfg.emptyText || null,
-          addBtn ? el("button", { class: "btn btn-sm btn-outline-secondary", type: "button", onclick: () => openForm(null) }, icon("plus-lg"), "Add " + singular) : null));
+          addBtn ? el("button", { class: "btn btn-sm btn-outline-secondary", type: "button", onclick: () => openForm(null) }, icon("plus"), "Add " + singular) : null));
         return;
       }
       for (const row of rowsCache) {
         const cells = cfg.columns.map((c, i) => {
           const v = c.render ? c.render(row) : fmt(row[c.key]);
           const td = el("td", { "data-label": c.label }, v instanceof Node ? v : fmt(v));
-          if (i === 0 && row.is_sample) td.append(sampleBadge());
           return td;
         });
         const name = row.code || row.title || row.name || row.full_name || row.username || row.roll_no || ("#" + row.id);
@@ -108,7 +107,7 @@
         }
         if (cfg.canDelete && cfg.itemUrl) {
           buttons.append(el("button", { class: "btn btn-sm btn-outline-danger", type: "button", "aria-label": `Delete ${name}`, onclick: () => remove(row, name) },
-            icon("trash"), "Delete"));
+            icon("trash-2"), "Delete"));
         }
         tbody.append(el("tr", {}, cells, el("td", { class: "text-end", "data-label": "" }, buttons)));
       }

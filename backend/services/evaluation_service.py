@@ -176,9 +176,6 @@ def report(conn) -> dict:
     k = int(settings.get(conn, "recommendation.top_k"))
     out = {"alignment": _alignment(conn), "ranking": _ranking(conn, k, min_n), "paths": _paths(conn),
            "explanations": _explanations(conn, min_n), "agreement": _agreement(conn, min_n), "min_samples": min_n,
-           "sample_data_present": bool(conn.execute(
-               "SELECT EXISTS (SELECT 1 FROM students WHERE is_sample = 1) OR EXISTS (SELECT 1 FROM nptel_courses WHERE is_sample = 1)"
-           ).fetchone()[0]),
            "generated_at": conn.execute("SELECT strftime('%Y-%m-%dT%H:%M:%SZ', 'now')").fetchone()[0],
            "note": "Computed from stored faculty judgements and system outputs only. Withheld values mean too few "
                    "judgements exist; they are never estimated. None of these numbers is a probability."}

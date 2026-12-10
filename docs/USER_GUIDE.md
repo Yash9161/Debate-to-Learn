@@ -3,7 +3,7 @@
 DeepLearnEdu has three roles. Each role signs in at `/login.html` and lands on its own dashboard. Menus show only that role's pages, and the server refuses anything a role may not do.
 
 Things to know before you start:
-- **SAMPLE DATA** badges and the yellow banner mark fictional demo records. They only show that the features work.
+- The app contains only real records: what the collector gathered and what people entered or imported. Where nothing exists yet, a page says so and points to the step that adds it.
 - Recommendation **scores** and **confidence** are heuristic rankings, not probabilities.
 - Where there is not enough data, the app says so ("Insufficient evidence", "Insufficient data", "Awaiting institutional confirmation") instead of showing a number.
 
@@ -64,16 +64,14 @@ Faculty and admins open **Evaluation** in the menu. Each section shows its sampl
 | Explanation quality | Mean and distribution of 1–5 ratings, by role | explanation ratings |
 | Agreement with faculty | Acceptance rate; Cohen's kappa between faculty on feedback and on labels | feedback and labels from two or more faculty |
 
-## Suggested demo (about 10 minutes, with sample data)
+## Suggested demo (about 10 minutes, with your own data)
 
 A fuller script with talking points and likely questions is in `docs/DEMO_SCRIPT.md`.
 
-1. Sign in as `sample_admin`: show the dashboard, the SAMPLE DATA banner and the activity log.
-2. Sign in as `sample_faculty1`: on **Syllabi**, open the approved SMP201 version; on **NPTEL matching**, show the matches and bands.
-3. On **Competency**, show the class summary. On **Recommendations**, pick Sample Student 1 and open **Explain this recommendation**, then the learning path and Honours result.
+1. Sign in as the administrator: show the dashboard and the activity log.
+2. Sign in as a faculty member: on **Syllabi**, open an approved version; on **NPTEL matching**, show the matches and bands.
+3. On **Competency**, show the class summary. On **Recommendations**, pick a student and open **Explain this recommendation**, then the learning path and Honours result.
 4. Give feedback on the recommended course and rate the explanation.
-5. On **Compare versions**, compare two versions of SMP201 (create one with **Revise** first if needed).
-6. Sign in as `sample_student1`: show the dashboard, the explanation and "Why not?".
+5. On **Compare versions**, compare two versions of one course (create one with **Revise** first if needed).
+6. Sign in as a student: show the dashboard, the explanation and "Why not?".
 7. Back as admin: open **Evaluation** to show that metrics are withheld until enough faculty judgements exist.
-
-The sample password is in your `.env` (`SAMPLE_USER_PASSWORD`).

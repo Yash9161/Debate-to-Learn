@@ -6,7 +6,7 @@ from backend.ai.paths import plan
 from backend.database.db import connect
 from backend.tests.conftest import Api, FakeEmbedder, make_app, sign_in
 
-SPW = "seed-pass-123"
+SPW = "fixture-pass-123"
 TODAY = date(2026, 6, 1)
 
 
@@ -84,21 +84,21 @@ def test_independent_courses_ordered_by_earliest_run():
 
 # ---------------------------------------------------------------- API
 @pytest.fixture
-def env(db_path, seed_mod):
+def env(db_path, world):
     c = connect(db_path)
-    seed_mod.seed(c, SPW)
+    world.build(c, SPW)
     q = lambda sql, *a: c.execute(sql, a).fetchone()[0]  # noqa: E731
     ids = {"v201": q("SELECT id FROM syllabus_versions WHERE status = 'approved'"),
-           "s1": q("SELECT id FROM students WHERE roll_no = 'SMP-0001'"),
-           "s2": q("SELECT id FROM students WHERE roll_no = 'SMP-0002'"),
-           "c301": q("SELECT id FROM courses WHERE code = 'SMP301'"),
-           "n1": q("SELECT id FROM nptel_courses WHERE external_id = 'SAMPLE-NPTEL-001'"),
-           "n2": q("SELECT id FROM nptel_courses WHERE external_id = 'SAMPLE-NPTEL-002'")}
+           "s1": q("SELECT id FROM students WHERE roll_no = 'FX-0001'"),
+           "s2": q("SELECT id FROM students WHERE roll_no = 'FX-0002'"),
+           "c301": q("SELECT id FROM courses WHERE code = 'FX301'"),
+           "n1": q("SELECT id FROM nptel_courses WHERE external_id = 'FIXTURE-NPTEL-001'"),
+           "n2": q("SELECT id FROM nptel_courses WHERE external_id = 'FIXTURE-NPTEL-002'")}
     ids["runs"] = {r[0]: r[1] for r in c.execute("SELECT course_id, id FROM nptel_runs")}
     c.close()
     app = make_app(db_path, EMBEDDER=FakeEmbedder())
-    e = {**ids, "db": db_path, "f1": Api(sign_in(app, "sample_faculty1", SPW)), "admin": Api(sign_in(app, "sample_admin", SPW)),
-         "stu1": Api(sign_in(app, "sample_student1", SPW))}
+    e = {**ids, "db": db_path, "f1": Api(sign_in(app, "fx_faculty1", SPW)), "admin": Api(sign_in(app, "fx_admin", SPW)),
+         "stu1": Api(sign_in(app, "fx_student1", SPW))}
     assert e["f1"].post("/api/alignment/run", {"version_id": e["v201"]}).status_code == 201
     return e
 
@@ -118,10 +118,10 @@ def test_path_from_recommendations_with_unknown_dates(env):
     r = build(env, env["s1"])
     assert r.status_code == 201
     p = r.get_json()["path"]
-    assert p["status"] == "feasible_with_unknowns"          # sample runs have no dates
+    assert p["status"] == "feasible_with_unknowns"          # fixture runs have no dates
     assert all(s["state"] == "date_unknown" for s in p["steps"])
     titles = [s["nptel_course_id"] for s in p["steps"]]
-    if env["n1"] in titles and env["n2"] in titles:         # seed edge NPTEL-001 -> NPTEL-002
+    if env["n1"] in titles and env["n2"] in titles:         # fixture edge NPTEL-001 -> NPTEL-002
         assert titles.index(env["n1"]) < titles.index(env["n2"])
     assert p["outdated"] is False
 
@@ -155,7 +155,7 @@ def test_dated_runs_make_a_feasible_ordered_path(env, db_path):
                                                  "dst_id": env["n1"]}).status_code == 201
     p = build(env, env["s1"]).get_json()["path"]
     step = next(s for s in p["steps"] if s["nptel_course_id"] == env["n1"])
-    assert p["status"] == "infeasible" and step["state"] == "blocked" and "SMP301" in step["notes"][0]
+    assert p["status"] == "infeasible" and step["state"] == "blocked" and "FX301" in step["notes"][0]
 
 
 def test_outdated_flag_and_empty_path(env):

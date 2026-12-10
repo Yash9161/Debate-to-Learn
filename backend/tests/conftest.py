@@ -8,21 +8,19 @@ from backend.config import PROJECT_ROOT, Config
 from backend.database.db import connect
 from backend.database.migrate import apply_migrations
 
-TEST_PASSWORD = "test-only-sample-pw"
+TEST_PASSWORD = "test-only-fixture-pw"
 
 
-def _load_seed_module():
-    spec = importlib.util.spec_from_file_location(
-        "seed_sample_data", PROJECT_ROOT / "database" / "seed_sample_data.py"
-    )
+def _load_world_module():
+    spec = importlib.util.spec_from_file_location("world_fixture", PROJECT_ROOT / "backend" / "tests" / "world_fixture.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
 
 
 @pytest.fixture(scope="session")
-def seed_mod():
-    return _load_seed_module()
+def world():
+    return _load_world_module()
 
 
 @pytest.fixture
@@ -40,8 +38,8 @@ def conn(db_path):
 
 
 @pytest.fixture
-def seeded_conn(conn, seed_mod):
-    seed_mod.seed(conn, TEST_PASSWORD)
+def world_conn(conn, world):
+    world.build(conn, TEST_PASSWORD)
     return conn
 
 

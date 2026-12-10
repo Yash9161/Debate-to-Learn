@@ -1,6 +1,6 @@
 // Syllabus review/edit page: /faculty/syllabus.html?id=<version id>
 DLE.initShell("faculty").then(async () => {
-  const { el, setAlert, sampleBadge, fmt } = DLE;
+  const { el, setAlert, fmt } = DLE;
   const page = document.getElementById("page");
   const id = new URLSearchParams(window.location.search).get("id");
   if (!/^\d+$/.test(id || "")) { setAlert(page, "warning", "No syllabus version selected."); return; }
@@ -34,7 +34,7 @@ DLE.initShell("faculty").then(async () => {
     return el("div", { class: "card mb-3" }, el("div", { class: "card-body" },
       el("div", { class: "d-flex flex-wrap align-items-center gap-2" },
         el("h2", { class: "h5 mb-0" }, `${v.course_code} – ${v.course_title}`),
-        el("span", { class: "text-secondary" }, v.version_label), v.is_sample ? sampleBadge() : null,
+        el("span", { class: "text-secondary" }, v.version_label),
         el("span", { class: `badge badge-status ${statusBadge[0]}` }, statusBadge[1]),
         el("span", { class: "ms-auto" }, download)),
       el("div", { class: "small text-secondary mt-1" }, meta)));
@@ -122,7 +122,7 @@ DLE.initShell("faculty").then(async () => {
         el("td", {}, input({ "aria-label": "Outcome codes", placeholder: "e.g. CO1", "data-k": "outcome_codes" }, (t.outcome_codes || []).join(", "))),
         el("td", { class: "text-end text-nowrap" },
           el("button", { class: "btn btn-sm btn-outline-secondary me-1", type: "button", title: "Insert a topic below", "aria-label": "Insert topic below",
-            onclick: () => { const cur = readRow(tr); topicRow({ unit_no: cur.unit_no, unit_title: cur.unit_title, text: "", outcome_codes: [] }, tr); dirty = true; } }, DLE.icon("plus-lg")),
+            onclick: () => { const cur = readRow(tr); topicRow({ unit_no: cur.unit_no, unit_title: cur.unit_title, text: "", outcome_codes: [] }, tr); dirty = true; } }, DLE.icon("plus")),
           el("button", { class: "btn btn-sm btn-outline-danger", type: "button", "aria-label": "Remove topic",
             onclick: () => { tr.remove(); dirty = true; } }, "Remove")));
       if (after) after.after(tr); else topicsBody.append(tr);
@@ -182,9 +182,9 @@ DLE.initShell("faculty").then(async () => {
       const last = rows.length ? readRow(rows[rows.length - 1]) : { unit_no: 1, unit_title: "" };
       topicRow({ unit_no: last.unit_no, unit_title: last.unit_title, text: "", outcome_codes: [] }).querySelector('[data-k="text"]').focus();
       dirty = true;
-    } }, DLE.icon("plus-lg"), "Add topic");
+    } }, DLE.icon("plus"), "Add topic");
     const addOutcome = el("button", { class: "btn btn-sm btn-outline-primary", type: "button", onclick: () => {
-      outcomeRow({ code: `CO${outcomesBody.children.length + 1}`, description: "" }); dirty = true; } }, DLE.icon("plus-lg"), "Add outcome");
+      outcomeRow({ code: `CO${outcomesBody.children.length + 1}`, description: "" }); dirty = true; } }, DLE.icon("plus"), "Add outcome");
 
     const editorCard = el("div", { class: "card mb-3" }, el("div", { class: "card-body" },
       el("div", { class: "d-flex align-items-center mb-2" }, el("h2", { class: "h5 me-auto mb-0" }, "Topics"), addTopic),

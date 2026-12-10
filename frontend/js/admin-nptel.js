@@ -1,8 +1,8 @@
 DLE.initShell("admin").then(() => {
-  const { el, setAlert, sampleBadge, fmt } = DLE;
+  const { el, setAlert, fmt } = DLE;
   const page = document.getElementById("page");
 
-  const FRESH = { verified: "text-bg-success", collected: "text-bg-info", stale: "text-bg-warning", unverified: "text-bg-secondary", sample: "badge-sample" };
+  const FRESH = { verified: "text-bg-success", collected: "text-bg-info", stale: "text-bg-warning", unverified: "text-bg-secondary" };
   const AVAIL = { running: "text-bg-success", upcoming: "text-bg-info", ended: "text-bg-secondary", unknown: "text-bg-light border", self_paced: "text-bg-success" };
   const badge = (cls, text) => el("span", { class: `badge badge-status ${cls}` }, text);
 
@@ -10,7 +10,7 @@ DLE.initShell("admin").then(() => {
   const search = el("input", { class: "form-control form-control-sm", type: "search", placeholder: "Search title, ID, institute…", "aria-label": "Search" });
   const status = el("select", { class: "form-select form-select-sm", "aria-label": "Filter" },
     [["", "All courses"], ["unverified", "Not verified"], ["collected", "Collected automatically"], ["stale", "Stale"],
-     ["verified", "Verified"], ["sample", "Sample"], ["running", "Running now"], ["upcoming", "Upcoming run"],
+     ["verified", "Verified"], ["running", "Running now"], ["upcoming", "Upcoming run"],
      ["self_paced", "Self-paced"], ["unknown", "No run dates"], ["hidden", "Hidden"]]
       .map(([v, l]) => el("option", { value: v }, l)));
   const provider = el("select", { class: "form-select form-select-sm", "aria-label": "Provider" },
@@ -100,11 +100,9 @@ DLE.initShell("admin").then(() => {
         if (!r.ok) return fail(r);
         DLE.toast("Verification cleared."); render(r.data.item);
       });
-      const verifyBox = c.is_sample
-        ? el("div", { class: "alert alert-warning small mb-0" }, "This is fictional sample data and can never be marked verified.")
-        : el("div", { class: "d-flex flex-wrap align-items-end gap-2" },
-          el("div", {}, el("label", { class: "form-label small mb-1", for: "nv-date" }, "Checked on (default today)"), vDate),
-          verify, c.is_verified ? unverify : null);
+      const verifyBox = el("div", { class: "d-flex flex-wrap align-items-end gap-2" },
+        el("div", {}, el("label", { class: "form-label small mb-1", for: "nv-date" }, "Checked on (default today)"), vDate),
+        verify, c.is_verified ? unverify : null);
 
       // runs
       const runRows = c.runs.length ? c.runs.map((r) => el("tr", {},
@@ -129,7 +127,7 @@ DLE.initShell("admin").then(() => {
 
       // modules
       const modRows = c.modules.length ? c.modules.map((mo) => el("tr", {},
-        el("td", {}, fmt(mo.week_no)), el("td", {}, mo.title, mo.is_sample ? sampleBadge() : null),
+        el("td", {}, fmt(mo.week_no)), el("td", {}, mo.title),
         el("td", { class: "small" }, fmt(mo.topics_text)),
         el("td", { class: "text-end" }, el("button", { class: "btn btn-sm btn-outline-danger", type: "button", onclick: async () => {
           if (!(await DLE.confirmDialog({ title: `Delete module "${mo.title}"?`, danger: true, confirmLabel: "Delete", message: "Matches to this module disappear from the next matching run." }))) return;
@@ -150,8 +148,7 @@ DLE.initShell("admin").then(() => {
 
       m.title.textContent = c.title;
       body.replaceChildren(
-        el("div", { class: "d-flex flex-wrap align-items-center gap-2 mb-2" },
-          c.is_sample ? sampleBadge() : null, badge(FRESH[c.freshness.status], c.freshness.label),
+        el("div", { class: "d-flex flex-wrap align-items-center gap-2 mb-2" }, badge(FRESH[c.freshness.status], c.freshness.label),
           badge(AVAIL[c.availability.status], c.availability.label),
           c.url ? el("a", { href: c.url, target: "_blank", rel: "noopener noreferrer", class: "small ms-auto" }, "Official page ↗") : null),
         el("p", { class: "small text-secondary" }, [c.external_id && `ID ${c.external_id}`, c.institute, c.instructor,

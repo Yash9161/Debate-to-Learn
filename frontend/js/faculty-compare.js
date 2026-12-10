@@ -1,5 +1,5 @@
 DLE.initShell("faculty").then(async () => {
-  const { el, setAlert, sampleBadge } = DLE;
+  const { el, setAlert } = DLE;
   const page = document.getElementById("page");
   const list = await DLE.api("/api/syllabus");
   if (!list.ok) { setAlert(page, "danger", list.data.error); return; }
@@ -23,7 +23,7 @@ DLE.initShell("faculty").then(async () => {
       el("div", { class: "col-md-3" }, el("label", { class: "form-label", for: "cmp-b" }, "To version (B)"), selB),
       el("div", { class: "col-md-2" }, go)))), out);
 
-  const label = (v) => `${v.version_label} · ${v.status}${v.period_code ? " · " + v.period_code : ""}${v.is_sample ? " · sample" : ""}`;
+  const label = (v) => `${v.version_label} · ${v.status}${v.period_code ? " · " + v.period_code : ""}`;
   function fillVersions() {
     const vs = [...byCourse.get(Number(course.value)).versions].reverse();     // oldest first
     for (const s of [selA, selB]) s.replaceChildren(...vs.map((v) => el("option", { value: v.id }, label(v))));
@@ -59,7 +59,7 @@ DLE.initShell("faculty").then(async () => {
     const d = r.data;
     const s = d.summary;
     const head = (v) => el("div", { class: "col-md-6" }, el("div", { class: "eyebrow" }, v === d.a ? "Version A" : "Version B"),
-      el("div", { class: "fw-semibold" }, v.version_label, v.is_sample ? sampleBadge() : null),
+      el("div", { class: "fw-semibold" }, v.version_label),
       el("div", { class: "small text-secondary" }, [v.status, v.period_label, v.regulation,
         v.matching_run ? `matched ${DLE.when(v.matching_run.created_at, { time: false })}` : "not matched"].filter(Boolean).join(" · ")));
     const stats = [["Unchanged", s.unchanged], ["Moved unit", s.moved], ["Reworded", s.reworded], ["Added", s.added],

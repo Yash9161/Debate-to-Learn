@@ -132,7 +132,7 @@ KINDS: dict[str, Kind] = {
     "nptel_courses": Kind("nptel_courses", ("nptel_course_id", "title"),
                           ("discipline", "institute", "instructor", "duration_weeks", "level", "prerequisites_text",
                            "url", "run_period", "start_date", "end_date", "exam_date", "verified",
-                           "last_verified_date", "is_sample"),
+                           "last_verified_date"),
                           lambda conn, r, admin, _g: nptel_service.import_course_row(conn, r, admin),
                           {"external_id": "nptel_course_id"}),
     "nptel_modules": Kind("nptel_modules", ("nptel_course_id", "module_title"), ("week_no", "module_topics"),

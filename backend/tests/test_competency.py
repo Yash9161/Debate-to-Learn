@@ -4,7 +4,7 @@ from backend.ai.competency import topic_mastery
 from backend.database.db import connect
 from backend.tests.conftest import Api, make_app, sign_in
 
-SPW = "seed-pass-123"
+SPW = "fixture-pass-123"
 
 
 # ---------------------------------------------------------------- pure
@@ -36,28 +36,28 @@ def test_mastery_values(records, mastery, status):
 
 # ---------------------------------------------------------------- API
 @pytest.fixture
-def env(db_path, seed_mod):
+def env(db_path, world):
     c = connect(db_path)
-    seed_mod.seed(c, SPW)
+    world.build(c, SPW)
     q = lambda sql, *a: c.execute(sql, a).fetchone()[0]  # noqa: E731
     ids = {
         "v201": q("SELECT id FROM syllabus_versions WHERE status = 'approved'"),
         "v301": q("SELECT id FROM syllabus_versions WHERE status = 'draft'"),
-        "s1": q("SELECT id FROM students WHERE roll_no = 'SMP-0001'"),
-        "s2": q("SELECT id FROM students WHERE roll_no = 'SMP-0002'"),
-        "c201": q("SELECT id FROM courses WHERE code = 'SMP201'"),
-        "c101": q("SELECT id FROM courses WHERE code = 'SMP101'"),
+        "s1": q("SELECT id FROM students WHERE roll_no = 'FX-0001'"),
+        "s2": q("SELECT id FROM students WHERE roll_no = 'FX-0002'"),
+        "c201": q("SELECT id FROM courses WHERE code = 'FX201'"),
+        "c101": q("SELECT id FROM courses WHERE code = 'FX101'"),
     }
     ids["topics"] = [r[0] for r in c.execute("SELECT id FROM topics WHERE version_id = ? ORDER BY order_no", (ids["v201"],))]
     ids["draft_topic"] = q("SELECT id FROM topics WHERE version_id = ?", ids["v301"])
     c.close()
     app = make_app(db_path)
     return {**ids, "db": db_path, "app": app,
-            "f1": Api(sign_in(app, "sample_faculty1", SPW)),   # teaches SMP201
-            "f2": Api(sign_in(app, "sample_faculty2", SPW)),   # teaches SMP301
-            "admin": Api(sign_in(app, "sample_admin", SPW)),
-            "stu1": Api(sign_in(app, "sample_student1", SPW)),
-            "stu2": Api(sign_in(app, "sample_student2", SPW))}
+            "f1": Api(sign_in(app, "fx_faculty1", SPW)),   # teaches FX201
+            "f2": Api(sign_in(app, "fx_faculty2", SPW)),   # teaches FX301
+            "admin": Api(sign_in(app, "fx_admin", SPW)),
+            "stu1": Api(sign_in(app, "fx_student1", SPW)),
+            "stu2": Api(sign_in(app, "fx_student2", SPW))}
 
 
 def course(data, code):
@@ -66,19 +66,19 @@ def course(data, code):
 
 def test_student_with_grades_only_has_insufficient_evidence(env):
     d = env["stu2"].get("/api/student/me/competency").get_json()
-    smp201 = course(d, "SMP201")
+    smp201 = course(d, "FX201")
     assert smp201["counts"]["topics"] == 7 and smp201["counts"]["insufficient"] == 7
     assert all(t["mastery"] is None and t["status"] == "insufficient_evidence" for t in smp201["topics"])
     assert d["gaps"] == [] and d["evidence_coverage"] == 0
-    smp101 = course(d, "SMP101")
+    smp101 = course(d, "FX101")
     assert smp101["version"] is None and "No approved syllabus" in smp101["note"]
     assert "not a probability" in d["note"] and "CGPA" in d["note"]
 
 
-def test_seeded_student_mastery_and_gaps(env):
+def test_fixture_student_mastery_and_gaps(env):
     d = env["stu1"].get("/api/student/me/competency").get_json()
-    topics = {t["text"]: t for t in course(d, "SMP201")["topics"]}
-    # seed: 9/10, 4/10, 7/10, 3/10 on the first four topics
+    topics = {t["text"]: t for t in course(d, "FX201")["topics"]}
+    # fixture: 9/10, 4/10, 7/10, 3/10 on the first four topics
     assert topics["Arrays and linked lists"]["mastery"] == 0.9 and topics["Arrays and linked lists"]["status"] == "met"
     assert topics["Stacks and queues"]["status"] == "gap"
     assert topics["Heaps and priority queues"]["mastery"] == 0.3
@@ -101,7 +101,7 @@ def test_record_evidence_rules(env):
     assert env["stu1"].post("/api/evidence", {**body, "assessment_name": "X"}).status_code == 403
     assert env["admin"].post("/api/evidence", {**body, "assessment_name": "By admin"}).status_code == 201
     d = f1.get(f"/api/students/{env['s2']}/competency").get_json()
-    t = course(d, "SMP201")["topics"][0]
+    t = course(d, "FX201")["topics"][0]
     assert t["n"] == 2 and t["mastery"] == pytest.approx((7 + 7) / 20)
 
 
@@ -115,12 +115,12 @@ def test_student_must_be_enrolled(env, db_path):
 
 
 def test_evidence_via_course_outcome(env):
-    # CO2 is linked to topics 3, 4 and 5 in the sample syllabus
+    # CO2 is linked to topics 3, 4 and 5 in the fixture syllabus
     r = env["f1"].post("/api/evidence", {"student_id": env["s2"], "version_id": env["v201"], "outcome_code": "co2",
                                          "assessment_name": "Mid-term CO2", "score": 12, "max_score": 20})
     assert r.status_code == 201 and r.get_json()["records"] == 3
     d = env["f1"].get(f"/api/students/{env['s2']}/competency").get_json()
-    via = [t for t in course(d, "SMP201")["topics"] if t["evidence"]]
+    via = [t for t in course(d, "FX201")["topics"] if t["evidence"]]
     assert len(via) == 3 and all(t["evidence"][0]["outcome_code"] == "CO2" and t["mastery"] == 0.6 for t in via)
     bad = env["f1"].post("/api/evidence", {"student_id": env["s2"], "version_id": env["v201"], "outcome_code": "CO9",
                                            "assessment_name": "X", "score": 1, "max_score": 2})
@@ -160,12 +160,12 @@ def test_evidence_import(env):
     ref = f1.get(f"/api/evidence/topics?version_id={env['v201']}").get_json()["items"]
     tid = ref[5]["topic_id"]
     data = ("roll_no,course_code,version_label,topic_id,co_code,assessment_name,score,max_score,assessed_on\n"
-            f"SMP-0002,SMP201,SAMPLE-R2025-v1,{tid},,Lab 1,8,10,2026-03-01\n"
-            "SMP-0003,SMP201,SAMPLE-R2025-v1,,CO1,Quiz CO1,5,10,\n"
-            "SMP-0002,SMP201,SAMPLE-R2025-v1,999999,,Lab 2,8,10,\n"
-            "SMP-9999,SMP201,SAMPLE-R2025-v1,{0},,Lab 1,8,10,\n".format(tid) +
-            f"SMP-0002,SMP201,SAMPLE-R2025-v1,{tid},,Lab 3,12,10,\n"
-            "SMP-0002,SMP201,NO-SUCH,1,,Lab 4,1,2,\n").encode()
+            f"FX-0002,FX201,FIXTURE-R2025-v1,{tid},,Lab 1,8,10,2026-03-01\n"
+            "FX-0003,FX201,FIXTURE-R2025-v1,,CO1,Quiz CO1,5,10,\n"
+            "FX-0002,FX201,FIXTURE-R2025-v1,999999,,Lab 2,8,10,\n"
+            "FX-9999,FX201,FIXTURE-R2025-v1,{0},,Lab 1,8,10,\n".format(tid) +
+            f"FX-0002,FX201,FIXTURE-R2025-v1,{tid},,Lab 3,12,10,\n"
+            "FX-0002,FX201,NO-SUCH,1,,Lab 4,1,2,\n").encode()
     pre = f1.upload("/api/evidence/import?mode=preview", data).get_json()
     cols = {e["row"]: e["column"] for e in pre["errors"]}
     assert cols == {4: "topic_id", 5: "roll_no", 6: "score", 7: "version_label"}, pre["errors"]
@@ -173,7 +173,7 @@ def test_evidence_import(env):
     res = f1.upload("/api/evidence/import?mode=commit", ok).get_json()
     assert res["created"] == 2
     d = f1.get(f"/api/students/{env['s2']}/competency").get_json()
-    assert next(t for t in course(d, "SMP201")["topics"] if t["topic_id"] == tid)["mastery"] == 0.8
+    assert next(t for t in course(d, "FX201")["topics"] if t["topic_id"] == tid)["mastery"] == 0.8
     # faculty who does not teach the course cannot import for it
     bad = env["f2"].upload("/api/evidence/import?mode=preview", ok).get_json()
     assert bad["error_count"] == 2 and "Only faculty assigned" in bad["errors"][0]["message"]

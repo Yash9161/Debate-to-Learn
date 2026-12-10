@@ -8,7 +8,7 @@ from backend.services import feedback_service
 from backend.services.errors import ServiceError
 from backend.tests.conftest import Api, FakeEmbedder, make_app, sign_in
 
-SPW = "seed-pass-123"
+SPW = "fixture-pass-123"
 W = {"coverage": 0.4, "prereq_fit": 0.2, "redundancy_penalty": 0.15, "availability": 0.15, "freshness": 0.1,
      "faculty_priority": 0.1}
 
@@ -62,16 +62,16 @@ def test_identical_factors_mean_no_change():
 
 # ---------------------------------------------------------------- API
 @pytest.fixture
-def env(db_path, seed_mod):
+def env(db_path, world):
     c = connect(db_path)
-    seed_mod.seed(c, SPW)
+    world.build(c, SPW)
     q = lambda sql, *a: c.execute(sql, a).fetchone()[0]  # noqa: E731
     ids = {"v201": q("SELECT id FROM syllabus_versions WHERE status = 'approved'"),
-           "s1": q("SELECT id FROM students WHERE roll_no = 'SMP-0001'")}
+           "s1": q("SELECT id FROM students WHERE roll_no = 'FX-0001'")}
     c.close()
     app = make_app(db_path, EMBEDDER=FakeEmbedder())
-    e = {**ids, "f1": Api(sign_in(app, "sample_faculty1", SPW)), "f2": Api(sign_in(app, "sample_faculty2", SPW)),
-         "admin": Api(sign_in(app, "sample_admin", SPW)), "stu1": Api(sign_in(app, "sample_student1", SPW))}
+    e = {**ids, "f1": Api(sign_in(app, "fx_faculty1", SPW)), "f2": Api(sign_in(app, "fx_faculty2", SPW)),
+         "admin": Api(sign_in(app, "fx_admin", SPW)), "stu1": Api(sign_in(app, "fx_student1", SPW))}
     assert e["f1"].post("/api/alignment/run", {"version_id": e["v201"]}).status_code == 201
     d = e["f1"].post(f"/api/students/{e['s1']}/recommendations/run").get_json()
     e["rec"] = d["recommended"][0]
@@ -159,8 +159,8 @@ def _synthetic(conn, student_id, factor_sets, recommended=1):
 
 def test_learning_cycle_boundary_apply_and_revert(env, db_path):
     c = connect(db_path)
-    fac = c.execute("SELECT id FROM users WHERE username = 'sample_faculty1'").fetchone()[0]
-    admin = c.execute("SELECT id FROM users WHERE username = 'sample_admin'").fetchone()[0]
+    fac = c.execute("SELECT id FROM users WHERE username = 'fx_faculty1'").fetchone()[0]
+    admin = c.execute("SELECT id FROM users WHERE username = 'fx_admin'").fetchone()[0]
     feedback_service.update_settings(c, {"learning_enabled": True, "min_sample_size": 10}, user_id=admin)
     ids = _synthetic(c, env["s1"], [f(coverage=0.9), f(coverage=0.2)] * 5)
     for k, rid in enumerate(ids[:9]):

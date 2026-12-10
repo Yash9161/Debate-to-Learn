@@ -9,14 +9,13 @@ Exit code 0 = all checks passed.
 """
 from __future__ import annotations
 
-import importlib.util
 import secrets
 import sys
 import tempfile
 from pathlib import Path
 
 from backend.app import create_app
-from backend.config import PROJECT_ROOT, Config
+from backend.config import Config
 from backend.database.db import connect
 from backend.database.migrate import apply_migrations
 from backend.services.auth_service import create_user
@@ -57,13 +56,10 @@ def main() -> int:
         check(db.exists(), f"database created and migrated ({len(applied) if applied else 'all'} migrations)")
         conn = connect(db)
         create_user(conn, username="smoke_admin", password=pw, role="admin", full_name="Smoke Admin")
-        spec = importlib.util.spec_from_file_location("seed_sample_data", PROJECT_ROOT / "database" / "seed_sample_data.py")
-        seed = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(seed)
-        seed.seed(conn, pw)
-        check(conn.execute("SELECT COUNT(*) FROM students WHERE is_sample = 1").fetchone()[0] > 0, "sample data loaded")
-        version = conn.execute("SELECT id FROM syllabus_versions WHERE status = 'approved' AND is_sample = 1").fetchone()[0]
-        student = conn.execute("SELECT id FROM students WHERE roll_no = 'SMP-0001'").fetchone()[0]
+        create_user(conn, username="smoke_faculty", password=pw, role="faculty", full_name="Smoke Faculty")
+        create_user(conn, username="smoke_student", password=pw, role="student", full_name="Smoke Student")
+        check(conn.execute("SELECT COUNT(*) FROM sqlite_master WHERE sql LIKE '%is_sample%'").fetchone()[0] == 0,
+              "schema is current (no leftover sample-data flag)")
         conn.close()
 
         cfg = Config(DATABASE_PATH=db, UPLOAD_DIR=tmp_path / "uploads", SECRET_KEY=secrets.token_hex(16),
@@ -78,32 +74,19 @@ def main() -> int:
 
         admin = Client(app)
         check(admin.login("smoke_admin", pw), "admin can sign in")
-        check(admin.call("GET", "/api/dashboard/admin").status_code == 200, "admin dashboard")
+        dash = admin.call("GET", "/api/dashboard/admin")
+        check(dash.status_code == 200 and dash.get_json()["nptel"]["courses"] == 0,
+              "admin dashboard answers for an empty database (no records, nothing invented)")
+        check(admin.call("GET", "/api/evaluation/report").status_code == 200, "evaluation report on an empty database")
         status = admin.call("GET", "/api/system/model-status").get_json()
         print(f"  info  embedding model: {status.get('state')} ({status.get('model_dir')})")
 
         fac = Client(app)
-        check(fac.login("sample_faculty1", pw), "faculty can sign in")
-        run = fac.call("POST", "/api/alignment/run", {"version_id": version})
-        if run.status_code == 201:
-            check(True, "NPTEL matching ran with the embedding model")
-            recs = fac.call("POST", f"/api/students/{student}/recommendations/run")
-            data = recs.get_json() or {}
-            check(recs.status_code in (200, 201) and data.get("recommended"), "recommendations generated")
-            if data.get("recommended"):
-                rid = data["recommended"][0]["id"]
-                x = fac.call("GET", f"/api/recommendations/{rid}/explanation").get_json()
-                check(bool(x.get("explanation", {}).get("sentences")), "explanation built")
-        else:
-            body = run.get_json() or {}
-            check(run.status_code == 503 and "unavailable" in body.get("error", "").lower(),
-                  "model missing: matching reports a clear error (see docs/OFFLINE_MODEL.md)")
-            print(f"  info  {body.get('error')}")
-        check(fac.call("GET", "/api/evaluation/report").status_code == 200, "evaluation report")
+        check(fac.login("smoke_faculty", pw), "faculty can sign in")
+        check(fac.call("GET", "/api/dashboard/admin").status_code == 403, "faculty is refused admin data")
 
         stu = Client(app)
-        check(stu.login("sample_student1", pw), "student can sign in")
-        check(stu.call("GET", "/api/dashboard/student").status_code == 200, "student dashboard")
+        check(stu.login("smoke_student", pw), "student can sign in")
         check(stu.call("GET", "/api/dashboard/admin").status_code == 403, "student is refused admin data")
 
     failed = [label for ok, label in results if not ok]

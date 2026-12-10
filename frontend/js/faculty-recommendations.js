@@ -12,7 +12,7 @@ DLE.initShell("faculty").then(async () => {
   }
 
   const sel = el("select", { class: "form-select" },
-    list.data.items.map((s) => el("option", { value: s.id }, `${s.roll_no} – ${s.full_name}${s.is_sample ? " (sample)" : ""}`)));
+    list.data.items.map((s) => el("option", { value: s.id }, `${s.roll_no} – ${s.full_name}`)));
   const wanted = new URLSearchParams(window.location.search).get("student");
   if (wanted && [...sel.options].some((o) => o.value === wanted)) sel.value = wanted;
   const tabsBox = el("div");

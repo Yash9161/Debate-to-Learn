@@ -1,47 +1,46 @@
 # Demo script (about 15 minutes)
 
-A walk-through for the project review. It uses the SAMPLE data, so every screen shows the SAMPLE DATA badge. Say so at the start: the sample records are fictional and only show that the features work.
+A walk-through for the project review. The app holds no built-in demo records: show it with your own real data (the collected NPTEL / MIT OCW catalogue, plus the syllabi, students and assessments you have entered or imported). Screens for data you have not entered yet show an empty state with the step that fills it; say so rather than filling them with made-up records.
 
 ## Before the demo (once, the day before)
 
 1. Run `run.bat test`: it should end with "N of N checks passed".
 2. Make sure the embedding model is installed (`run.bat` prints "Embedding model: installed"). Otherwise follow `docs/OFFLINE_MODEL.md`.
-3. Load the sample data if it is not there: set `SAMPLE_USER_PASSWORD` in `.env`, then run `.venv\Scripts\python.exe database\seed_sample_data.py`.
-4. As `sample_faculty1`, open **NPTEL matching** and run matching for SMP201 once, then generate recommendations for Sample Student 1 on **Recommendations**. This avoids waiting for the model during the demo.
-5. Start the app with `run.bat` and keep the window open.
+3. As a faculty member, open **NPTEL matching** and run matching for one approved syllabus once, then generate recommendations for one student on **Recommendations**. This avoids waiting for the model during the demo.
+4. Start the app with `run.bat` and keep the window open.
 
-Accounts: `sample_admin`, `sample_faculty1`, `sample_faculty2`, `sample_student1` … `sample_student3`, all with the password from `.env`.
+Accounts: the administrator you created with `database\create_admin.py`, and the faculty and student accounts that administrator created.
 
 ## 1. The problem and the architecture (1 min)
 
-Landing page: show the live system status (schema version, foreign keys, WAL, sample data present). Points to make:
+Landing page: show the live system status (running or not, and what to fix if it is not). Points to make:
 - It runs locally: Flask, SQLite and a local sentence-transformers model.
 - No paid APIs, and no data leaves the PC.
 
-## 2. Admin (2 min) — `sample_admin`
+## 2. Admin (2 min)
 
 - **Dashboard:** every number comes from database queries; "Show the numbers" gives the table behind each chart.
-- **NPTEL courses:** data comes from manual entry or import only, each course with a verification date; stale and sample records are marked.
+- **NPTEL courses:** data comes from manual entry or import only, each course with its source and verification date; collected, stale and unverified records are marked.
 - **Honours rules:** the placeholder is "Awaiting institutional confirmation". The system never invents eligibility thresholds.
 - **Activity log:** every action is recorded.
 
-## 3. Faculty: syllabus to matching (3 min) — `sample_faculty1`
+## 3. Faculty: syllabus to matching (3 min)
 
 - **Syllabi:** an uploaded PDF becomes a *draft*. Faculty review it against the extracted text, then approve. Approved versions are immutable.
 - **NPTEL matching:** the top matches per topic with similarity and a strong/partial/weak band. Similarity is evidence, not proof, and the thresholds are marked "uncalibrated" until faculty labels exist. Label one match to show how ground truth is collected.
-- **Compare versions:** compare two versions of SMP201 to show added, removed, reworded and moved topics, and mapping changes. Use **Revise** first if only one version exists.
+- **Compare versions:** compare two versions of one course to show added, removed, reworded and moved topics, and mapping changes. Use **Revise** first if only one version exists.
 
 ## 4. Competency and recommendations (4 min)
 
 - **Competency:** mastery comes only from topic-level assessments. Topics without assessments show "Insufficient evidence", never a guess from CGPA.
-- **Recommendations** (Sample Student 1):
+- **Recommendations** (one student):
   - The score is a heuristic ranking, not a probability.
-  - Open **Explain this recommendation**: the explanation covers the matched gaps with similarities, the weight breakdown, a confidence score with its six components, and the uncertainty flags (no run dates, sample NPTEL data).
+  - Open **Explain this recommendation**: the explanation covers the matched gaps with similarities, the weight breakdown, a confidence score with its six components, and the uncertainty flags (for example no run dates).
   - **Why not?** for another course.
 - **Learning path:** prerequisite order, with unknown dates flagged.
 - **Faculty feedback:** accept the course, with an optional reason. The note shows that feedback is stored for evaluation only until an admin enables weight updates and enough feedback exists.
 
-## 5. Student view (2 min) — `sample_student1`
+## 5. Student view (2 min)
 
 - Dashboard cards and charts.
 - The explanation, and the 1–5 rating of how useful it was.

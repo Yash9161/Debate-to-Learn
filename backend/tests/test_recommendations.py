@@ -5,7 +5,7 @@ from backend.ai.ranking import coverage, redundancy, weighted_score
 from backend.database.db import connect
 from backend.tests.conftest import Api, FakeEmbedder, make_app, sign_in
 
-SPW = "seed-pass-123"
+SPW = "fixture-pass-123"
 W = {"coverage": 0.4, "prereq_fit": 0.2, "redundancy_penalty": 0.15, "availability": 0.15, "freshness": 0.1,
      "faculty_priority": 0.0}
 
@@ -54,24 +54,24 @@ def test_prereq_graph():
 
 # ---------------------------------------------------------------- API
 @pytest.fixture
-def env(db_path, seed_mod):
+def env(db_path, world):
     c = connect(db_path)
-    seed_mod.seed(c, SPW)
+    world.build(c, SPW)
     q = lambda sql, *a: c.execute(sql, a).fetchone()[0]  # noqa: E731
     ids = {"v201": q("SELECT id FROM syllabus_versions WHERE status = 'approved'"),
-           "s1": q("SELECT id FROM students WHERE roll_no = 'SMP-0001'"),
-           "s2": q("SELECT id FROM students WHERE roll_no = 'SMP-0002'"),
-           "s3": q("SELECT id FROM students WHERE roll_no = 'SMP-0003'"),
-           "c101": q("SELECT id FROM courses WHERE code = 'SMP101'"),
-           "n1": q("SELECT id FROM nptel_courses WHERE external_id = 'SAMPLE-NPTEL-001'"),
-           "n2": q("SELECT id FROM nptel_courses WHERE external_id = 'SAMPLE-NPTEL-002'"),
-           "n3": q("SELECT id FROM nptel_courses WHERE external_id = 'SAMPLE-NPTEL-003'")}
+           "s1": q("SELECT id FROM students WHERE roll_no = 'FX-0001'"),
+           "s2": q("SELECT id FROM students WHERE roll_no = 'FX-0002'"),
+           "s3": q("SELECT id FROM students WHERE roll_no = 'FX-0003'"),
+           "c101": q("SELECT id FROM courses WHERE code = 'FX101'"),
+           "n1": q("SELECT id FROM nptel_courses WHERE external_id = 'FIXTURE-NPTEL-001'"),
+           "n2": q("SELECT id FROM nptel_courses WHERE external_id = 'FIXTURE-NPTEL-002'"),
+           "n3": q("SELECT id FROM nptel_courses WHERE external_id = 'FIXTURE-NPTEL-003'")}
     ids["topics"] = [r[0] for r in c.execute("SELECT id FROM topics WHERE version_id = ? ORDER BY order_no", (ids["v201"],))]
     c.close()
     app = make_app(db_path, EMBEDDER=FakeEmbedder())
-    env = {**ids, "db": db_path, "f1": Api(sign_in(app, "sample_faculty1", SPW)),
-           "admin": Api(sign_in(app, "sample_admin", SPW)), "stu1": Api(sign_in(app, "sample_student1", SPW)),
-           "stu2": Api(sign_in(app, "sample_student2", SPW))}
+    env = {**ids, "db": db_path, "f1": Api(sign_in(app, "fx_faculty1", SPW)),
+           "admin": Api(sign_in(app, "fx_admin", SPW)), "stu1": Api(sign_in(app, "fx_student1", SPW)),
+           "stu2": Api(sign_in(app, "fx_student2", SPW))}
     return env
 
 
@@ -121,10 +121,10 @@ def test_recommendations_for_student_with_gaps(env, db_path):
         assert it["matched_gaps"] and all(m["topic_id"] in gap_ids for m in it["matched_gaps"])
         assert all(0 <= v <= 1 for v in it["factors"].values())
         codes = {f["code"] for f in it["flags"]}
-        assert "availability_unknown" in codes and "data_sample" in codes   # sample runs have no dates
+        assert "availability_unknown" in codes and "data_unverified" in codes   # fixture runs have no dates, courses are unverified
     by_id = {i["nptel_course_id"]: i for i in items}
     assert "prerequisite_data_missing" in {f["code"] for f in by_id[env["n1"]]["flags"]}
-    if env["n2"] in by_id:   # seed: NPTEL-001 -> NPTEL-002 (unverified)
+    if env["n2"] in by_id:   # fixture: NPTEL-001 -> NPTEL-002 (unverified)
         codes = {f["code"] for f in by_id[env["n2"]]["flags"]}
         assert {"prerequisite_unknown", "prerequisite_unverified"} <= codes
     c = connect(db_path)
@@ -138,7 +138,7 @@ def test_course_prerequisite_completion_changes_fit(env):
     r = env["f1"].post("/api/prerequisites", {"src_type": "course", "src_id": env["c101"], "dst_type": "nptel_course",
                                               "dst_id": env["n1"]})
     assert r.status_code == 201
-    d = gen(env, env["s1"])   # s1 completed SMP101
+    d = gen(env, env["s1"])   # s1 completed FX101
     it = next(i for i in d["recommended"] + d["other_candidates"] if i["nptel_course_id"] == env["n1"])
     assert it["factors"]["prereq_fit"] == 1.0 and it["prerequisites"][0]["state"] == "completed"
 
@@ -173,7 +173,7 @@ def test_prerequisite_api(env, db_path):
     base = {"src_type": "nptel_course", "src_id": env["n2"], "dst_type": "nptel_course", "dst_id": env["n3"]}
     assert f1.post("/api/prerequisites", base).status_code == 201
     assert f1.post("/api/prerequisites", base).status_code == 409                       # duplicate
-    # seed already has n1 -> n2, so n3 -> n1 would close n1 -> n2 -> n3 -> n1
+    # the fixture already has n1 -> n2, so n3 -> n1 would close n1 -> n2 -> n3 -> n1
     cyc = f1.post("/api/prerequisites", {"src_type": "nptel_course", "src_id": env["n3"], "dst_type": "nptel_course",
                                          "dst_id": env["n1"]})
     assert cyc.status_code == 409 and "cycle" in cyc.get_json()["error"] and len(cyc.get_json()["cycle"]) == 3

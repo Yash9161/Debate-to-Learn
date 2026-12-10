@@ -11,7 +11,7 @@ from backend.database.db import connect
 from backend.services import embedding_service
 from backend.tests.conftest import Api, FakeEmbedder, UnavailableEmbedder, make_app, sign_in
 
-SPW = "seed-pass-123"
+SPW = "fixture-pass-123"
 
 
 # ---------------------------------------------------------------- pure functions
@@ -73,17 +73,17 @@ def test_real_embedder_reports_missing_model(tmp_path):
 
 # ---------------------------------------------------------------- API
 @pytest.fixture
-def env(db_path, seed_mod):
+def env(db_path, world):
     c = connect(db_path)
-    seed_mod.seed(c, SPW)
+    world.build(c, SPW)
     approved = c.execute("SELECT id FROM syllabus_versions WHERE status = 'approved'").fetchone()[0]
     draft = c.execute("SELECT id FROM syllabus_versions WHERE status = 'draft'").fetchone()[0]
     c.close()
     emb = FakeEmbedder()
     app = make_app(db_path, EMBEDDER=emb)
     return {"app": app, "db": db_path, "emb": emb, "approved": approved, "draft": draft,
-            "f1": Api(sign_in(app, "sample_faculty1", SPW)), "f2": Api(sign_in(app, "sample_faculty2", SPW)),
-            "admin": Api(sign_in(app, "sample_admin", SPW)), "student": Api(sign_in(app, "sample_student1", SPW))}
+            "f1": Api(sign_in(app, "fx_faculty1", SPW)), "f2": Api(sign_in(app, "fx_faculty2", SPW)),
+            "admin": Api(sign_in(app, "fx_admin", SPW)), "student": Api(sign_in(app, "fx_student1", SPW))}
 
 
 def run(api, vid):
@@ -131,7 +131,7 @@ def test_rerun_uses_embedding_cache(env):
     assert env["emb"].encoded == first
 
 
-def test_real_syllabus_never_matched_with_sample_nptel(env):
+def test_matching_needs_nptel_data_and_uses_what_exists(env):
     c = connect(env["db"])
     dept = c.execute("SELECT id FROM departments LIMIT 1").fetchone()[0]
     course = c.execute("INSERT INTO courses (department_id, code, title, credits) VALUES (?, 'REAL1', 'Real', 3)",
@@ -140,31 +140,32 @@ def test_real_syllabus_never_matched_with_sample_nptel(env):
                   (course,)).lastrowid
     c.execute("INSERT INTO topics (version_id, text) VALUES (?, 'Binary search trees')", (v,))
     c.execute("UPDATE syllabus_versions SET status = 'approved', approved_at = '2026-01-01T00:00:00Z' WHERE id = ?", (v,))
+    c.execute("DELETE FROM nptel_courses")          # no NPTEL data at all
+    c.commit()
     c.close()
     res = run(env["admin"], v)
-    assert res.status_code == 409 and "sample" in res.get_json()["error"]
+    assert res.status_code == 409 and res.get_json()["error"].startswith("No NPTEL courses are available")
     nid = env["admin"].post("/api/nptel/courses", {"title": "Real trees course"}).get_json()["id"]
     env["admin"].post(f"/api/nptel/courses/{nid}/modules", {"week_no": 1, "title": "Search trees"})
     res = run(env["admin"], v)
     assert res.status_code == 201
     matches = res.get_json()["topics"][0]["matches"]
-    assert all(not m["is_sample"] for m in matches["nptel_module"] + matches["nptel_course"])
     assert [m["title"] for m in matches["nptel_module"]] == ["Search trees"]
 
 
-def test_model_unavailable_degrades_gracefully(db_path, seed_mod):
+def test_model_unavailable_degrades_gracefully(db_path, world):
     c = connect(db_path)
-    seed_mod.seed(c, SPW)
+    world.build(c, SPW)
     vid = c.execute("SELECT id FROM syllabus_versions WHERE status = 'approved'").fetchone()[0]
     c.close()
     app = make_app(db_path, EMBEDDER=UnavailableEmbedder())
-    f1 = Api(sign_in(app, "sample_faculty1", SPW))
+    f1 = Api(sign_in(app, "fx_faculty1", SPW))
     res = run(f1, vid)
     assert res.status_code == 503
     assert "unavailable" in res.get_json()["error"] and "OFFLINE_MODEL" in res.get_json()["how_to_fix"]
     assert f1.get(f"/api/alignment?version_id={vid}").status_code == 200
     assert f1.get("/api/syllabus?mine=1").status_code == 200
-    admin = Api(sign_in(app, "sample_admin", SPW))
+    admin = Api(sign_in(app, "fx_admin", SPW))
     assert admin.post("/api/system/model/load").status_code == 503
 
 

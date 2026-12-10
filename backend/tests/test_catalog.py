@@ -12,7 +12,7 @@ from backend.services import catalog_runner, catalog_service, nptel_service
 from backend.tests.conftest import Api, FakeEmbedder, make_app, sign_in
 from backend.utils.http_fetch import Disallowed, FetchError, PoliteFetcher
 
-SPW = "seed-pass-123"
+SPW = "fixture-pass-123"
 
 
 # ---------------------------------------------------------------- synthetic pages
@@ -180,14 +180,14 @@ OCW_PAGES = {"https://ocw.mit.edu/sitemap.xml": OCW_SITEMAP,
 
 
 @pytest.fixture
-def env(db_path, seed_mod):
+def env(db_path, world):
     c = connect(db_path)
-    seed_mod.seed(c, SPW)
+    world.build(c, SPW)
     c.close()
     web = FakeWeb({**NPTEL_PAGES, **OCW_PAGES})
     app = make_app(db_path, EMBEDDER=FakeEmbedder(), CATALOG_SYNC=True, CATALOG_FETCHER_FACTORY=lambda: fetcher(web))
-    return {"app": app, "web": web, "db": db_path, "admin": Api(sign_in(app, "sample_admin", SPW)),
-            "f1": Api(sign_in(app, "sample_faculty1", SPW)), "stu": Api(sign_in(app, "sample_student1", SPW))}
+    return {"app": app, "web": web, "db": db_path, "admin": Api(sign_in(app, "fx_admin", SPW)),
+            "f1": Api(sign_in(app, "fx_faculty1", SPW)), "stu": Api(sign_in(app, "fx_student1", SPW))}
 
 
 def courses(db, where="collector IS NOT NULL"):
@@ -328,12 +328,12 @@ def test_settings_and_permissions(env):
 
 
 def test_collected_course_is_recommended_with_provider_and_hidden_ones_are_not(env, db_path):
-    """A real (non-sample) syllabus is matched against collected courses; the recommendation names the provider."""
+    """A syllabus is matched against collected courses; the recommendation names the provider."""
     env["admin"].post("/api/catalog/collect", {"source": "nptel"})
     env["admin"].post("/api/catalog/collect", {"source": "ocw"})
     c = connect(db_path)
-    course = c.execute("SELECT id FROM courses WHERE code = 'SMP201'").fetchone()[0]
-    sid = c.execute("SELECT id FROM students WHERE roll_no = 'SMP-0001'").fetchone()[0]
+    course = c.execute("SELECT id FROM courses WHERE code = 'FX201'").fetchone()[0]
+    sid = c.execute("SELECT id FROM students WHERE roll_no = 'FX-0001'").fetchone()[0]
     c.close()
     f1 = env["f1"]
     vid = f1.post("/api/syllabus/manual", {"course_id": course, "version_label": "real-1"}).get_json()["id"]
@@ -388,7 +388,7 @@ def test_matching_prefers_lessons_over_bare_titles(env, db_path):
     manual = env["admin"].post("/api/nptel/courses", {"title": "Hand entered queues course"}).get_json()["id"]
     c = connect(db_path)
     from backend.services import alignment_service
-    t = alignment_service._targets(c, include_sample=False)
+    t = alignment_service._targets(c)
     ids = {r["external_id"] for r in t["nptel_course"]}
     titled = {r["id"] for r in t["nptel_course"]}
     module_courses = {r["external_id"] for r in t["nptel_module"]}

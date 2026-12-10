@@ -1,11 +1,11 @@
 // Renders the latest recommendation run: DLE.renderRecommendations(container, data, { onRun })
 (function () {
-  const { el, sampleBadge } = DLE;
+  const { el } = DLE;
   const FACTORS = [["coverage", "Gap coverage"], ["prereq_fit", "Prerequisite fit"], ["availability", "Availability"],
     ["freshness", "Data freshness"], ["faculty_priority", "Faculty priority"], ["redundancy", "Redundancy (penalty)"]];
   const WEIGHT_KEY = { redundancy: "redundancy_penalty" };
   const AVAIL = { running: "text-bg-success", upcoming: "text-bg-info", ended: "text-bg-secondary", unknown: "text-bg-light border", self_paced: "text-bg-success" };
-  const FRESH = { verified: "text-bg-success", collected: "text-bg-info", stale: "text-bg-warning", unverified: "text-bg-secondary", sample: "badge-sample" };
+  const FRESH = { verified: "text-bg-success", collected: "text-bg-info", stale: "text-bg-warning", unverified: "text-bg-secondary" };
   const pct = (x) => (x === null || x === undefined ? "—" : Math.round(x * 100) + "%");
   const CONF = { high: "text-bg-success", medium: "text-bg-warning", low: "text-bg-danger" };
 
@@ -151,7 +151,7 @@
     return el("article", { class: "card mb-3", "aria-labelledby": titleId }, el("div", { class: "card-body" },
       el("div", { class: "small text-secondary mb-1" }, [`#${item.rank}`, item.provider, item.institute,
         item.duration_weeks && `${item.duration_weeks} weeks`].filter(Boolean).join(" · ")),
-      el("h3", { class: "h5 mb-1", id: titleId }, item.title, item.is_sample ? sampleBadge() : null),
+      el("h3", { class: "h5 mb-1", id: titleId }, item.title),
       el("p", { class: "mb-2" }, `Covers ${item.matched_gaps.length} of ${DLE.plural(total, "gap topic")}. `,
         el("span", { class: "text-secondary small", title: "Heuristic ranking score and confidence, not probabilities" },
           `Score ${item.score.toFixed(2)} · confidence ${Math.round(item.confidence * 100)}/100 (${item.confidence_level})`)),
@@ -159,13 +159,13 @@
         el("span", { class: `badge badge-status ${AVAIL[item.availability.status]}` }, item.availability.label),
         el("span", { class: `badge badge-status ${FRESH[item.freshness.status]}` }, item.freshness.label),
         item.url ? el("a", { href: item.url, target: "_blank", rel: "noopener noreferrer", class: "small d-inline-flex align-items-center gap-1" },
-          "Official page", DLE.icon("box-arrow-up-right"), DLE.visuallyHidden(" (opens in a new tab)")) : null),
+          "Official page", DLE.icon("external-link"), DLE.visuallyHidden(" (opens in a new tab)")) : null),
       el("details", { class: "mb-2", open: true }, el("summary", { class: "small fw-semibold" }, "Gap topics it covers"),
         el("ul", { class: "small mt-2 mb-0 ps-3 d-grid gap-1" }, gaps),
         item.unmatched_gaps.length ? el("p", { class: "small text-secondary mt-2 mb-0" },
           "Not covered: " + item.unmatched_gaps.map((g) => g.text).join(", ")) : null),
       notes.length ? el("details", { class: "mb-2" }, el("summary", { class: "small" },
-          DLE.icon("exclamation-triangle", { cls: "text-warning me-1" }), `${DLE.plural(notes.length, "thing")} to be aware of`),
+          DLE.icon("triangle-alert", { cls: "text-warning me-1" }), `${DLE.plural(notes.length, "thing")} to be aware of`),
         el("ul", { class: "small mt-2 mb-0 ps-3" }, notes.map((f) => el("li", {}, f.message)))) : null,
       el("details", { class: "mb-2" }, el("summary", { class: "small" }, "How the score was calculated"),
         el("div", { class: "mt-2" }, DLE.scrollRegion(factorTable(item, run.weights), "Score calculation")),
@@ -178,7 +178,7 @@
   function whyNotBox(urlFor) {
     const out = el("div", { class: "mt-2", "aria-live": "polite" });
     const picker = DLE.coursePicker({ label: "Course", hint: "Search any course to see why it was not recommended." });
-    const btn = el("button", { class: "btn btn-sm btn-outline-secondary", type: "button" }, "Explain");
+    const btn = el("button", { class: "btn btn-outline-secondary", type: "button" }, "Explain");
     btn.addEventListener("click", async () => {
       const c = picker.value();
       if (!c) { DLE.setFieldError(picker.input, "Choose a course from the list first."); picker.input.focus(); return; }

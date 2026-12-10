@@ -385,10 +385,10 @@ def test_create_admin_requires_database(tmp_path):
     assert _run_create_admin(tmp_path / "missing.db", "headadmin", "Strong-admin-pw1") == 1
 
 
-def test_sample_users_can_sign_in(db_path, seed_mod):
+def test_fixture_users_can_sign_in(db_path, world):
     c = connect(db_path)
-    seed_mod.seed(c, TEST_PASSWORD)
+    world.build(c, TEST_PASSWORD)
     c.close()
     client = make_app(db_path).test_client()
-    res = login(client, "sample_admin", TEST_PASSWORD)
-    assert res.status_code == 200 and res.get_json()["user"]["is_sample"] is True
+    res = login(client, "fx_admin", TEST_PASSWORD)
+    assert res.status_code == 200 and "is_sample" not in res.get_json()["user"]

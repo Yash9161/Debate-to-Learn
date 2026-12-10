@@ -72,5 +72,5 @@ graph TD
 | Q-01 Honours criteria | Final Honours logic | Placeholder rule "Awaiting institutional confirmation" |
 | Q-02 Source of topic evidence | Competency, gaps, recommendations | CSV of per-topic assessment scores (proposed format in OPEN_QUESTIONS) |
 | Q-04 Syllabus PDF samples | Reliable extraction | Generic heading/bullet extractor plus manual entry |
-| Q-05 NPTEL dataset | Real recommendations | Small sample seed with `is_sample=1` |
+| Q-05 NPTEL dataset | Real recommendations | Collected from the official NPTEL and MIT OCW sites, or entered / imported by an admin |
 | Q-08 Internet for model | Semantic features on the target PC | Offline copy in `models/` |

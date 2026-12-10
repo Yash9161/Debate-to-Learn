@@ -85,8 +85,6 @@ def upsert_course(conn: sqlite3.Connection, data: dict, *, source: str, now: str
         conn.execute(f"INSERT INTO nptel_courses ({', '.join(values)}) VALUES ({', '.join('?' for _ in values)})",
                      tuple(values.values()))
         return "added"
-    if row["is_sample"]:
-        return "skipped"
     if row["collector"] is None:
         # Entered by hand or imported from a file: never overwrite, only fill what is empty.
         fill = {k: v for k, v in data.items() if v is not None and k != "title" and row[k] in (None, "")}

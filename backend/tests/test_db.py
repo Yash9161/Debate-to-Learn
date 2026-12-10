@@ -154,8 +154,6 @@ def test_nested_transaction_savepoint(conn):
     ("INSERT INTO similarity_thresholds (strong, partial, weak) VALUES (?, ?, ?)", (0.4, 0.6, 0.2)),
     ("INSERT INTO weight_sets (name, coverage, prereq_fit, redundancy_penalty, availability, freshness, "
      "faculty_priority, source) VALUES (?, 0, 0, 0, 0, 0, 0, 'manual')", ("all zero",)),
-    ("INSERT INTO nptel_courses (title, source, is_sample, is_verified, last_verified_date) "
-     "VALUES (?, 'seed', 1, 1, '2026-01-01')", ("sample cannot be verified",)),
     ("INSERT INTO nptel_courses (title, source, is_verified) VALUES (?, 'manual', 1)", ("verified needs date",)),
     ("INSERT INTO honours_rule_sets (name, status) VALUES (?, 'confirmed')", ("confirmed needs source doc",)),
     ("INSERT INTO config_settings (key, value_json, value_type, description) VALUES (?, 'not json', 'str', 'd')",
@@ -166,12 +164,12 @@ def test_check_constraints_reject_invalid_rows(conn, sql, params):
         conn.execute(sql, params)
 
 
-def test_topic_evidence_score_bounds(seeded_conn):
-    student = seeded_conn.execute("SELECT id FROM students LIMIT 1").fetchone()[0]
-    topic = seeded_conn.execute("SELECT id FROM topics LIMIT 1").fetchone()[0]
+def test_topic_evidence_score_bounds(world_conn):
+    student = world_conn.execute("SELECT id FROM students LIMIT 1").fetchone()[0]
+    topic = world_conn.execute("SELECT id FROM topics LIMIT 1").fetchone()[0]
     for score, max_score in [(11, 10), (-1, 10), (0, 0)]:
         with pytest.raises(sqlite3.IntegrityError):
-            seeded_conn.execute(
+            world_conn.execute(
                 "INSERT INTO topic_evidence (student_id, topic_id, assessment_name, score, max_score, source) "
                 "VALUES (?, ?, 'q', ?, ?, 'manual')", (student, topic, score, max_score))
 

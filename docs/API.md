@@ -10,7 +10,6 @@ All endpoints are under `/api`, take and return JSON (except file uploads and CS
 - **Errors:** `{"code": "...", "error": "human-readable message", "field": "name"?}` with a 4xx/5xx status. No stack traces are returned.
 - **Validation:** unknown fields are rejected; every field error names the field.
 - **Scores:** recommendation scores, confidence and metrics are heuristics, never probabilities.
-- **Sample data:** records created by the seed script carry `is_sample: 1`.
 
 This table is generated from the running application's route map; `backend/tests/test_docs.py` fails if a route is missing here.
 

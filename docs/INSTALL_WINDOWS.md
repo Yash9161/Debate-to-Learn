@@ -49,14 +49,6 @@ Matching needs the all-MiniLM-L6-v2 model (about 90 MB) in `models\all-MiniLM-L6
 
 Everything else works without the model; matching shows a clear message until it is installed.
 
-## 5. Optional: demo data
-
-```powershell
-.venv\Scripts\python.exe database\seed_sample_data.py
-```
-
-Adds fictional SAMPLE data (marked with a badge everywhere). Set `SAMPLE_USER_PASSWORD` in `.env` first to choose the sample accounts' password, otherwise one is generated and printed once. Remove it with `--remove`.
-
 ## Installing on a PC without internet
 
 On a PC **with** internet and the **same Python version**:

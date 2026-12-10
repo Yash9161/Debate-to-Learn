@@ -8,7 +8,7 @@ from backend.ai import confidence, explainer
 from backend.database.db import connect
 from backend.tests.conftest import Api, FakeEmbedder, make_app, sign_in
 
-SPW = "seed-pass-123"
+SPW = "fixture-pass-123"
 
 
 # ---------------------------------------------------------------- pure
@@ -22,10 +22,10 @@ def test_confidence_full_and_weak_data():
     hi = confidence.compute(details(), thresholds_calibrated=True)
     assert hi["value"] == 1.0 and hi["level"] == "high" and hi["to_raise"] == []
     lo = confidence.compute(details(matched_gaps=[{"assessments": 1, "band": "weak"}], prerequisites=[],
-                                    availability={"status": "unknown"}, freshness={"status": "sample"}),
+                                    availability={"status": "unknown"}, freshness={"status": "unverified"}),
                             thresholds_calibrated=False)
-    # (1/3 + 0.4 + 0.3 + 0.3 + 0.2 + 0.6) / 6
-    assert lo["value"] == pytest.approx((1 / 3 + 0.4 + 0.3 + 0.3 + 0.2 + 0.6) / 6, abs=1e-4)
+    # (1/3 + 0.4 + 0.3 + 0.3 + 0.4 + 0.6) / 6
+    assert lo["value"] == pytest.approx((1 / 3 + 0.4 + 0.3 + 0.3 + 0.4 + 0.6) / 6, abs=1e-4)
     assert lo["level"] == "low" and len(lo["to_raise"]) == 3 and "not a probability" in lo["note"]
 
 
@@ -41,7 +41,7 @@ ITEM = {"title": "Course X", "score": 0.6123, "factors": {"coverage": 0.8, "prer
         "matched_gaps": [{"topic_id": 1, "text": "Stacks", "course_code": "C1", "mastery": 0.4, "assessments": 1,
                           "similarity": 0.9012, "band": "strong", "module_title": "Stacks and queues", "week_no": 2}],
         "unmatched_gaps": [{"topic_id": 2, "text": "Heaps", "course_code": "C1"}], "prerequisites": [],
-        "availability": {"status": "unknown", "label": "No run data"}, "freshness": {"status": "sample", "label": "Sample"},
+        "availability": {"status": "unknown", "label": "No run data"}, "freshness": {"status": "unverified", "label": "Not verified"},
         "flags": [{"code": "availability_unknown", "message": "No run dates are recorded."}]}
 WEIGHTS = {"coverage": 0.4, "prereq_fit": 0.2, "redundancy_penalty": 0.15, "availability": 0.15, "freshness": 0.1, "faculty_priority": 0.0}
 
@@ -70,19 +70,19 @@ def test_why_not_ranked_names_weaker_factors():
 
 # ---------------------------------------------------------------- API
 @pytest.fixture
-def env(db_path, seed_mod):
+def env(db_path, world):
     c = connect(db_path)
-    seed_mod.seed(c, SPW)
+    world.build(c, SPW)
     q = lambda sql, *a: c.execute(sql, a).fetchone()[0]  # noqa: E731
     ids = {"v201": q("SELECT id FROM syllabus_versions WHERE status = 'approved'"),
-           "s1": q("SELECT id FROM students WHERE roll_no = 'SMP-0001'"),
-           "s2": q("SELECT id FROM students WHERE roll_no = 'SMP-0002'"),
-           "s3": q("SELECT id FROM students WHERE roll_no = 'SMP-0003'"),
+           "s1": q("SELECT id FROM students WHERE roll_no = 'FX-0001'"),
+           "s2": q("SELECT id FROM students WHERE roll_no = 'FX-0002'"),
+           "s3": q("SELECT id FROM students WHERE roll_no = 'FX-0003'"),
            "placeholder": q("SELECT id FROM honours_rule_sets WHERE active = 1")}
     c.close()
     app = make_app(db_path, EMBEDDER=FakeEmbedder())
-    e = {**ids, "db": db_path, "f1": Api(sign_in(app, "sample_faculty1", SPW)), "admin": Api(sign_in(app, "sample_admin", SPW)),
-         "stu1": Api(sign_in(app, "sample_student1", SPW)), "stu2": Api(sign_in(app, "sample_student2", SPW))}
+    e = {**ids, "db": db_path, "f1": Api(sign_in(app, "fx_faculty1", SPW)), "admin": Api(sign_in(app, "fx_admin", SPW)),
+         "stu1": Api(sign_in(app, "fx_student1", SPW)), "stu2": Api(sign_in(app, "fx_student2", SPW))}
     assert e["f1"].post("/api/alignment/run", {"version_id": e["v201"]}).status_code == 201
     return e
 
@@ -170,7 +170,7 @@ def test_rules_provisional_then_confirmed(env, db_path):
     a, sid = env["admin"], env["placeholder"]
     assert a.post(f"/api/honours/sets/{sid}/rules", {"criterion": "cgpa", "operator": ">=", "value": 7.5}).status_code == 201
     assert a.post(f"/api/honours/sets/{sid}/rules", {"criterion": "backlogs", "operator": "<=", "value": 0}).status_code == 201
-    h1 = a.get(f"/api/students/{env['s1']}/honours").get_json()      # A in SMP101 -> CGPA 8.0, no backlogs
+    h1 = a.get(f"/api/students/{env['s1']}/honours").get_json()      # A in FX101 -> CGPA 8.0, no backlogs
     assert h1["status"] == "meets" and h1["provisional"] is True and h1["headline"].startswith("Provisional")
     assert [r["outcome"] for r in h1["rules"]] == ["pass", "pass"] and h1["rules"][0]["actual"] == 8.0
     h2 = a.get(f"/api/students/{env['s2']}/honours").get_json()      # B+ -> 7.0

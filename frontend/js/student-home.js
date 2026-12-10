@@ -18,9 +18,9 @@ DLE.initShell("student").then(() => {
   const SECTIONS = [
     { id: "overview", label: "Overview", icon: "house", title: "Overview",
       render: (box) => DLE.renderStudentOverview(box, (id) => tabsApi.select(id)) },
-    { id: "record", label: "Record", icon: "journal-bookmark", title: "Academic record",
+    { id: "record", label: "Record", icon: "book-marked", title: "Academic record",
       render: (box) => loader(box, "/api/student/me/record", (d) => DLE.renderRecord(box, d))() },
-    { id: "competency", label: "Topics", icon: "clipboard-data", title: "Topic competency",
+    { id: "competency", label: "Topics", icon: "clipboard-list", title: "Topic competency",
       desc: "Based only on topic-level assessments recorded by your faculty; grades and CGPA are never used as evidence.",
       render: (box) => loader(box, "/api/student/me/competency", (d) => DLE.renderCompetency(box, d))() },
     { id: "courses", label: "Courses", icon: "lightbulb", title: "Recommended NPTEL courses",
@@ -34,7 +34,7 @@ DLE.initShell("student").then(() => {
         } });
         return loader(box, "/api/student/me/recommendations", show)();
       } },
-    { id: "path", label: "Path", icon: "signpost-split", title: "Learning path",
+    { id: "path", label: "Path", icon: "signpost", title: "Learning path",
       desc: "Your recommended courses in prerequisite order, placed on their recorded runs.",
       render: (box) => {
         const show = (data) => DLE.renderPath(box, data, { onBuild: async () => {
@@ -46,7 +46,7 @@ DLE.initShell("student").then(() => {
         pathReload = loader(box, "/api/student/me/path", show);
         return pathReload();
       } },
-    { id: "honours", label: "Honours", icon: "mortarboard", title: "B.E. Honours eligibility",
+    { id: "honours", label: "Honours", icon: "graduation-cap", title: "B.E. Honours eligibility",
       render: (box) => loader(box, "/api/student/me/honours", (d) => DLE.renderHonours(box, d))() },
   ];
 

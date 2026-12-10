@@ -49,7 +49,7 @@ DLE.initShell("faculty").then(async () => {
   // ---------------------------------------------------------------- class summary
   function renderSummary(panel) {
     const vSel = el("select", { class: "form-select form-select-sm" },
-      current.versions.map((v) => el("option", { value: v.id }, `${v.version_label}${v.is_sample ? " (sample)" : ""} · ${plural(v.evidence_count, "assessment record")}`)));
+      current.versions.map((v) => el("option", { value: v.id }, `${v.version_label} · ${plural(v.evidence_count, "assessment record")}`)));
     vSel.value = String(current.version.id);
     vSel.addEventListener("change", () => { versionId = vSel.value; loadCourse(); });
     const t = el("table", { class: "table table-sm align-middle table-stack" },
@@ -74,7 +74,7 @@ DLE.initShell("faculty").then(async () => {
     if (!current.students.length) { panel.append(DLE.emptyState("No students are enrolled in this course")); return; }
     const msg = el("div", { "aria-live": "assertive" });
     const student = el("select", { class: "form-select", name: "student_id", required: true },
-      current.students.map((s) => el("option", { value: s.id }, `${s.roll_no} – ${s.full_name}${s.is_sample ? " (sample)" : ""}`)));
+      current.students.map((s) => el("option", { value: s.id }, `${s.roll_no} – ${s.full_name}`)));
     const target = el("select", { class: "form-select", name: "target", required: true }, el("option", { value: "" }, "Loading topics…"));
     const name = el("input", { class: "form-control", name: "assessment_name", maxlength: 120, required: true, placeholder: "e.g. Quiz 2" });
     const score = el("input", { class: "form-control", name: "score", type: "number", min: 0, step: "0.5", required: true });

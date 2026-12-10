@@ -2,7 +2,7 @@
 (function () {
   const { el, statCard, chartCard, colors: C, plural } = DLE;
   const SYL = [["approved", "Approved"], ["draft", "Draft"], ["extraction_failed", "Extraction failed"], ["rejected", "Rejected"]];
-  const FRESH = [["verified", "Verified", C.green], ["collected", "Collected", C.blue], ["stale", "Stale", C.amber], ["unverified", "Not verified", C.grey], ["sample", "Sample", "#e3c77a"]];
+  const FRESH = [["verified", "Verified", C.green], ["collected", "Collected", C.blue], ["stale", "Stale", C.amber], ["unverified", "Not verified", C.grey]];
   const AVAIL = [["running", "Running", C.green], ["upcoming", "Upcoming", C.blue], ["self_paced", "Self-paced", C.cyan], ["ended", "Ended", C.body], ["unknown", "Unknown", C.grey]];
   const PATHS = [["feasible", "Feasible", C.green], ["feasible_with_unknowns", "With unknowns", C.amber], ["infeasible", "Not feasible", C.red], ["empty", "Empty", C.grey]];
 
@@ -46,6 +46,6 @@
             datasets: [{ label: "Students", data: PATHS.map((p) => d.paths.latest_by_status[p[0]] || 0), colors: PATHS.map((p) => p[2]) }], emptyText: "No learning paths yet." })),
           el("div", { class: "col-lg-4" }, chartCard({ title: "Activity, last 14 days", type: "line", labels: d.activity_14_days.map((a) => a.date.slice(5)),
             datasets: [{ label: "Logged events", data: d.activity_14_days.map((a) => a.events), color: C.blue }], emptyText: "No activity in the last 14 days." })))),
-      d.sample_data_present ? el("p", { class: "small text-secondary mb-0" }, "Counts include SAMPLE DATA rows from the seed script.") : "");
+      "");
   };
 })();

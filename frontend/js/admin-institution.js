@@ -1,5 +1,5 @@
 DLE.initShell("admin").then(() => {
-  const { el, setAlert, sampleBadge } = DLE;
+  const { el, setAlert } = DLE;
   const page = document.getElementById("page");
   const code = { name: "code", label: "Code", required: true, maxlength: 40, help: "Letters, digits, dot, underscore, hyphen." };
 
@@ -109,7 +109,7 @@ DLE.initShell("admin").then(() => {
       }
       list.append(el("div", { class: "border rounded p-3 mb-2" },
         el("div", { class: "d-flex flex-wrap align-items-center gap-2" },
-          el("strong", {}, s.name), s.is_sample ? sampleBadge() : null,
+          el("strong", {}, s.name),
           el("span", { class: `badge badge-status ${badge}` }, s.status.replace(/_/g, " ")),
           el("span", { class: "small text-secondary" }, DLE.plural(s.student_count, "student")), el("div", { class: "ms-sm-auto" }, actions)),
         s.source_document ? el("div", { class: "small text-secondary" }, "Source: " + s.source_document) : null,

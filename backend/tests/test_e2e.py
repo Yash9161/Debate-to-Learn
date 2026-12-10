@@ -6,7 +6,7 @@ import pytest
 from backend.database.db import connect
 from backend.tests.conftest import Api, FakeEmbedder, make_app, make_pdf, sign_in
 
-SPW = "seed-pass-123"
+SPW = "fixture-pass-123"
 ROLE_USER = {"admin": "admin1", "faculty": "fac1", "student": "stu1"}
 
 
@@ -37,30 +37,30 @@ SYLLABUS_PDF = ["Course: Data Structures\nUNIT I Linear structures\nStacks, queu
                 "Course Outcomes\nCO1: Use linear data structures.\nCO2: Apply tree and graph algorithms."]
 
 
-def test_demo_flow(db_path, seed_mod):
+def test_demo_flow(db_path, world):
     c = connect(db_path)
-    seed_mod.seed(c, SPW)
-    course = c.execute("SELECT id FROM courses WHERE code = 'SMP201'").fetchone()[0]
+    world.build(c, SPW)
+    course = c.execute("SELECT id FROM courses WHERE code = 'FX201'").fetchone()[0]
     v1 = c.execute("SELECT id FROM syllabus_versions WHERE course_id = ? AND status = 'approved'", (course,)).fetchone()[0]
-    sid = c.execute("SELECT id FROM students WHERE roll_no = 'SMP-0001'").fetchone()[0]
+    sid = c.execute("SELECT id FROM students WHERE roll_no = 'FX-0001'").fetchone()[0]
     c.close()
     app = make_app(db_path, EMBEDDER=FakeEmbedder())
-    admin = Api(sign_in(app, "sample_admin", SPW))
-    fac = Api(sign_in(app, "sample_faculty1", SPW))
-    stu = Api(sign_in(app, "sample_student1", SPW))
+    admin = Api(sign_in(app, "fx_admin", SPW))
+    fac = Api(sign_in(app, "fx_faculty1", SPW))
+    stu = Api(sign_in(app, "fx_student1", SPW))
 
     # 1. faculty uploads a syllabus PDF -> draft; reviews it; approves it
     r = fac.upload("/api/syllabus/upload", make_pdf(SYLLABUS_PDF), filename="ds.pdf",
                    form={"course_id": str(course), "version_label": "R2026-v1"})
     assert r.status_code == 201, r.get_json()
     draft = r.get_json()["item"]
-    assert draft["status"] == "draft" and len(draft["topics"]) >= 5 and draft["is_sample"] == 0
+    assert draft["status"] == "draft" and len(draft["topics"]) >= 5
     assert all(t["version_id"] != draft["id"] for t in fac.get("/api/topics/approved").get_json()["items"])
     assert fac.post("/api/alignment/run", {"version_id": draft["id"]}).status_code == 409        # drafts never feed AI
     assert fac.post(f"/api/syllabus/{draft['id']}/approve").status_code == 200
     vid = draft["id"]
 
-    # 2. admin enters a real (non-sample) NPTEL course with modules, a run and verification
+    # 2. admin enters an NPTEL course with modules, a run and verification
     r = admin.post("/api/nptel/courses", {"title": "Data structures and graph algorithms", "external_id": "TEST-E2E-1"})
     assert r.status_code == 201, r.get_json()
     nid = r.get_json()["id"]
@@ -68,11 +68,11 @@ def test_demo_flow(db_path, seed_mod):
         assert admin.post(f"/api/nptel/courses/{nid}/modules", {"week_no": week, "title": title}).status_code == 201
     assert admin.post(f"/api/nptel/courses/{nid}/verification", {"verified": True}).status_code == 200
 
-    # 3. matching run (real version is matched only with non-sample NPTEL data)
+    # 3. matching run (real version is matched only with NPTEL data)
     r = fac.post("/api/alignment/run", {"version_id": vid})
     assert r.status_code == 201, r.get_json()
 
-    # 4. topic-level evidence for the student (more than on the sample version, so this version is used)
+    # 4. topic-level evidence for the student (more than on the fixture version, so this version is used)
     topics = {t["text"]: t["id"] for t in fac.get(f"/api/syllabus/{vid}").get_json()["item"]["topics"]}
     scores = {"Stacks": 3, "heaps": 4, "Breadth-first search": 2, "linked lists": 9, "queues": 8}
     for text, score in scores.items():
@@ -106,7 +106,7 @@ def test_demo_flow(db_path, seed_mod):
     s = admin.get("/api/feedback/summary").get_json()
     assert s["total"] == 1 and s["can_apply"] is False and "stored for evaluation only" in s["mode"]
 
-    # 9. curriculum comparison between the sample version and the new one (read-only)
+    # 9. curriculum comparison between the fixture version and the new one (read-only)
     d = fac.get(f"/api/curriculum/compare?a={v1}&b={vid}").get_json()
     assert d["summary"]["topics_b"] == len(topics) and d["summary"]["added"] >= 1
 
@@ -130,12 +130,12 @@ def test_demo_flow(db_path, seed_mod):
 
 
 # ---------------------------------------------------------------- security: CSV export
-def test_csv_export_neutralises_formulas(db_path, seed_mod):
+def test_csv_export_neutralises_formulas(db_path, world):
     c = connect(db_path)
-    seed_mod.seed(c, SPW)
-    course = c.execute("SELECT id FROM courses WHERE code = 'SMP201'").fetchone()[0]
+    world.build(c, SPW)
+    course = c.execute("SELECT id FROM courses WHERE code = 'FX201'").fetchone()[0]
     c.close()
-    fac = Api(sign_in(make_app(db_path), "sample_faculty1", SPW))
+    fac = Api(sign_in(make_app(db_path), "fx_faculty1", SPW))
     r = fac.post("/api/syllabus/manual", {"course_id": course, "version_label": "csv-check"})
     assert r.status_code == 201, r.get_json()
     vid = r.get_json()["id"]

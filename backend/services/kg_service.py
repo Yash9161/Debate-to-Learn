@@ -57,7 +57,7 @@ def load(conn):
     nodes, edges = [], []
 
     def n(kind, r, label, **extra):
-        nodes.append({"type": kind, "id": r["id"], "label": label, "is_sample": r["is_sample"] if "is_sample" in r.keys() else 0, **extra})
+        nodes.append({"type": kind, "id": r["id"], "label": label, **extra})
 
     for r in _rows(conn, "SELECT * FROM departments"):
         n("department", r, f"{r['code']} – {r['name']}")
@@ -134,7 +134,7 @@ def summary(conn) -> dict:
 
 def _node_json(g, k):
     d = dict(g.nodes[k])
-    return {"key": k, "type": d.get("type"), "label": d.get("label"), "is_sample": d.get("is_sample", 0)}
+    return {"key": k, "type": d.get("type"), "label": d.get("label")}
 
 
 def node_detail(conn, node_key: str) -> dict:

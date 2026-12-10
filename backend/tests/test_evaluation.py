@@ -8,23 +8,23 @@ from backend.services import evaluation_service, feedback_service
 from backend.tests.conftest import Api, FakeEmbedder, make_app, sign_in
 from backend.tests.test_feedback import _synthetic, f
 
-SPW = "seed-pass-123"
+SPW = "fixture-pass-123"
 
 
 @pytest.fixture
-def env(db_path, seed_mod):
+def env(db_path, world):
     c = connect(db_path)
-    seed_mod.seed(c, SPW)
+    world.build(c, SPW)
     q = lambda sql, *a: c.execute(sql, a).fetchone()[0]  # noqa: E731
     ids = {"v201": q("SELECT id FROM syllabus_versions WHERE status = 'approved'"),
-           "s1": q("SELECT id FROM students WHERE roll_no = 'SMP-0001'"),
-           "s2": q("SELECT id FROM students WHERE roll_no = 'SMP-0002'"),
-           "f1_id": q("SELECT id FROM users WHERE username = 'sample_faculty1'"),
-           "f2_id": q("SELECT id FROM users WHERE username = 'sample_faculty2'")}
+           "s1": q("SELECT id FROM students WHERE roll_no = 'FX-0001'"),
+           "s2": q("SELECT id FROM students WHERE roll_no = 'FX-0002'"),
+           "f1_id": q("SELECT id FROM users WHERE username = 'fx_faculty1'"),
+           "f2_id": q("SELECT id FROM users WHERE username = 'fx_faculty2'")}
     c.close()
     app = make_app(db_path, EMBEDDER=FakeEmbedder())
-    e = {**ids, "f1": Api(sign_in(app, "sample_faculty1", SPW)), "admin": Api(sign_in(app, "sample_admin", SPW)),
-         "stu1": Api(sign_in(app, "sample_student1", SPW)), "stu2": Api(sign_in(app, "sample_student2", SPW))}
+    e = {**ids, "f1": Api(sign_in(app, "fx_faculty1", SPW)), "admin": Api(sign_in(app, "fx_admin", SPW)),
+         "stu1": Api(sign_in(app, "fx_student1", SPW)), "stu2": Api(sign_in(app, "fx_student2", SPW))}
     assert e["f1"].post("/api/alignment/run", {"version_id": e["v201"]}).status_code == 201
     e["rec"] = e["f1"].post(f"/api/students/{e['s1']}/recommendations/run").get_json()["recommended"][0]
     return e
@@ -38,7 +38,7 @@ def test_report_with_no_judgements_withholds_everything(env):
     assert d["explanations"]["ratings"] == 0 and d["explanations"]["mean"] is None
     assert d["agreement"]["system_vs_faculty"]["acceptance_rate"] is None
     assert d["agreement"]["faculty_feedback_kappa"]["kappa"] is None
-    assert d["sample_data_present"] is True and "None of these numbers is a probability" in d["note"]
+    assert "sample_data_present" not in d and "None of these numbers is a probability" in d["note"]
     assert env["f1"].get("/api/evaluation/report").status_code == 200
     assert env["stu1"].get("/api/evaluation/report").status_code == 403
 
@@ -105,7 +105,7 @@ def test_path_feasibility_counts(env, db_path):
     c.execute(ins, (env["s1"], "infeasible", "[]"))                       # older path of s1: ignored
     c.execute(ins, (env["s1"], "feasible", "[]"))
     c.execute(ins, (env["s2"], "feasible_with_unknowns", json.dumps([{"code": "date_unknown", "severity": "warning"}] * 2)))
-    sid3 = c.execute("SELECT id FROM students WHERE roll_no = 'SMP-0003'").fetchone()[0]
+    sid3 = c.execute("SELECT id FROM students WHERE roll_no = 'FX-0003'").fetchone()[0]
     c.execute(ins, (sid3, "empty", "[]"))
     d = evaluation_service.report(c)["paths"]
     c.close()
@@ -117,4 +117,4 @@ def test_path_feasibility_counts(env, db_path):
 def test_report_on_empty_database(app3, admin):
     d = admin.get("/api/evaluation/report").get_json()
     assert d["ranking"]["runs"] == 0 and d["paths"]["non_empty"] == 0 and d["paths"]["feasible_share"] is None
-    assert d["alignment"]["labelled_pairs"] == 0 and d["sample_data_present"] is False
+    assert d["alignment"]["labelled_pairs"] == 0

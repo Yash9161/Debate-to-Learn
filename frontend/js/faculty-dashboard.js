@@ -1,7 +1,7 @@
 // Faculty overview from /api/dashboard/faculty: figures, where students have gaps, and my courses.
 // DLE.renderFacultyOverview(container)
 (function () {
-  const { el, icon, statCard, chartCard, sampleBadge, colors: C, plural } = DLE;
+  const { el, icon, statCard, chartCard, colors: C, plural } = DLE;
   const pct = (x) => (x === null || x === undefined ? "—" : Math.round(x * 100) + "%");
 
   DLE.renderFacultyOverview = async function (box) {
@@ -24,7 +24,7 @@
       el("thead", {}, el("tr", {}, ["Course", "Students", "Approved syllabi", "Drafts", "NPTEL matching"].map((h) => el("th", { scope: "col" }, h)),
         el("th", { scope: "col" }, DLE.visuallyHidden("Actions")))),
       el("tbody", {}, d.courses.map((c) => el("tr", {},
-        el("td", {}, `${c.code} – ${c.title}`, c.is_sample ? sampleBadge() : null), el("td", {}, String(c.students)),
+        el("td", {}, `${c.code} – ${c.title}`), el("td", {}, String(c.students)),
         el("td", {}, String(c.approved_versions)), el("td", {}, String(c.draft_versions)),
         el("td", {}, c.matched ? el("span", { class: "badge badge-status text-bg-success" }, "matched")
           : el("span", { class: "badge badge-status text-bg-secondary" }, c.approved_versions ? "not matched" : "no approved syllabus")),

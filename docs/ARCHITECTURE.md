@@ -13,7 +13,7 @@ backend/ai/          embeddings, alignment, competency, ranking, explanation, kg
                      (pure Python + numpy/sklearn/networkx; no Flask imports)
 backend/models/      data-access (repository) functions, parameterized SQL only
 backend/database/    connection factory (FK ON, WAL, busy_timeout), transaction helper
-database/            schema.sql, migrations/NNN_*.sql, init_db.py, seed_sample_*.py
+database/            schema.sql, migrations/NNN_*.sql, init_db.py, create_admin.py
 SQLite file          data/deeplearnedu.db (path from .env, relative)
 ```
 
@@ -162,7 +162,7 @@ flowchart LR
 | `ALIGNS_TO` Topic→Module/NPTELCourse | `alignments` | cosine, band, model, run_id, label |
 | `PREREQ_OF` X→Y (course, topic or NPTEL course) | `prerequisite_edges(src_type, src_id, dst_type, dst_id, source, verified, created_by)` | source = manual/import, verified flag |
 
-`kg_builder.build_graph(scope)` reads these tables with parameterized SELECTs and returns an `nx.DiGraph` with typed nodes (`type`, `label`, `is_sample`) and typed edges.
+`kg_builder.build_graph(scope)` reads these tables with parameterized SELECTs and returns an `nx.DiGraph` with typed nodes (`type`, `label`) and typed edges.
 
 - **Prerequisite analysis** uses the subgraph of `PREREQ_OF` edges: `nx.simple_cycles` and `nx.is_directed_acyclic_graph`. Nodes with no prerequisite information are reported as "missing prerequisite data".
 - **Paths** use a topological sort of the subgraph induced by the recommended courses plus their unmet ancestors.

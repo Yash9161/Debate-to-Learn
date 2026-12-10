@@ -17,7 +17,7 @@ def days(n: int) -> str:
 
 # ---------------------------------------------------------------- computed status (pure)
 def course(**kw):
-    base = {"is_sample": 0, "is_verified": 0, "last_verified_date": None}
+    base = {"is_verified": 0, "last_verified_date": None}
     return {**base, **kw}
 
 
@@ -26,7 +26,6 @@ def course(**kw):
     (course(is_verified=1, last_verified_date=days(-10)), "verified"),
     (course(is_verified=1, last_verified_date=days(-181)), "stale"),
     (course(is_verified=1, last_verified_date=days(-180)), "verified"),
-    (course(is_sample=1), "sample"),
 ])
 def test_freshness(c, status):
     assert freshness(c, 180, TODAY)["status"] == status
@@ -109,16 +108,6 @@ def test_verification(admin):
     res = admin.post(f"/api/nptel/courses/{cid}/verification", {"verified": False})
     assert res.get_json()["item"]["freshness"]["status"] == "unverified"
     assert admin.get("/api/nptel/courses?status=bogus").status_code == 400
-
-
-def test_sample_cannot_be_verified(admin, db_path, seed_mod):
-    c = connect(db_path)
-    seed_mod.seed(c, "seed-pass-123")
-    sid = c.execute("SELECT id FROM nptel_courses WHERE is_sample = 1 LIMIT 1").fetchone()[0]
-    c.close()
-    res = admin.post(f"/api/nptel/courses/{sid}/verification", {"verified": True})
-    assert res.status_code == 400 and "Sample" in res.get_json()["error"]
-    assert admin.get(f"/api/nptel/courses/{sid}").get_json()["item"]["freshness"]["status"] == "sample"
 
 
 def test_runs_and_modules(admin, db_path):
@@ -206,15 +195,13 @@ def test_import_blank_cells_do_not_erase(admin):
     assert (item["institute"], item["duration_weeks"], item["url"]) == ("Inst K", 6, "https://example.org/k")
 
 
-def test_import_cannot_flip_sample_flag(admin):
-    data = b"nptel_course_id,title,is_sample\nnoc-s,Sample course,yes\n"
-    assert admin.upload("/api/admin/import/nptel_courses?mode=commit", data).get_json()["created"] == 1
+def test_import_rejects_the_removed_sample_column(admin):
     body = admin.upload("/api/admin/import/nptel_courses?mode=preview",
-                        b"nptel_course_id,title,is_sample\nnoc-s,Sample course,no\n").get_json()
-    assert body["errors"][0]["column"] == "is_sample"
+                        b"nptel_course_id,title,is_sample\nnoc-s,A course,yes\n")
+    assert body.status_code == 400 or body.get_json().get("errors")
     body = admin.upload("/api/admin/import/nptel_courses?mode=preview",
-                        b"nptel_course_id,title,is_sample,verified,last_verified_date\nnoc-t,T,yes,yes,2026-01-01\n").get_json()
-    assert body["errors"][0]["column"] == "verified"
+                        b"nptel_course_id,title,verified,last_verified_date\nnoc-t,T,yes,\n").get_json()
+    assert body["errors"][0]["column"] == "last_verified_date"
 
 
 def test_modules_import(admin):

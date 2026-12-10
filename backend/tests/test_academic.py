@@ -279,16 +279,16 @@ def test_grade_scale_change_blocked_after_grades(admin, base):
 
 
 # ---------------------------------------------------------------- faculty teaching needs
-def test_teaching_needs(app3, db_path, admin, seed_mod):
+def test_teaching_needs(app3, db_path, admin, world):
     c = connect(db_path)
-    seed_mod.seed(c, "seed-pass-123")
+    world.build(c, "fixture-pass-123")
     approved = c.execute("SELECT t.id FROM topics t JOIN syllabus_versions v ON v.id = t.version_id "
                          "WHERE v.status = 'approved' LIMIT 1").fetchone()[0]
     draft = c.execute("SELECT t.id FROM topics t JOIN syllabus_versions v ON v.id = t.version_id "
                       "WHERE v.status = 'draft' LIMIT 1").fetchone()[0]
     c.close()
-    f1 = Api(sign_in(app3, "sample_faculty1", "seed-pass-123"))
-    f2 = Api(sign_in(app3, "sample_faculty2", "seed-pass-123"))
+    f1 = Api(sign_in(app3, "fx_faculty1", "fixture-pass-123"))
+    f2 = Api(sign_in(app3, "fx_faculty2", "fixture-pass-123"))
     assert len(f1.get("/api/topics/approved").get_json()["items"]) == 7
     res = f1.post("/api/faculty/me/needs", {"topic_id": approved, "priority": 3, "note": "students struggle"})
     assert res.status_code == 201

@@ -17,7 +17,7 @@
   function renderActivity(panel) {
     let offset = 0, total = 0;
     const actionSelect = el("select", { class: "form-select form-select-sm" }, el("option", { value: "" }, "All actions"));
-    const refresh = el("button", { class: "btn btn-outline-secondary btn-sm", type: "button" }, DLE.icon("arrow-clockwise"), "Refresh");
+    const refresh = el("button", { class: "btn btn-outline-secondary btn-sm", type: "button" }, DLE.icon("rotate-cw"), "Refresh");
     const rows = el("tbody", { id: "log-rows" });
     const table = el("table", { class: "table table-sm align-middle mb-2 table-stack" },
       el("thead", {}, el("tr", {}, ["Time", "Action", "User", "Details", "IP"].map((h) => el("th", { scope: "col" }, h)))), rows);

@@ -24,8 +24,7 @@ def student(conn, student_id: int) -> dict:
     top = recs["recommended"][0] if recs["recommended"] else None
     s = rec["summary"]
     return {
-        "student": {"full_name": rec["student"]["full_name"], "roll_no": rec["student"]["roll_no"],
-                    "is_sample": rec["student"]["is_sample"]},
+        "student": {"full_name": rec["student"]["full_name"], "roll_no": rec["student"]["roll_no"]},
         "record": {"cgpa": s["cgpa"], "cgpa_reason": s["cgpa_reason"], "credits_earned": s["credits_earned"],
                    "backlogs": len(s["backlogs"]), "sgpa": s["sgpa"], "grade_scale_status": rec["grade_scale_status"]},
         "competency": {**comp["totals"], "coverage": comp["evidence_coverage"],
@@ -35,7 +34,7 @@ def student(conn, student_id: int) -> dict:
                             "reason_text": recs["run"]["reason_text"] if recs["run"] else None,
                             "recommended": len(recs["recommended"]),
                             "top": ({"title": top["title"], "score": top["score"], "confidence": top["confidence"],
-                                     "confidence_level": top["confidence_level"], "is_sample": top["is_sample"]} if top else None)},
+                                     "confidence_level": top["confidence_level"]} if top else None)},
         "path": ({"status": path["status"], "steps": len(path["steps"]), "outdated": path["outdated"]} if path else None),
         "honours": {"status": hon["status"], "provisional": hon.get("provisional", False), "headline": hon["headline"]},
     }
@@ -48,7 +47,7 @@ def faculty(conn, user) -> dict:
         raise not_found("Faculty profile (ask an admin to create it)")
     courses = []
     gap_topics = []
-    for c in conn.execute("""SELECT DISTINCT c.id, c.code, c.title, c.is_sample FROM faculty_courses fc
+    for c in conn.execute("""SELECT DISTINCT c.id, c.code, c.title FROM faculty_courses fc
                              JOIN courses c ON c.id = fc.course_id WHERE fc.faculty_id = ? ORDER BY c.code""", (fid,)):
         summ = competency_service.course_summary(conn, c["id"], user=user)
         totals = {"met": sum(t["met"] for t in summ["topics"]), "gap": sum(t["gap"] for t in summ["topics"]),
@@ -58,7 +57,7 @@ def faculty(conn, user) -> dict:
                 gap_topics.append({"course_code": c["code"], "text": t["text"], "students_with_gap": t["gap"],
                                    "mean_mastery": t["mean_mastery"]})
         courses.append({
-            "id": c["id"], "code": c["code"], "title": c["title"], "is_sample": c["is_sample"],
+            "id": c["id"], "code": c["code"], "title": c["title"],
             "students": len(summ["students"]),
             "approved_versions": _count(conn, "SELECT COUNT(*) FROM syllabus_versions WHERE course_id = ? AND status = 'approved'", c["id"]),
             "draft_versions": _count(conn, "SELECT COUNT(*) FROM syllabus_versions WHERE course_id = ? AND status IN ('draft','extraction_failed')", c["id"]),
@@ -118,6 +117,4 @@ def admin(conn, embedder_status: dict) -> dict:
                      "thresholds": dict(thr) if thr else None, "model": embedder_status},
         "honours": dict(hon) if hon else None,
         "activity_14_days": activity,
-        "sample_data_present": any(conn.execute(f"SELECT 1 FROM {t} WHERE is_sample = 1 LIMIT 1").fetchone()
-                                   for t in ("users", "courses", "nptel_courses", "students")),
     }

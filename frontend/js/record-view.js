@@ -1,7 +1,7 @@
 // Renders an academic record from /api/students/<id>/record or /api/student/me/record.
 // DLE.renderRecord(container, record, { onEditEnrolment(enrolment), onDeleteEnrolment(enrolment) })
 (function () {
-  const { el, fmt, sampleBadge, plural, icon } = DLE;
+  const { el, fmt, plural, icon } = DLE;
 
   DLE.renderRecord = function (container, rec, opts = {}) {
     const s = rec.student;
@@ -20,7 +20,7 @@
 
     container.append(
       el("div", { class: "d-flex flex-wrap align-items-center gap-2 mb-1" },
-        el("h2", { class: "h5 mb-0" }, `${s.full_name}`), el("span", { class: "text-secondary" }, s.roll_no), s.is_sample ? sampleBadge() : null),
+        el("h2", { class: "h5 mb-0" }, `${s.full_name}`), el("span", { class: "text-secondary" }, s.roll_no)),
       el("p", { class: "text-secondary small mb-3" },
         `${s.program_name} · ${s.department_code} · semester ${fmt(s.current_semester)} · admitted ${fmt(s.admission_year)}`),
       scaleNote || "",
@@ -42,10 +42,10 @@
       const actions = el("td", { class: "text-end text-nowrap", "data-label": "" });
       if (opts.onEditEnrolment) {
         actions.append(el("button", { class: "btn btn-outline-secondary btn-sm me-1", type: "button", "aria-label": `Grade ${e.course_code}`, onclick: () => opts.onEditEnrolment(e) }, icon("pencil"), "Grade"),
-          el("button", { class: "btn btn-outline-danger btn-sm", type: "button", "aria-label": `Delete enrolment in ${e.course_code}`, onclick: () => opts.onDeleteEnrolment(e) }, icon("trash"), "Delete"));
+          el("button", { class: "btn btn-outline-danger btn-sm", type: "button", "aria-label": `Delete enrolment in ${e.course_code}`, onclick: () => opts.onDeleteEnrolment(e) }, icon("trash-2"), "Delete"));
       }
       tbody.append(el("tr", {},
-        el("td", {}, e.period_code), el("td", {}, `${e.course_code} – ${e.course_title}`, e.is_sample ? sampleBadge() : null),
+        el("td", {}, e.period_code), el("td", {}, `${e.course_code} – ${e.course_title}`),
         el("td", {}, String(e.credits)), el("td", {}, String(e.attempt_no)), el("td", {}, fmt(e.grade)),
         el("td", {}, e.status), actions));
     }
