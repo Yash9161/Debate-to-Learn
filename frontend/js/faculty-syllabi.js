@@ -1,5 +1,5 @@
 DLE.initShell("faculty").then(async () => {
-  const { el, sampleBadge, fmt } = DLE;
+  const { el, fmt } = DLE;
   const page = document.getElementById("page");
   const STATUS = {
     draft: ["text-bg-info", "Draft – needs review"],
@@ -93,7 +93,7 @@ DLE.initShell("faculty").then(async () => {
       const [cls, text] = STATUS[v.status] || ["text-bg-secondary", v.status];
       listBody.append(el("tr", {},
         el("td", {}, `${v.course_code} – ${v.course_title}`),
-        el("td", {}, v.version_label, v.is_sample ? sampleBadge() : null),
+        el("td", {}, v.version_label),
         el("td", {}, el("span", { class: `badge badge-status ${cls}` }, text)),
         el("td", {}, v.source === "pdf" ? `PDF (${fmt(v.original_filename)})` : "Entered by hand"),
         el("td", {}, String(v.topic_count)),

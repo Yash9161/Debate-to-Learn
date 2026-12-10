@@ -1,5 +1,5 @@
 DLE.initShell("admin").then(() => {
-  const { el, setAlert, fmt, sampleBadge } = DLE;
+  const { el, setAlert, fmt } = DLE;
 
   async function manageCourses(row, reload) {
     const m = DLE.modal("Teaching assignments: " + row.full_name, { size: "modal-lg" });
@@ -21,7 +21,7 @@ DLE.initShell("admin").then(() => {
           if (!res.ok) { setAlert(msg, "danger", res.data.error); return; }
           render(res.data.item); reload();
         });
-        list.append(el("tr", {}, el("td", {}, `${c.course_code} – ${c.course_title}`, c.is_sample ? sampleBadge() : null),
+        list.append(el("tr", {}, el("td", {}, `${c.course_code} – ${c.course_title}`),
           el("td", {}, c.period_code), el("td", { class: "text-end" }, remove)));
       }
     }

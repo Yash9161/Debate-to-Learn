@@ -1,5 +1,5 @@
 // App shell for signed-in pages: header (logo, account menu), side navigation (off-canvas on small screens),
-// sample-data banner, change-password dialog and toasts.
+// change-password dialog and toasts.
 // Usage: DLE.initShell("student").then((user) => { ...page code... })
 (function () {
   const ROLE_LABEL = { student: "Student", faculty: "Faculty", admin: "Administrator" };
@@ -91,24 +91,15 @@
       icon("menu", { cls: "icon-lg" }));
     return el("header", { class: "app-header" }, logoLink(user.home),
       el("div", { class: "app-header-actions" },
-        user.is_sample ? el("span", { class: "badge badge-sample d-none d-sm-inline", title: "This is a sample account from the seed script" }, "Sample account") : null,
         userMenu, menuBtn));
   }
 
-  function buildLayout(user, health) {
+  function buildLayout(user) {
     const main = document.querySelector("main");
     const content = el("div", { class: "app-content" });
     const layout = el("div", { class: "app-layout" }, buildSidebar(user), el("div", { class: "app-main" }, content));
     document.body.prepend(el("a", { class: "skip-link", href: "#main" }, "Skip to main content"), buildHeader(user), layout);
     if (main) { main.id = "main"; main.tabIndex = -1; content.append(main); }
-    // Sample-data banner (rule: sample records must be visibly marked). The status is fetched together with the
-    // sign-in check, so the notice is in place before page content renders and nothing shifts when it appears.
-    if (main && health && health.database && health.database.sample_data_present) {
-      const note = el("div", { class: "sample-banner", role: "note" }, icon("info"),
-        el("div", {}, el("strong", {}, "Sample data is loaded. "), "Records marked SAMPLE DATA are fictional and exist only for demonstration."));
-      const anchor = main.querySelector("h1 + p") || main.querySelector("h1");
-      if (anchor) anchor.after(note); else main.prepend(note);
-    }
   }
 
   // ---------------------------------------------------------------- change password
@@ -186,7 +177,6 @@
 
   async function initShell(role) {
     let info;
-    const health = fetch("/api/health", { headers: { Accept: "application/json" } }).then((r) => r.json()).catch(() => null);
     try {
       info = await DLE.me();
     } catch (err) {
@@ -195,7 +185,7 @@
     }
     if (!info.authenticated) { window.location.replace("/login.html"); return new Promise(() => {}); }
     if (info.user.role !== role) { window.location.replace(info.user.home); return new Promise(() => {}); }
-    buildLayout(info.user, await health);
+    buildLayout(info.user);
     const modalNode = buildPasswordModal();
     document.body.append(modalNode);
     modalNode.querySelectorAll("input[type=password]").forEach((i) => DLE.passwordToggle(i));

@@ -1,7 +1,7 @@
 // Renders /api/.../competency: summary, gaps, and per-course topic mastery with evidence.
 // DLE.renderCompetency(container, data, { onDeleteEvidence(e) })  (delete shown only where allowed)
 (function () {
-  const { el, sampleBadge, fmt, plural, icon } = DLE;
+  const { el, fmt, plural, icon } = DLE;
   const STATUS = {
     met: ["text-bg-success", "Met"],
     gap: ["text-bg-danger", "Gap"],
@@ -25,7 +25,6 @@
       e.outcome_code ? ` (via ${e.outcome_code})` : "",
       e.assessed_on ? ` · ${DLE.when(e.assessed_on, { time: false })}` : "",
       e.recorded_by ? ` · recorded by ${e.recorded_by}` : "",
-      e.is_sample ? sampleBadge() : null,
       opts.onDeleteEvidence && course.can_record
         ? el("button", { class: "btn btn-link btn-sm text-danger p-0 ms-2", type: "button", "aria-label": `Delete ${e.assessment_name}`,
           onclick: async () => {
@@ -58,7 +57,7 @@
     if (!d.courses.length) container.append(DLE.emptyState("No enrolments recorded", "Topic competency appears once the student is enrolled in a course with an approved syllabus."));
     for (const c of d.courses) {
       const head = el("div", { class: "d-flex flex-wrap align-items-center gap-2 mb-2" },
-        el("h3", { class: "h6 mb-0" }, `${c.course_code} – ${c.course_title}`), c.is_sample ? sampleBadge() : null,
+        el("h3", { class: "h6 mb-0" }, `${c.course_code} – ${c.course_title}`),
         c.version ? el("span", { class: "small text-secondary" }, `syllabus ${c.version.label}`) : null,
         el("span", { class: "small text-secondary ms-auto" },
           `${c.counts.met} met · ${c.counts.gap} gap · ${c.counts.insufficient} insufficient`));

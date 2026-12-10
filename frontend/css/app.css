@@ -332,8 +332,6 @@ textarea.form-control { min-height: calc(var(--control-height) * 2); }
 .badge.text-bg-info { background: var(--color-brand-blue-soft) !important; color: var(--color-action) !important; border-color: var(--edge-action); }
 .badge.text-bg-secondary, .badge.text-bg-light { background: var(--color-surface-subtle) !important; color: var(--color-text-secondary) !important; border-color: var(--color-border); }
 .badge.text-bg-primary, .badge.text-bg-dark { background: var(--color-brand-navy) !important; color: var(--color-surface) !important; }
-.badge-sample { background: var(--wash-warning) !important; color: var(--ink-warning) !important; font-weight: var(--fw-semibold);
-  font-size: var(--fs-caption); border-radius: var(--radius-control); border: 1px solid var(--edge-warning); }
 
 /* ---- alerts and inline states */
 .alert { --bs-alert-border-radius: var(--radius-card); --bs-alert-padding-y: var(--space-3); --bs-alert-padding-x: var(--space-4); font-size: var(--fs-small); }
@@ -449,12 +447,6 @@ textarea.form-control { min-height: calc(var(--control-height) * 2); }
 /* page header: title, one-line description */
 .app-content main > h1, .page-title { font-size: var(--fs-h2); line-height: 1.2; margin-bottom: var(--space-2); color: var(--color-brand-navy); }
 .app-content main > h1 + p, .page-description { margin-bottom: var(--space-6); color: var(--color-text-secondary) !important; max-width: 65ch; font-size: var(--fs-body); }
-
-/* sample-data notice (inside <main>) */
-.sample-banner { display: flex; gap: var(--space-2); align-items: flex-start; background: var(--wash-warning);
-  border: 1px solid var(--edge-warning); color: var(--ink-warning); border-radius: var(--radius-card);
-  font-size: var(--fs-small); padding: var(--space-2) var(--space-3); margin-bottom: var(--space-6); }
-.sample-banner .icon { margin-top: var(--space-1); }
 
 /* student bottom navigation (phones) */
 .bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--z-bottomnav); display: flex;

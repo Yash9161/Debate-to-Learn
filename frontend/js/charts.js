@@ -8,7 +8,7 @@
   const C = { ink: t("--color-text-primary"), body: t("--color-text-secondary"), mute: t("--color-text-muted"), hairline: t("--color-border"),
     navy: t("--color-brand-navy"), blue: t("--color-action"), blueSoft: t("--color-brand-blue"), cyan: t("--color-brand-blue"),
     red: t("--color-danger"), amber: t("--color-warning"), green: t("--color-success"), grey: t("--color-text-muted"),
-    sample: t("--edge-warning"), surface: t("--color-surface") };
+    surface: t("--color-surface") };
   DLE.colors = C;
 
   if (window.Chart) {

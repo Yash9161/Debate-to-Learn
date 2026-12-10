@@ -1,6 +1,6 @@
 // Syllabus review/edit page: /faculty/syllabus.html?id=<version id>
 DLE.initShell("faculty").then(async () => {
-  const { el, setAlert, sampleBadge, fmt } = DLE;
+  const { el, setAlert, fmt } = DLE;
   const page = document.getElementById("page");
   const id = new URLSearchParams(window.location.search).get("id");
   if (!/^\d+$/.test(id || "")) { setAlert(page, "warning", "No syllabus version selected."); return; }
@@ -34,7 +34,7 @@ DLE.initShell("faculty").then(async () => {
     return el("div", { class: "card mb-3" }, el("div", { class: "card-body" },
       el("div", { class: "d-flex flex-wrap align-items-center gap-2" },
         el("h2", { class: "h5 mb-0" }, `${v.course_code} – ${v.course_title}`),
-        el("span", { class: "text-secondary" }, v.version_label), v.is_sample ? sampleBadge() : null,
+        el("span", { class: "text-secondary" }, v.version_label),
         el("span", { class: `badge badge-status ${statusBadge[0]}` }, statusBadge[1]),
         el("span", { class: "ms-auto" }, download)),
       el("div", { class: "small text-secondary mt-1" }, meta)));

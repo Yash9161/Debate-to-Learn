@@ -1,7 +1,7 @@
 // Faculty: prerequisite links between institutional courses, approved topics and NPTEL courses, with the graph check.
 // NPTEL courses are chosen with a search box (the catalogue has thousands of courses); nothing is downloaded up front.
 DLE.initShell("faculty").then(async () => {
-  const { el, sampleBadge, plural } = DLE;
+  const { el, plural } = DLE;
   const page = document.getElementById("page");
   page.replaceChildren(DLE.skeleton(3));
   const [courses, topics] = await Promise.all([DLE.api("/api/courses"), DLE.api("/api/topics/approved")]);
@@ -59,13 +59,12 @@ DLE.initShell("faculty").then(async () => {
     const missing = rep.nptel_without_prerequisite_data;
     const SHOW = 50;
     reportBox.replaceChildren(
-      el("p", { class: "small mb-2" }, `${plural(rep.edges, "link")} · ${rep.unverified_edges} unverified (from seed or import).`),
+      el("p", { class: "small mb-2" }, `${plural(rep.edges, "link")} · ${rep.unverified_edges} not checked by a person yet.`),
       rep.cycles.length ? el("div", { class: "alert alert-danger small" }, el("strong", {}, "Cycles found (fix these): "),
         el("ul", { class: "mb-0" }, rep.cycles.map((c) => el("li", {}, c.join(" → ") + " → " + c[0]))))
         : el("div", { class: "alert alert-success small py-2" }, "No cycles."),
       el("details", {}, el("summary", { class: "small" }, `NPTEL courses without prerequisite data (${missing.length})`),
-        el("ul", { class: "small mt-2" }, missing.slice(0, SHOW).map((n) => el("li", {}, n.title,
-          n.is_sample ? sampleBadge() : null, n.stated_prerequisites ? el("span", { class: "text-secondary" }, ` — NPTEL states: "${n.stated_prerequisites}"`) : null))),
+        el("ul", { class: "small mt-2" }, missing.slice(0, SHOW).map((n) => el("li", {}, n.title, n.stated_prerequisites ? el("span", { class: "text-secondary" }, ` — NPTEL states: "${n.stated_prerequisites}"`) : null))),
         missing.length > SHOW ? el("p", { class: "small text-secondary" }, `Showing the first ${SHOW} of ${missing.length}.`) : null),
       el("p", { class: "small text-secondary mt-2 mb-0" }, rep.note));
     if (!r.data.items.length) { DLE.tableMessage(tbody, 5, DLE.emptyState("No prerequisites recorded", "Add the first link below.")); return; }
@@ -77,7 +76,7 @@ DLE.initShell("faculty").then(async () => {
         if (!d.ok) { DLE.toast(d.data.error, "danger"); return; }
         DLE.toast("Prerequisite removed."); load();
       });
-      return el("tr", {}, el("td", {}, e.src_label, e.is_sample ? sampleBadge() : null), el("td", {}, e.dst_label),
+      return el("tr", {}, el("td", {}, e.src_label), el("td", {}, e.dst_label),
         el("td", {}, e.verified ? el("span", { class: "badge badge-status text-bg-success" }, "verified") : el("span", { class: "badge badge-status text-bg-warning" }, "unverified")),
         el("td", { class: "small" }, e.created_by_name || e.source), el("td", { class: "text-end", "data-label": "" }, del));
     }));

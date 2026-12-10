@@ -55,9 +55,6 @@
   }
 
   // ---------------------------------------------------------------- feedback
-  function sampleBadge() {
-    return el("span", { class: "badge badge-sample ms-2", title: "Fictional sample record from the seed script" }, "SAMPLE DATA");
-  }
   function alertBox(kind, message) {
     return el("div", { class: `alert alert-${kind}`, role: kind === "danger" ? "alert" : "status" }, message);
   }
@@ -69,6 +66,12 @@
       text ? el("p", {}, text) : null, action);
   }
   function errorState(message, onRetry = null) {
+    // An account without a student or faculty profile is not a failure and retrying cannot help: say what is missing.
+    const missing = /^(Student|Faculty) profile \(ask an admin to create it\)/.exec(message || "");
+    if (missing) {
+      return emptyState(`Your ${missing[1].toLowerCase()} profile has not been set up yet`,
+        "An administrator adds it from the People pages. Nothing can be shown until it exists.", null, "user");
+    }
     const retry = onRetry ? el("button", { class: "btn btn-sm btn-outline-secondary ms-auto", type: "button", onclick: onRetry },
       icon("rotate-cw"), "Try again") : null;
     return el("div", { class: "error-state", role: "alert" }, icon("triangle-alert"),
@@ -386,7 +389,7 @@
   }
 
   window.DLE = Object.assign(window.DLE || {}, {
-    el, icon, fmt, plural, when, timeEl, sampleBadge, alertBox, setAlert, emptyState, errorState, skeleton, busy,
+    el, icon, fmt, plural, when, timeEl, alertBox, setAlert, emptyState, errorState, skeleton, busy,
     field, setFieldError, validateForm, showApiError, scrollRegion, skeletonRows, tableMessage, labelCells, visuallyHidden,
     modal, confirmDialog, showSecrets, tabs, coursePicker, nextId, passwordToggle, token,
   });

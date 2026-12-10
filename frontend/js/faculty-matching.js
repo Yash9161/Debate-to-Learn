@@ -1,6 +1,6 @@
 // Faculty: run semantic matching for an approved syllabus version and label matches.
 DLE.initShell("faculty").then(async () => {
-  const { el, setAlert, sampleBadge } = DLE;
+  const { el, setAlert } = DLE;
   const page = document.getElementById("page");
   const BAND = { strong: "text-bg-success", partial: "text-bg-info", weak: "text-bg-warning", none: "text-bg-secondary" };
   const SHOW = 3;   // matches shown per topic before "more"
@@ -31,7 +31,7 @@ DLE.initShell("faculty").then(async () => {
   }
   for (const v of vres.data.items) {
     select.append(el("option", { value: v.id },
-      `${v.course_code} – ${v.course_title} · ${v.version_label}${v.is_sample ? " (sample)" : ""} · ${v.last_run_at ? "matched " + DLE.when(v.last_run_at, { time: false }) : "not matched yet"}`));
+      `${v.course_code} – ${v.course_title} · ${v.version_label} · ${v.last_run_at ? "matched " + DLE.when(v.last_run_at, { time: false }) : "not matched yet"}`));
   }
   const wanted = new URLSearchParams(window.location.search).get("version");
   if (wanted && [...select.options].some((o) => o.value === wanted)) select.value = wanted;
@@ -75,7 +75,7 @@ DLE.initShell("faculty").then(async () => {
       el("div", { class: "d-flex align-items-center gap-2", style: null },
         el("span", { class: `badge badge-status ${BAND[m.band]}`, title: "Band from this run's thresholds" }, m.band),
         el("span", { class: "small text-secondary", title: "Cosine similarity" }, m.cosine.toFixed(2))),
-      el("div", { class: "flex-grow-1 min-w-0" }, el("div", {}, m.title, m.is_sample ? sampleBadge() : null),
+      el("div", { class: "flex-grow-1 min-w-0" }, el("div", {}, m.title),
         el("div", { class: "small text-secondary" }, sub), others ? el("div", { class: "small text-secondary" }, "Labels so far: " + others) : null),
       labelButtons(topic, m));
   }
@@ -103,8 +103,7 @@ DLE.initShell("faculty").then(async () => {
         el("p", { class: "small text-secondary mb-0 flex-grow-1" },
           `Run ${DLE.when(r.created_at)} by ${r.created_by_name || "—"} · model ${r.model_name} · bands: strong ≥ ${thr.strong}, partial ≥ ${thr.partial}, weak ≥ ${thr.weak} `,
           el("span", { class: `badge badge-status ${thr.calibration === "evaluated" ? "text-bg-success" : "text-bg-warning"}` },
-            thr.calibration === "evaluated" ? "evaluated" : "uncalibrated"),
-          data.version.is_sample ? " · sample syllabus, so sample NPTEL data is included" : ""),
+            thr.calibration === "evaluated" ? "evaluated" : "uncalibrated")),
         el("div", {}, DLE.field({ label: "Show", input: onlyBand, cls: "mb-0" }))));
     const panel = el("div", { class: "card" });
     data.topics.forEach((t, i) => {

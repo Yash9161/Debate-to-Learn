@@ -1,6 +1,6 @@
 // Knowledge-graph explorer (faculty and admin). Plain SVG; no graph library.
 DLE.initShell(document.body.dataset.role).then(async () => {
-  const { el, setAlert, sampleBadge } = DLE;
+  const { el, setAlert } = DLE;
   const page = document.getElementById("page");
   const SVGNS = "http://www.w3.org/2000/svg";
   const TYPE = {
@@ -62,7 +62,7 @@ DLE.initShell(document.body.dataset.role).then(async () => {
       if (!r.ok) return;
       for (const n of r.data.items) {
         const b = el("button", { type: "button", class: "list-group-item list-group-item-action small" },
-          el("span", { class: "kg-dot", "data-type": n.type }), `${TYPE[n.type][1]}: ${n.label}`, n.is_sample ? sampleBadge() : null);
+          el("span", { class: "kg-dot", "data-type": n.type }), `${TYPE[n.type][1]}: ${n.label}`);
         b.addEventListener("click", () => show(n.key));
         results.append(b);
       }
@@ -86,7 +86,7 @@ DLE.initShell(document.body.dataset.role).then(async () => {
     draw(gr.data);
     if (nd.ok) {
       const n = nd.data.node;
-      detail.replaceChildren(el("div", { class: "eyebrow mb-1" }, TYPE[n.type][1]), el("div", { class: "fw-semibold mb-2" }, n.label, n.is_sample ? sampleBadge() : null),
+      detail.replaceChildren(el("div", { class: "eyebrow mb-1" }, TYPE[n.type][1]), el("div", { class: "fw-semibold mb-2" }, n.label),
         el("ul", { class: "ps-3 mb-0" }, nd.data.edges.slice(0, 40).map((e) => el("li", {},
           `${e.direction === "out" ? "→" : "←"} ${e.type} ${e.node.label}`,
           e.cosine !== undefined ? ` (${e.cosine.toFixed(2)}, ${e.band})` : "", e.verified === 0 ? " (unverified)" : ""))),

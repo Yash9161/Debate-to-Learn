@@ -1,6 +1,6 @@
 // Faculty home: Overview, Teaching needs and Profile as tabs (open tab kept in the URL hash).
 DLE.initShell("faculty").then(() => {
-  const { el, sampleBadge, fmt, plural } = DLE;
+  const { el, fmt, plural } = DLE;
   const page = document.getElementById("page");
 
   // ---------------------------------------------------------------- profile
@@ -31,13 +31,13 @@ DLE.initShell("faculty").then(() => {
       DLE.toast("Profile saved.");
     });
     box.replaceChildren(
-      el("p", { class: "small text-secondary" }, `Department ${fmt(f.department_code)} · employee code ${fmt(f.employee_code)}`, f.is_sample ? sampleBadge() : null),
+      el("p", { class: "small text-secondary" }, `Department ${fmt(f.department_code)} · employee code ${fmt(f.employee_code)}`),
       el("section", { class: "card mb-3", "aria-labelledby": "pf-title" }, el("div", { class: "card-body" },
         el("h3", { class: "h5", id: "pf-title" }, "About me"), form)),
       el("section", { class: "card", "aria-labelledby": "pc-title" }, el("div", { class: "card-body" },
         el("h3", { class: "h5", id: "pc-title" }, "Courses I teach"),
         f.courses.length
-          ? el("ul", { class: "mb-0 ps-3" }, f.courses.map((c) => el("li", {}, `${c.course_code} – ${c.course_title} (${c.period_code})`, c.is_sample ? sampleBadge() : null)))
+          ? el("ul", { class: "mb-0 ps-3" }, f.courses.map((c) => el("li", {}, `${c.course_code} – ${c.course_title} (${c.period_code})`)))
           : DLE.emptyState("No courses assigned yet", "An administrator assigns courses on the Faculty page."))));
   }
 
@@ -98,7 +98,7 @@ DLE.initShell("faculty").then(() => {
           DLE.toast("Topic removed.");
           loadNeeds();
         });
-        return el("tr", {}, el("td", {}, n.course_code), el("td", {}, n.topic_text, n.is_sample ? sampleBadge() : null),
+        return el("tr", {}, el("td", {}, n.course_code), el("td", {}, n.topic_text),
           el("td", {}, ["", "Low", "Medium", "High"][n.priority]), el("td", {}, fmt(n.note)), el("td", { class: "text-end", "data-label": "" }, remove));
       }));
       DLE.labelCells(table);

@@ -4,7 +4,7 @@
 // Lists show loading rows, an error state with retry and an empty state; on phones rows stack as labelled cards.
 // Forms validate inline before sending and show server field errors next to the field.
 (function () {
-  const { el, icon, sampleBadge, modal, fmt, plural } = DLE;
+  const { el, icon, modal, fmt, plural } = DLE;
 
   async function resolveOptions(field) {
     const opts = typeof field.options === "function" ? await field.options() : field.options || [];
@@ -91,7 +91,6 @@
         const cells = cfg.columns.map((c, i) => {
           const v = c.render ? c.render(row) : fmt(row[c.key]);
           const td = el("td", { "data-label": c.label }, v instanceof Node ? v : fmt(v));
-          if (i === 0 && row.is_sample) td.append(sampleBadge());
           return td;
         });
         const name = row.code || row.title || row.name || row.full_name || row.username || row.roll_no || ("#" + row.id);
