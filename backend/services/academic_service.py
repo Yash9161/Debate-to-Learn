@@ -451,3 +451,62 @@ def create_admin_account(conn, data: dict, *, admin_id: int) -> dict:
     _check_email(values)
     user_id, generated = _create_account(conn, values, "admin", admin_id)
     return {"id": user_id, "username": values["username"], "temporary_password": generated}
+
+
+# ---------------------------------------------------------------- deleting people
+def _count(conn, sql: str, *params) -> int:
+    return conn.execute(sql, params).fetchone()[0]
+
+
+def delete_student(conn, student_id: int, *, admin_id: int) -> dict:
+    """Permanently delete a student: the profile, the login account and everything recorded about the student
+    (enrolments, topic-level marks, recommendations, learning paths, the student's own ratings). Admin only."""
+    s = academic.get_student(conn, student_id)
+    if s is None:
+        raise not_found("Student")
+    uid = s["user_id"]
+    removed = {
+        "enrolments": _count(conn, "SELECT COUNT(*) FROM enrolments WHERE student_id = ?", student_id),
+        "topic_marks": _count(conn, "SELECT COUNT(*) FROM topic_evidence WHERE student_id = ?", student_id),
+        "recommendation_runs": _count(conn, "SELECT COUNT(*) FROM recommendation_runs WHERE student_id = ?", student_id),
+        "learning_paths": _count(conn, "SELECT COUNT(*) FROM learning_paths WHERE student_id = ?", student_id),
+    }
+    with transaction(conn):
+        conn.execute("DELETE FROM explanation_ratings WHERE rated_by = ?", (uid,))   # the student's own ratings
+        conn.execute("DELETE FROM students WHERE id = ?", (student_id,))              # cascades the rows listed above
+        conn.execute("DELETE FROM users WHERE id = ?", (uid,))
+        log_event(conn, "student_deleted", user_id=admin_id, entity_type="student", entity_id=student_id,
+                  details={"roll_no": s["roll_no"], "username": s["username"], **removed})
+    return {"deleted": True, "removed": removed}
+
+
+def delete_faculty(conn, faculty_id: int, *, admin_id: int) -> dict:
+    """Permanently delete a faculty member (profile, login account, teaching assignments and needs). Refused, with the
+    reasons, when the person has authored or approved syllabi or given labels, feedback or ratings: that history must
+    keep its author, so the account should be deactivated instead."""
+    f = academic.get_faculty(conn, faculty_id)
+    if f is None:
+        raise not_found("Faculty member")
+    uid = f["user_id"]
+    history = {
+        "syllabus versions": _count(conn, "SELECT COUNT(*) FROM syllabus_versions WHERE created_by = ? OR approved_by = ?", uid, uid),
+        "match labels": _count(conn, "SELECT COUNT(*) FROM alignment_labels WHERE labelled_by = ?", uid),
+        "recommendation feedback": _count(conn, "SELECT COUNT(*) FROM recommendation_feedback WHERE faculty_user_id = ?", uid),
+        "explanation ratings": _count(conn, "SELECT COUNT(*) FROM explanation_ratings WHERE rated_by = ?", uid),
+    }
+    blockers = {k: v for k, v in history.items() if v}
+    if blockers:
+        listed = ", ".join(f"{v} {k if v != 1 else k.rstrip('s')}" for k, v in blockers.items())
+        raise ServiceError("has_history", f"{f['full_name']} cannot be deleted: the account has {listed}. "
+                           "That history must keep its author. Deactivate the account on the Users page instead.", 409,
+                           extra={"blockers": blockers})
+    removed = {
+        "teaching_assignments": _count(conn, "SELECT COUNT(*) FROM faculty_courses WHERE faculty_id = ?", faculty_id),
+        "teaching_needs": _count(conn, "SELECT COUNT(*) FROM faculty_needs WHERE faculty_id = ?", faculty_id),
+    }
+    with transaction(conn):
+        conn.execute("DELETE FROM faculty WHERE id = ?", (faculty_id,))               # cascades assignments and needs
+        conn.execute("DELETE FROM users WHERE id = ?", (uid,))
+        log_event(conn, "faculty_deleted", user_id=admin_id, entity_type="faculty", entity_id=faculty_id,
+                  details={"username": f["username"], "employee_code": f["employee_code"], **removed})
+    return {"deleted": True, "removed": removed}

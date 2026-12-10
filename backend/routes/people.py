@@ -53,6 +53,12 @@ def faculty_update(faculty_id: int):
     return jsonify({"item": _faculty_json(conn, faculty_id)})
 
 
+@bp.delete("/faculty/<int:faculty_id>")
+@role_required("admin")
+def faculty_delete(faculty_id: int):
+    return jsonify(academic_service.delete_faculty(get_db(), faculty_id, admin_id=g.user["id"]))
+
+
 @bp.post("/faculty/<int:faculty_id>/courses")
 @role_required("admin")
 def faculty_assign(faculty_id: int):
@@ -92,6 +98,12 @@ def students_update(student_id: int):
     conn = get_db()
     academic_service.update_student(conn, student_id, json_body(), admin_id=g.user["id"])
     return jsonify({"item": dict(academic.get_student(conn, student_id))})
+
+
+@bp.delete("/students/<int:student_id>")
+@role_required("admin")
+def students_delete(student_id: int):
+    return jsonify(academic_service.delete_student(get_db(), student_id, admin_id=g.user["id"]))
 
 
 @bp.get("/students/<int:student_id>/record")

@@ -56,7 +56,8 @@ DLE.initShell("admin").then(() => {
 
   DLE.crud({
     mount: document.getElementById("page"), title: "Students", singular: "student",
-    listUrl: "/api/students", createUrl: "/api/students", itemUrl: (r) => `/api/students/${r.id}`,
+    listUrl: "/api/students", createUrl: "/api/students", itemUrl: (r) => `/api/students/${r.id}`, canDelete: true,
+    deleteMessage: (r) => `This permanently deletes ${r.full_name} (${r.roll_no}): the student profile, the login account, enrolments, topic-level marks, recommendations and learning paths. It cannot be undone. To keep the records and only stop sign-in, deactivate the account on the Users page instead.`,
     columns: [{ key: "roll_no", label: "Roll no." }, { key: "full_name", label: "Name" }, { key: "username", label: "Username" },
               { label: "Program", render: (r) => `${r.department_code} / ${r.program_code}` },
               { key: "current_semester", label: "Semester" }, { key: "grade_scale_name", label: "Grade scale" },
