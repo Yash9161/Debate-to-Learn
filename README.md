@@ -63,18 +63,6 @@ This creates the first administrator. It prompts for the password; there is no d
 
 Then open http://127.0.0.1:5000. Each role (student, faculty, admin) lands on its own dashboard.
 
-Optional SAMPLE data (fictional, flagged `is_sample=1`, shown with a badge):
-
-```powershell
-.venv\Scripts\python.exe database\seed_sample_data.py
-```
-
-To remove it again:
-
-```powershell
-.venv\Scripts\python.exe database\seed_sample_data.py --remove
-```
-
 ## Tests
 
 ```powershell
@@ -91,6 +79,6 @@ To remove it again:
 |---|---|
 | `frontend/` | static UI |
 | `backend/` | Flask app: routes, services, ai, models, database, utils, tests, smoke test |
-| `database/` | schema, migrations, init, admin and seed scripts |
+| `database/` | schema, migrations, init and admin scripts |
 | `uploads/`, `models/` | runtime data, not committed |
 | `docs/` | requirements, design and guides |

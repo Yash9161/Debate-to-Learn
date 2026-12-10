@@ -70,7 +70,7 @@
 | BRF-04 | [Brief] Roles | Student, faculty and admin roles enforced by backend decorators | F/NF | BRF-02 | P2 | Not implemented |
 | BRF-05 | [Brief] Security | Hashed passwords, secrets in `.env`, no hardcoded production passwords | NF | — | P2 | Not implemented |
 | BRF-06 | [Brief] Security | Secure cookies, CSRF, server-side validation, safe filenames, PDF magic bytes, upload size limit, login rate limit, activity log, no stack traces | NF | BRF-04 | P2 / P4 / P13 | Not implemented |
-| BRF-07 | [Brief] Rule 1 | Never invent data. Sample data lives in seed files, carries `is_sample=1` and shows a "SAMPLE DATA" badge | C | BRF-02 | P1 / P11 | Not implemented |
+| BRF-07 | [Brief] Rule 1 | Never invent data. The app holds no sample data; fictional data exists only in test fixtures (changed 2026-12-10) | C | BRF-02 | P1 / P11 | Not implemented |
 | BRF-08 | [Brief] Rule 2 | NPTEL data comes from manual entry or CSV/Excel import, with `last_verified_date` and a verified/sample flag | F | BRF-02, Q-05 | P5 | Not implemented |
 | BRF-09 | [Brief] Rule 3 | PDF extraction is a draft. Faculty review and approve it before AI use. Failures are shown, never fabricated | F | SYN-03 | P4 | Not implemented |
 | BRF-10 | [Brief] Rule 4 | Strong/partial/weak similarity thresholds are configurable and evaluated against faculty labels | F | SYN-12 | P6 | Not implemented |

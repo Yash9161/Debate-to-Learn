@@ -16,7 +16,6 @@ Nothing is ticked yet. An item is ticked only when it meets the Definition of Do
 - [x] View a learning path in prerequisite order (SYN-17) — P9
 - [x] View the Honours eligibility recommendation, rule by rule, with an "Awaiting institutional confirmation" note while the rules are placeholders (SYN-11, BRF-14) — P10
 - [x] View a dashboard: CGPA, gaps, recommendations, Honours and path at a glance, with charts (SYN-10) — P11
-- [ ] See the "SAMPLE DATA" badge wherever sample records are shown (BRF-07)
 - [x] (I) Rate explanation quality (1–5), used for the SYN-27 metric — P13
 
 ## Faculty
@@ -51,7 +50,6 @@ Nothing is ticked yet. An item is ticked only when it meets the Definition of Do
 - [x] View a system dashboard: users, data, freshness, evidence, runs, paths, matching, Honours, 14-day activity (BRF-19, I) — P11
 - [x] Check model status: loaded, missing, offline-install instructions (BRF-18) — P6
 - [x] Run the evaluation report: P/R/F1, P@K, NDCG@K, path feasibility, agreement (SYN-24…28) — P13
-- [ ] Load or clear sample (seed) data (BRF-07)
 
 ## AI engine
 - [x] Load all-MiniLM-L6-v2 from local `models/`, with a one-time download fallback (BRF-18) — P6

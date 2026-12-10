@@ -38,7 +38,7 @@ These are not defects in the current scope, but you should know about them befor
 2. **Plain HTTP and the development server.** `run.py` uses the Flask/Werkzeug server bound to `127.0.0.1`. That is fine for a single-machine demo. For a LAN or internet deployment, use a production WSGI server behind HTTPS and set `SESSION_COOKIE_SECURE=1`.
 3. **Dependency vulnerability audit not run.** `pip-audit` is not installed and was not added without approval. Run it before any deployment: `pip install pip-audit` then `pip-audit -r requirements.txt`.
 4. **No account lockout or CAPTCHA** beyond the rate limit. The rate limit slows guessing but does not lock accounts.
-5. **Sample accounts share one password** (`SAMPLE_USER_PASSWORD` in `.env`). Remove the sample data (`python database/seed_sample_data.py --remove`) before real use.
+5. **Sample accounts shared one password** (resolved 2026-12-10): all sample data and accounts were removed by migration 015, and the seed script no longer exists.
 6. **Debug mode** must stay off (`FLASK_DEBUG=0`); the debugger allows code execution if exposed.
 
 ## Fixed in this review
