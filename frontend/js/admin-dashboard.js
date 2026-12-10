@@ -2,7 +2,7 @@
 (function () {
   const { el, statCard, chartCard, colors: C, plural } = DLE;
   const SYL = [["approved", "Approved"], ["draft", "Draft"], ["extraction_failed", "Extraction failed"], ["rejected", "Rejected"]];
-  const FRESH = [["verified", "Verified", C.green], ["collected", "Collected", C.blue], ["stale", "Stale", C.amber], ["unverified", "Not verified", C.grey], ["sample", "Sample", "#e3c77a"]];
+  const FRESH = [["verified", "Verified", C.green], ["collected", "Collected", C.blue], ["stale", "Stale", C.amber], ["unverified", "Not verified", C.grey], ["sample", "Sample", C.sample]];
   const AVAIL = [["running", "Running", C.green], ["upcoming", "Upcoming", C.blue], ["self_paced", "Self-paced", C.cyan], ["ended", "Ended", C.body], ["unknown", "Unknown", C.grey]];
   const PATHS = [["feasible", "Feasible", C.green], ["feasible_with_unknowns", "With unknowns", C.amber], ["infeasible", "Not feasible", C.red], ["empty", "Empty", C.grey]];
 

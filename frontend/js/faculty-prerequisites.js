@@ -89,7 +89,7 @@ DLE.initShell("faculty").then(async () => {
   const dst = endPicker("Is required before", "nptel_course");
   const note = el("input", { class: "form-control", maxlength: 500, placeholder: "e.g. NPTEL course page" });
   const msg = el("div", { "aria-live": "assertive" });
-  const add = el("button", { class: "btn btn-primary", type: "submit" }, DLE.icon("plus-lg"), "Add prerequisite");
+  const add = el("button", { class: "btn btn-primary", type: "submit" }, DLE.icon("plus"), "Add prerequisite");
   const form = el("form", { novalidate: true },
     el("p", { class: "small text-secondary" }, "Read as: the first item is required before the second. Links that would create a cycle are refused."),
     el("div", { class: "row g-3" }, src.node, dst.node,

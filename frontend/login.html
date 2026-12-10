@@ -4,24 +4,32 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sign in · DeepLearnEdu</title>
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/assets/brand/favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png">
+  <link rel="preload" href="/assets/vendor/inter-5.3.1/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/assets/vendor/bootstrap-5.3.9/css/bootstrap.min.css">
   <link rel="stylesheet" href="/css/app.css">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to main content</a>
+  <header class="site-header">
+    <div class="site-header-inner">
+      <a class="app-logo" href="/" aria-label="DeepLearnEdu home">
+        <picture>
+          <source media="(min-width: 480px)" srcset="/assets/brand/logo.webp" width="758" height="96">
+          <img src="/assets/brand/logo-symbol.webp" width="234" height="96" alt="DeepLearnEdu">
+        </picture>
+      </a>
+    </div>
+  </header>
   <main class="auth-wrap" id="main" tabindex="-1">
     <div class="w-100">
-      <a class="d-flex align-items-center justify-content-center gap-2 fw-semibold text-decoration-none text-reset mb-4" href="/">
-        <span class="app-brand-mark" aria-hidden="true">DL</span> DeepLearnEdu
-      </a>
       <div class="auth-card mx-auto">
-        <h1 class="h2 mb-1">Sign in</h1>
-        <p class="text-secondary small mb-4">Use the account your administrator gave you. Students see their progress and recommended NPTEL courses;
-          faculty and administrators manage syllabi, records and recommendations.</p>
+        <h1 class="mb-2">Sign in</h1>
+        <p class="text-secondary mb-4">Use the account your administrator gave you.</p>
         <div id="login-error" class="alert alert-danger d-none" role="alert"></div>
         <form id="login-form" novalidate>
-          <div class="mb-3">
+          <div class="mb-4">
             <label for="username" class="form-label">Username</label>
             <input id="username" name="username" class="form-control" autocomplete="username" required maxlength="64" autofocus
                    aria-describedby="username-err">
@@ -35,11 +43,13 @@
           </div>
           <button id="login-submit" type="submit" class="btn btn-primary w-100">Sign in</button>
         </form>
+        <p class="small text-secondary mt-4 mb-0">Forgot your password? Ask your administrator to reset it.</p>
       </div>
-      <p class="text-center small mt-4 mb-0"><a href="/">System status</a></p>
+      <p class="text-center small mt-4 mb-0"><a href="/">About DeepLearnEdu and system status</a></p>
     </div>
   </main>
   <script src="/js/api.js"></script>
+  <script src="/js/ui.js"></script>
   <script src="/js/login.js"></script>
 </body>
 </html>

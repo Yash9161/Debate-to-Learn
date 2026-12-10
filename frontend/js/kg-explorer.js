@@ -4,10 +4,11 @@ DLE.initShell(document.body.dataset.role).then(async () => {
   const page = document.getElementById("page");
   const SVGNS = "http://www.w3.org/2000/svg";
   const TYPE = {
-    department: ["#171717", "Department"], program: ["#4d4d4d", "Program"], course: ["#171717", "Course"],
-    syllabus_version: ["#6b6b6b", "Syllabus version"], topic: ["#0070f3", "Topic"], outcome: ["#0761d1", "Outcome"],
-    faculty: ["#ab570a", "Faculty"], student: ["#f5a623", "Student"], nptel_course: ["#ee0000", "NPTEL course"],
-    nptel_module: ["#eb367f", "NPTEL module"],
+    department: [DLE.token("--color-brand-navy"), "Department"], program: [DLE.token("--color-text-secondary"), "Program"],
+    course: [DLE.token("--color-brand-navy"), "Course"], syllabus_version: [DLE.token("--color-text-muted"), "Syllabus version"],
+    topic: [DLE.token("--color-action"), "Topic"], outcome: [DLE.token("--color-brand-blue"), "Outcome"],
+    faculty: [DLE.token("--color-warning"), "Faculty"], student: [DLE.token("--color-success"), "Student"],
+    nptel_course: [DLE.token("--color-danger"), "NPTEL course"], nptel_module: [DLE.token("--edge-danger"), "NPTEL module"],
   };
 
   // ---------------------------------------------------------------- summary
@@ -110,7 +111,7 @@ DLE.initShell(document.body.dataset.role).then(async () => {
     for (const e of g.edges) {
       const [x1, y1] = pos[e.src] || [cx, cy];
       const [x2, y2] = pos[e.dst] || [cx, cy];
-      const line = svg("line", { x1, y1, x2, y2, stroke: "#d4d4d4", "stroke-width": 1 });
+      const line = svg("line", { x1, y1, x2, y2, stroke: DLE.token("--color-border"), "stroke-width": 1 });
       line.append(svg("title", {}, e.type));
       root.append(line);
     }
@@ -121,7 +122,7 @@ DLE.initShell(document.body.dataset.role).then(async () => {
       grp.append(svg("circle", { cx: x, cy: y, r: isFocus ? 11 : 7, fill: TYPE[n.type][0], stroke: "#fff", "stroke-width": 2 }));
       const label = n.label.length > 26 ? n.label.slice(0, 25) + "…" : n.label;
       grp.append(svg("text", { x, y: y + (isFocus ? 26 : 19), "text-anchor": "middle", "font-size": isFocus ? 12 : 10,
-        fill: "#171717", "font-weight": isFocus ? 600 : 400 }, label));
+        fill: DLE.token("--color-text-primary"), "font-weight": isFocus ? 600 : 400 }, label));
       grp.append(svg("title", {}, `${TYPE[n.type][1]}: ${n.label}`));
       grp.addEventListener("click", () => show(n.key));
       grp.addEventListener("keydown", (ev) => { if (ev.key === "Enter") show(n.key); });

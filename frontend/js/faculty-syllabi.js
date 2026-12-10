@@ -22,7 +22,7 @@ DLE.initShell("faculty").then(async () => {
   const period = el("select", { class: "form-select", name: "effective_period_id" }, el("option", { value: "" }, "—"));
   DLE.api("/api/periods").then((r) => { for (const p of r.ok ? r.data.items : []) period.append(el("option", { value: p.id }, `${p.code} – ${p.label}`)); });
   const file = el("input", { class: "form-control", type: "file", name: "file", accept: "application/pdf,.pdf" });
-  const uploadBtn = el("button", { class: "btn btn-primary", type: "button" }, DLE.icon("file-earmark-pdf"), "Upload PDF and extract");
+  const uploadBtn = el("button", { class: "btn btn-primary", type: "button" }, DLE.icon("file-text"), "Upload PDF and extract");
   const manualBtn = el("button", { class: "btn btn-outline-secondary", type: "button" }, "Create empty draft");
   const form = el("form", { novalidate: true },
     el("div", { class: "row g-3" },

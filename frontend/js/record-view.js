@@ -42,7 +42,7 @@
       const actions = el("td", { class: "text-end text-nowrap", "data-label": "" });
       if (opts.onEditEnrolment) {
         actions.append(el("button", { class: "btn btn-outline-secondary btn-sm me-1", type: "button", "aria-label": `Grade ${e.course_code}`, onclick: () => opts.onEditEnrolment(e) }, icon("pencil"), "Grade"),
-          el("button", { class: "btn btn-outline-danger btn-sm", type: "button", "aria-label": `Delete enrolment in ${e.course_code}`, onclick: () => opts.onDeleteEnrolment(e) }, icon("trash"), "Delete"));
+          el("button", { class: "btn btn-outline-danger btn-sm", type: "button", "aria-label": `Delete enrolment in ${e.course_code}`, onclick: () => opts.onDeleteEnrolment(e) }, icon("trash-2"), "Delete"));
       }
       tbody.append(el("tr", {},
         el("td", {}, e.period_code), el("td", {}, `${e.course_code} – ${e.course_title}`, e.is_sample ? sampleBadge() : null),

@@ -9,6 +9,7 @@ DLE.initShell("admin").then((me) => {
     m.body.append(msg,
       el("p", { class: "small text-secondary" }, "Leave empty to generate a temporary password. The user must change it at next sign-in, and their current sessions end."),
       el("label", { class: "form-label", for: "admin-set-pw" }, "New password"), input);
+    DLE.passwordToggle(input);
     const go = el("button", { class: "btn btn-primary", type: "button" }, "Set password");
     m.footer.append(el("button", { class: "btn btn-secondary", type: "button", "data-bs-dismiss": "modal" }, "Cancel"), go);
     go.addEventListener("click", async () => {

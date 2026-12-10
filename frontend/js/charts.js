@@ -3,14 +3,17 @@
 // A chart is drawn only when at least two categories have data; otherwise the figures are shown as text.
 (function () {
   const { el } = DLE;
-  // Palette follows the theme: one accent, state colours, neutrals. Keys kept for existing callers.
-  const C = { ink: "#1b1f24", body: "#57606a", mute: "#8c959f", hairline: "#e2e5e9", blue: "#1f5fbf",
-    blueSoft: "#a9c4ec", red: "#cf222e", amber: "#d4a72c", grey: "#c2c8cf", cyan: "#6e9ad8", green: "#1a7f37" };
+  // Palette from the design tokens (navy / blue / neutrals, state colours only for state). Keys kept for existing callers.
+  const t = DLE.token;
+  const C = { ink: t("--color-text-primary"), body: t("--color-text-secondary"), mute: t("--color-text-muted"), hairline: t("--color-border"),
+    navy: t("--color-brand-navy"), blue: t("--color-action"), blueSoft: t("--color-brand-blue"), cyan: t("--color-brand-blue"),
+    red: t("--color-danger"), amber: t("--color-warning"), green: t("--color-success"), grey: t("--color-text-muted"),
+    sample: t("--edge-warning"), surface: t("--color-surface") };
   DLE.colors = C;
 
   if (window.Chart) {
     Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
-    Chart.defaults.font.size = 12;
+    Chart.defaults.font.size = 12;   // --fs-caption
     Chart.defaults.color = C.body;
     Chart.defaults.borderColor = C.hairline;
     Chart.defaults.plugins.legend.labels.boxWidth = 10;
@@ -50,7 +53,7 @@
       new Chart(canvas, {
         type: cfg.type,
         data: { labels: cfg.labels, datasets: cfg.datasets.map((d) => ({
-          label: d.label, data: d.data, backgroundColor: d.colors || d.color || C.blue, borderColor: doughnut ? "#fff" : (d.border || d.color || C.blue),
+          label: d.label, data: d.data, backgroundColor: d.colors || d.color || C.blue, borderColor: doughnut ? C.surface : (d.border || d.color || C.blue),
           borderWidth: doughnut ? 2 : (cfg.type === "line" ? 2 : 0), borderRadius: cfg.type === "bar" ? 2 : 0, tension: 0,
           pointRadius: cfg.type === "line" ? 2 : 0, fill: false, maxBarThickness: 36 })) },
         options: {
@@ -68,7 +71,7 @@
   };
 
   DLE.statCard = function (label, value, note, opts = {}) {
-    return el("div", { class: opts.col || "col-6 col-lg-3" }, el("div", { class: "stat-card" },
+    return el("div", { class: "col" in opts ? opts.col : "col-6 col-lg-3" }, el("div", { class: "stat-card" },
       el("div", { class: "stat-label" }, label),
       el("div", { class: "stat-value" + (opts.muted ? " muted" : "") }, value),
       note ? el("div", { class: "stat-note" }, note) : null));

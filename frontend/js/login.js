@@ -3,6 +3,7 @@
   const form = document.getElementById("login-form");
   const errorBox = document.getElementById("login-error");
   const submit = document.getElementById("login-submit");
+  DLE.passwordToggle(form.password);
 
   function showError(msg) {
     errorBox.textContent = msg;

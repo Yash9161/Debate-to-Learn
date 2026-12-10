@@ -55,7 +55,7 @@ DLE.initShell("faculty").then(() => {
     const priority = el("select", { class: "form-select", name: "priority" },
       el("option", { value: 1 }, "Low"), el("option", { value: 2 }, "Medium"), el("option", { value: 3 }, "High"));
     const note = el("input", { class: "form-control", name: "note", maxlength: 500 });
-    const add = el("button", { class: "btn btn-primary", type: "submit" }, DLE.icon("plus-lg"), "Flag topic");
+    const add = el("button", { class: "btn btn-primary", type: "submit" }, DLE.icon("plus"), "Flag topic");
     const msg = el("div", { "aria-live": "assertive" });
     const form = el("form", { novalidate: true },
       el("div", { class: "row g-3 align-items-start" },
