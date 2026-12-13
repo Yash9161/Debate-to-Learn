@@ -458,26 +458,74 @@ def _count(conn, sql: str, *params) -> int:
     return conn.execute(sql, params).fetchone()[0]
 
 
+def _student_removal_counts(conn, student_id: int) -> dict:
+    return {
+        "enrolments": _count(conn, "SELECT COUNT(*) FROM enrolments WHERE student_id = ?", student_id),
+        "topic_marks": _count(conn, "SELECT COUNT(*) FROM topic_evidence WHERE student_id = ?", student_id),
+        "recommendation_runs": _count(conn, "SELECT COUNT(*) FROM recommendation_runs WHERE student_id = ?", student_id),
+        "learning_paths": _count(conn, "SELECT COUNT(*) FROM learning_paths WHERE student_id = ?", student_id),
+    }
+
+
+def _delete_student_rows(conn, s, removed: dict, *, admin_id: int, bulk: bool = False) -> None:
+    """Delete one student inside the caller's transaction and log it."""
+    uid = s["user_id"]
+    conn.execute("DELETE FROM explanation_ratings WHERE rated_by = ?", (uid,))   # the student's own ratings
+    conn.execute("DELETE FROM students WHERE id = ?", (s["id"],))                 # cascades the rows counted in `removed`
+    conn.execute("DELETE FROM users WHERE id = ?", (uid,))
+    details = {"roll_no": s["roll_no"], "username": s["username"], **removed}
+    if bulk:
+        details["bulk"] = True
+    log_event(conn, "student_deleted", user_id=admin_id, entity_type="student", entity_id=s["id"], details=details)
+
+
 def delete_student(conn, student_id: int, *, admin_id: int) -> dict:
     """Permanently delete a student: the profile, the login account and everything recorded about the student
     (enrolments, topic-level marks, recommendations, learning paths, the student's own ratings). Admin only."""
     s = academic.get_student(conn, student_id)
     if s is None:
         raise not_found("Student")
-    uid = s["user_id"]
-    removed = {
-        "enrolments": _count(conn, "SELECT COUNT(*) FROM enrolments WHERE student_id = ?", student_id),
-        "topic_marks": _count(conn, "SELECT COUNT(*) FROM topic_evidence WHERE student_id = ?", student_id),
-        "recommendation_runs": _count(conn, "SELECT COUNT(*) FROM recommendation_runs WHERE student_id = ?", student_id),
-        "learning_paths": _count(conn, "SELECT COUNT(*) FROM learning_paths WHERE student_id = ?", student_id),
-    }
+    removed = _student_removal_counts(conn, student_id)
     with transaction(conn):
-        conn.execute("DELETE FROM explanation_ratings WHERE rated_by = ?", (uid,))   # the student's own ratings
-        conn.execute("DELETE FROM students WHERE id = ?", (student_id,))              # cascades the rows listed above
-        conn.execute("DELETE FROM users WHERE id = ?", (uid,))
-        log_event(conn, "student_deleted", user_id=admin_id, entity_type="student", entity_id=student_id,
-                  details={"roll_no": s["roll_no"], "username": s["username"], **removed})
+        _delete_student_rows(conn, s, removed, admin_id=admin_id)
     return {"deleted": True, "removed": removed}
+
+
+BULK_DELETE_MAX = 5000
+
+
+def delete_students(conn, data: Any, *, admin_id: int) -> dict:
+    """Permanently delete several students at once (the admin's "Delete selected" / "Delete all").
+
+    Body: {"ids": [student ids]}. All-or-nothing: if any id is unknown, nothing is deleted. Each student is removed
+    exactly as delete_student does and gets its own activity-log entry; one extra entry records the bulk action."""
+    if not isinstance(data, dict):
+        raise ServiceError("invalid_request", "Request body must be a JSON object.")
+    ids = data.get("ids")
+    if not isinstance(ids, list) or not ids:
+        raise FieldError("ids", "Select at least one student.")
+    if len(ids) > BULK_DELETE_MAX:
+        raise FieldError("ids", f"At most {BULK_DELETE_MAX} students can be deleted at once.")
+    if any(isinstance(i, bool) or not isinstance(i, int) or i < 1 for i in ids):
+        raise FieldError("ids", "Student ids must be positive whole numbers.")
+    ids = list(dict.fromkeys(ids))                                                # drop duplicates, keep order
+    students, missing = [], []
+    for sid in ids:
+        s = academic.get_student(conn, sid)
+        (students.append(s) if s is not None else missing.append(sid))
+    if missing:
+        raise ServiceError("not_found", f"{len(missing)} of the selected students no longer exist. "
+                           "Reload the list and try again; nothing was deleted.", 404)
+    totals = {"enrolments": 0, "topic_marks": 0, "recommendation_runs": 0, "learning_paths": 0}
+    with transaction(conn):
+        for s in students:
+            removed = _student_removal_counts(conn, s["id"])
+            for k, v in removed.items():
+                totals[k] += v
+            _delete_student_rows(conn, s, removed, admin_id=admin_id, bulk=True)
+        log_event(conn, "students_bulk_deleted", user_id=admin_id, entity_type="student", entity_id=None,
+                  details={"count": len(students), "roll_nos": [s["roll_no"] for s in students], **totals})
+    return {"deleted": len(students), "removed": totals}
 
 
 def delete_faculty(conn, faculty_id: int, *, admin_id: int) -> dict:
