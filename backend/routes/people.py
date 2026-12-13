@@ -106,6 +106,13 @@ def students_delete(student_id: int):
     return jsonify(academic_service.delete_student(get_db(), student_id, admin_id=g.user["id"]))
 
 
+@bp.post("/students/bulk-delete")
+@role_required("admin")
+def students_bulk_delete():
+    """Permanently delete the selected students (all-or-nothing). Body: {"ids": [...]}."""
+    return jsonify(academic_service.delete_students(get_db(), json_body(), admin_id=g.user["id"]))
+
+
 @bp.get("/students/<int:student_id>/record")
 @role_required("admin", "faculty")
 def students_record(student_id: int):

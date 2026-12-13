@@ -634,3 +634,6 @@ body.has-bottom-nav .app-content > main.container { padding-bottom: calc(var(--b
     transition-duration: 0.01ms !important; }
   .btn.is-busy::before { animation: none; border-right-color: currentColor; opacity: .6; }
 }
+
+/* Row selection column for bulk actions (DLE.crud bulkDelete). */
+.table .col-select { width: 2.5rem; }
