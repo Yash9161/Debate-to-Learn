@@ -93,6 +93,12 @@ echo [5/5] Starting DeepLearnEdu at %APP_URL%
 echo       The browser opens by itself. Keep this window open; press Ctrl+C here to stop the app.
 set "DLE_OPEN_BROWSER=1"
 "%VPY%" run.py
+rem Exit code 3: another copy of the app already uses the port (message printed above). Keep the window open.
+if "%ERRORLEVEL%"=="3" (
+  echo.
+  pause
+  endlocal & exit /b 3
+)
 goto :end
 
 :smoke
