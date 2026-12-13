@@ -92,3 +92,66 @@ def test_a_faculty_member_without_history_is_deleted_with_assignments_and_needs(
     assert _q(db, "SELECT COUNT(*) FROM courses") == 3                                           # the course itself stays
     assert _q(db, "SELECT COUNT(*) FROM activity_log WHERE action = 'faculty_deleted'") == 1
     assert env["admin"].delete(f"/api/faculty/{fid}").status_code == 404
+
+
+# ---------------------------------------------------------------- bulk delete (select all / delete selected)
+def _all_student_ids(db):
+    c = connect(db)
+    try:
+        return [r[0] for r in c.execute("SELECT id FROM students ORDER BY id")]
+    finally:
+        c.close()
+
+
+def test_bulk_delete_removes_only_the_selected_students(env):
+    db = env["db"]
+    sid1, sid2 = _student_id(db, "FX-0001"), _student_id(db, "FX-0002")
+    keep = _student_id(db, "FX-0003")
+    res = env["admin"].post("/api/students/bulk-delete", {"ids": [sid1, sid2, sid1]})   # duplicate ignored
+    assert res.status_code == 200, res.get_json()
+    body = res.get_json()
+    assert body["deleted"] == 2 and body["removed"]["topic_marks"] >= 4 and body["removed"]["enrolments"] >= 2
+    assert _all_student_ids(db) == [keep]
+    assert _q(db, "SELECT COUNT(*) FROM users WHERE username IN ('fx_student1', 'fx_student2')") == 0
+    assert _q(db, "SELECT COUNT(*) FROM topic_evidence WHERE student_id IN (?, ?)", sid1, sid2) == 0
+    assert _q(db, "SELECT COUNT(*) FROM activity_log WHERE action = 'student_deleted'") == 2
+    d = json.loads(_q(db, "SELECT details_json FROM activity_log WHERE action = 'students_bulk_deleted'"))
+    assert d["count"] == 2 and set(d["roll_nos"]) == {"FX-0001", "FX-0002"}
+
+
+def test_bulk_delete_of_every_student(env):
+    db = env["db"]
+    ids = _all_student_ids(db)
+    assert len(ids) == 3
+    res = env["admin"].post("/api/students/bulk-delete", {"ids": ids})
+    assert res.status_code == 200 and res.get_json()["deleted"] == 3
+    assert _q(db, "SELECT COUNT(*) FROM students") == 0
+    assert _q(db, "SELECT COUNT(*) FROM users WHERE role = 'student'") == 0
+    assert _q(db, "SELECT COUNT(*) FROM users WHERE username = 'fx_admin'") == 1                # other accounts untouched
+    assert env["admin"].get("/api/students").get_json()["items"] == []
+
+
+def test_bulk_delete_is_all_or_nothing_when_an_id_is_unknown(env):
+    db = env["db"]
+    ids = _all_student_ids(db)
+    res = env["admin"].post("/api/students/bulk-delete", {"ids": ids + [999999]})
+    assert res.status_code == 404 and "nothing was deleted" in res.get_json()["error"]
+    assert _all_student_ids(db) == ids
+    assert _q(db, "SELECT COUNT(*) FROM activity_log WHERE action LIKE 'student%deleted'") == 0
+
+
+@pytest.mark.parametrize("body", [{}, {"ids": []}, {"ids": "1,2"}, {"ids": [1, "x"]}, {"ids": [0]}, {"ids": [True]},
+                                  {"ids": [-3]}, {"ids": list(range(1, 5003))}, [1, 2]])
+def test_bulk_delete_rejects_invalid_input(env, body):
+    res = env["admin"].post("/api/students/bulk-delete", body)
+    assert res.status_code == 400
+    assert _q(env["db"], "SELECT COUNT(*) FROM students") == 3
+
+
+def test_only_an_admin_can_bulk_delete(env):
+    ids = _all_student_ids(env["db"])
+    for who in ("f1", "stu"):
+        assert env[who].post("/api/students/bulk-delete", {"ids": ids}).status_code == 403
+    anon = Api(env["app"].test_client())
+    assert anon.post("/api/students/bulk-delete", {"ids": ids}).status_code == 401
+    assert _q(env["db"], "SELECT COUNT(*) FROM students") == 3

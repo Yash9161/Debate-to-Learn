@@ -87,6 +87,7 @@ Reference data, faculty and student profiles, enrolments and academic records (C
 | `POST` | `/api/students` | admin |
 | `PATCH` | `/api/students/<int:student_id>` | admin |
 | `DELETE` | `/api/students/<int:student_id>` | admin (permanent: profile, account, enrolments, marks, recommendations, paths) |
+| `POST` | `/api/students/bulk-delete` | admin (body `{"ids": [...]}`; permanent, all-or-nothing: if any id is unknown nothing is deleted; used by Select all / Delete selected on the Students page) |
 | `GET` | `/api/students/<int:student_id>/record` | admin, faculty |
 
 ## Syllabi

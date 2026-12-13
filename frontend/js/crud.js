@@ -1,5 +1,6 @@
 // Generic list + add/edit/delete section backed by a JSON API.
 // DLE.crud({ mount, title, listUrl, createUrl, itemUrl(row), columns, fields, canEdit, canDelete,
+//            bulkDelete: {url, plural, message(rows)}  (adds row checkboxes, select all and "Delete selected/all"),
 //            actions: [{label, onClick(row, reload), visible(row)}], onCreated(data, reload), emptyText, intro })
 // Lists show loading rows, an error state with retry and an empty state; on phones rows stack as labelled cards.
 // Forms validate inline before sending and show server field errors next to the field.
@@ -47,24 +48,54 @@
   DLE.crud = function (cfg) {
     const status = el("div");
     const tbody = el("tbody");
-    const cols = cfg.columns.length + 1;
+    const bulk = cfg.bulkDelete || null;
+    const cols = cfg.columns.length + 1 + (bulk ? 1 : 0);
     const singular = cfg.singular || "item";
     const addBtn = cfg.createUrl ? el("button", { class: "btn btn-primary btn-sm", type: "button" }, icon("plus"), "Add " + singular) : null;
     const count = el("span", { class: "small text-secondary", "data-count": "", "aria-live": "polite" });
+    const selected = new Set();
+    const pluralName = bulk ? (bulk.plural || cfg.title.toLowerCase()) : "";
+    const selectAll = bulk ? el("input", { class: "form-check-input", type: "checkbox", "data-select-all": "", id: DLE.nextId("select-all") }) : null;
+    const selectAllWrap = bulk ? el("div", { class: "form-check mb-0" }, selectAll,
+      el("label", { class: "form-check-label small", for: selectAll.id }, `Select all ${pluralName}`)) : null;
+    const bulkBtn = bulk ? el("button", { class: "btn btn-outline-danger btn-sm", type: "button", disabled: true, "data-bulk-delete": "" }) : null;
     const table = el("table", { class: "table table-hover align-middle table-stack" },
-      el("thead", {}, el("tr", {}, cfg.columns.map((c) => el("th", { scope: "col" }, c.label)),
+      el("thead", {}, el("tr", {}, bulk ? el("th", { scope: "col", class: "col-select" }, DLE.visuallyHidden("Select")) : null,
+        cfg.columns.map((c) => el("th", { scope: "col" }, c.label)),
         el("th", { scope: "col", class: "text-end" }, DLE.visuallyHidden("Actions")))),
       tbody);
     const section = el("section", { class: "card mb-4" },
       el("div", { class: "card-body" },
         el("div", { class: "d-flex align-items-center flex-wrap gap-2 mb-2" },
-          el("h2", { class: "h5 mb-0 me-2" }, cfg.title), count, el("div", { class: "ms-auto" }, addBtn)),
+          el("h2", { class: "h5 mb-0 me-2" }, cfg.title), count, el("div", { class: "ms-auto d-flex flex-wrap align-items-center gap-2" }, selectAllWrap, bulkBtn, addBtn)),
         cfg.intro ? el("p", { class: "text-secondary small" }, cfg.intro) : null,
         status,
         DLE.scrollRegion(table, cfg.title)));
     cfg.mount.append(section);
 
     let rowsCache = [];
+    const rowBoxes = new Map();   // row id -> checkbox
+
+    function syncSelection() {
+      if (!bulk) return;
+      const n = selected.size, total = rowsCache.length;
+      selectAll.checked = total > 0 && n === total;
+      selectAll.indeterminate = n > 0 && n < total;
+      selectAll.disabled = total === 0;
+      bulkBtn.disabled = n === 0;
+      bulkBtn.replaceChildren(icon("trash-2"), n > 0 && n === total ? `Delete all ${plural(n, singular)}` : `Delete selected (${n})`);
+    }
+
+    if (bulk) {
+      selectAll.addEventListener("change", () => {
+        selected.clear();
+        if (selectAll.checked) rowsCache.forEach((r) => selected.add(r.id));
+        rowBoxes.forEach((box, id) => { box.checked = selected.has(id); });
+        syncSelection();
+      });
+      bulkBtn.addEventListener("click", () => bulkRemove());
+      syncSelection();
+    }
 
     async function reload() {
       DLE.skeletonRows(tbody, cols, 3);
@@ -77,11 +108,15 @@
       }
       status.replaceChildren();
       rowsCache = res.data.items;
+      rowBoxes.clear();
+      const ids = new Set(rowsCache.map((r) => r.id));
+      for (const id of [...selected]) if (!ids.has(id)) selected.delete(id);   // forget rows that are gone
       const total = res.data.total;
       count.textContent = total !== undefined && total > rowsCache.length
         ? `Showing ${rowsCache.length} of ${total}; search or filter to narrow`
         : plural(rowsCache.length, "record");
       tbody.replaceChildren();
+      syncSelection();
       if (!rowsCache.length) {
         DLE.tableMessage(tbody, cols, DLE.emptyState(cfg.emptyTitle || `No ${cfg.title.toLowerCase()} yet`, cfg.emptyText || null,
           addBtn ? el("button", { class: "btn btn-sm btn-outline-secondary", type: "button", onclick: () => openForm(null) }, icon("plus"), "Add " + singular) : null));
@@ -109,7 +144,15 @@
           buttons.append(el("button", { class: "btn btn-sm btn-outline-danger", type: "button", "aria-label": `Delete ${name}`, onclick: () => remove(row, name) },
             icon("trash-2"), "Delete"));
         }
-        tbody.append(el("tr", {}, cells, el("td", { class: "text-end", "data-label": "" }, buttons)));
+        let pick = null;
+        if (bulk) {
+          const box = el("input", { class: "form-check-input", type: "checkbox", "aria-label": `Select ${name}` });
+          box.checked = selected.has(row.id);
+          box.addEventListener("change", () => { box.checked ? selected.add(row.id) : selected.delete(row.id); syncSelection(); });
+          rowBoxes.set(row.id, box);
+          pick = el("td", { class: "col-select", "data-label": "Select" }, box);
+        }
+        tbody.append(el("tr", {}, pick, cells, el("td", { class: "text-end", "data-label": "" }, buttons)));
       }
     }
 
@@ -131,6 +174,50 @@
         return;
       }
       DLE.toast(`Deleted ${name}.`);
+      reload();
+    }
+
+    // Bulk delete: the admin must type DELETE, because this cannot be undone.
+    function confirmBulk(rows) {
+      return new Promise((resolve) => {
+        const all = rows.length === rowsCache.length;
+        const m = modal(all ? `Delete all ${plural(rows.length, singular)}?` : `Delete ${plural(rows.length, singular)}?`);
+        let answer = false;
+        const names = rows.slice(0, 10).map((r) => {
+          const n = r.full_name || r.name || r.title || r.code || r.username || ("#" + r.id);
+          return el("li", {}, r.roll_no ? `${n} (${r.roll_no})` : n);
+        });
+        const more = rows.length > 10 ? el("li", { class: "text-secondary" }, `…and ${rows.length - 10} more`) : null;
+        const input = el("input", { class: "form-control", id: DLE.nextId("bulk-confirm"), autocomplete: "off", spellcheck: "false" });
+        const ok = el("button", { class: "btn btn-danger", type: "button", disabled: true }, all ? "Delete all" : "Delete selected");
+        input.addEventListener("input", () => { ok.disabled = input.value.trim() !== "DELETE"; });
+        input.addEventListener("keydown", (e) => { if (e.key === "Enter" && !ok.disabled) ok.click(); });
+        ok.addEventListener("click", () => { answer = true; m.hide(); });
+        m.body.append(
+          el("p", {}, bulk.message ? bulk.message(rows) : "These records are removed permanently. This cannot be undone."),
+          el("ul", { class: "small mb-3" }, names, more),
+          el("label", { class: "form-label", for: input.id }, "Type DELETE to confirm"), input);
+        m.footer.append(el("button", { class: "btn btn-outline-secondary", type: "button", "data-bs-dismiss": "modal" }, "Cancel"), ok);
+        m.node.addEventListener("shown.bs.modal", () => input.focus());
+        m.node.addEventListener("hidden.bs.modal", () => { m.node.remove(); resolve(answer); });
+        m.show();
+      });
+    }
+
+    async function bulkRemove() {
+      const rows = rowsCache.filter((r) => selected.has(r.id));
+      if (!rows.length) return;
+      if (!(await confirmBulk(rows))) return;
+      const res = await DLE.busy(bulkBtn, () => DLE.api(bulk.url, { method: "POST", body: { ids: rows.map((r) => r.id) } }));
+      if (!res.ok) {
+        syncSelection();
+        DLE.toast(res.data.error || "Delete failed. Nothing was deleted.", "danger");
+        if (res.status === 404) reload();
+        return;
+      }
+      selected.clear();
+      syncSelection();
+      DLE.toast(`Deleted ${plural(res.data.deleted, singular)}.`);
       reload();
     }
 
