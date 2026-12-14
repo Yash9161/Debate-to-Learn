@@ -11,7 +11,7 @@ import sqlite3
 from backend.ai import confidence as conf
 from backend.ai import explainer
 from backend.models import academic, rows
-from backend.services import recommendation_service
+from backend.services import access, recommendation_service
 from backend.services.errors import ServiceError, not_found
 
 
@@ -37,11 +37,10 @@ def _run_items(conn, run_id: int) -> list[dict]:
 
 
 def check_access(conn, viewer: sqlite3.Row, student_id: int) -> None:
-    if viewer["role"] in ("faculty", "admin"):
-        return
-    if viewer["role"] == "student" and academic.student_id_for_user(conn, viewer["id"]) == student_id:
-        return
-    raise ServiceError("forbidden", "You do not have permission to see this.", 403)
+    """Admin: anyone; faculty: students in their courses; student: themselves (services/access.py)."""
+    if not access.can_view_student(conn, viewer, student_id):
+        raise ServiceError("forbidden", access.FORBIDDEN if viewer["role"] == "faculty"
+                           else "You do not have permission to see this.", 403)
 
 
 def confidence_for(conn, item: dict, threshold_id: int | None) -> dict:

@@ -5,7 +5,7 @@ from flask import Blueprint, g, jsonify
 
 from backend.database.db import get_db
 from backend.models import academic
-from backend.services import prerequisite_service, recommendation_service
+from backend.services import access, prerequisite_service, recommendation_service
 from backend.services.errors import not_found
 from backend.utils.security import role_required
 from backend.utils.validation import json_body
@@ -40,13 +40,16 @@ def my_recommendations_run():
 @bp.get("/students/<int:student_id>/recommendations")
 @role_required("faculty", "admin")
 def student_recommendations(student_id: int):
-    return jsonify(recommendation_service.latest(get_db(), student_id))
+    conn = get_db()
+    access.require_student(conn, g.user, student_id)
+    return jsonify(recommendation_service.latest(conn, student_id))
 
 
 @bp.post("/students/<int:student_id>/recommendations/run")
 @role_required("faculty", "admin")
 def student_recommendations_run(student_id: int):
     conn = get_db()
+    access.require_student(conn, g.user, student_id)
     recommendation_service.run_for_student(conn, student_id, user_id=g.user["id"])
     return jsonify(recommendation_service.latest(conn, student_id)), 201
 

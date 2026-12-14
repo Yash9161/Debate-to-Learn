@@ -6,7 +6,7 @@ ALIGNS_TO edges come from the latest alignment run of each approved version, ban
 from __future__ import annotations
 
 from backend.ai import kg_builder
-from backend.services import prerequisite_service
+from backend.services import access, prerequisite_service
 from backend.services.errors import not_found
 from backend.services.fields import FieldError
 
@@ -137,8 +137,18 @@ def _node_json(g, k):
     return {"key": k, "type": d.get("type"), "label": d.get("label")}
 
 
-def node_detail(conn, node_key: str) -> dict:
+def _load_for(conn, user) -> "object":
+    """The graph as this user may see it: faculty see only student nodes of students in their courses."""
     g = load(conn)
+    visible = access.visible_student_ids(conn, user) if user is not None else None
+    if visible is not None:
+        g.remove_nodes_from([k for k, d in list(g.nodes(data=True))
+                             if d.get("type") == "student" and d.get("id") not in visible])
+    return g
+
+
+def node_detail(conn, node_key: str, *, user=None) -> dict:
+    g = _load_for(conn, user)
     if node_key not in g:
         raise not_found("Graph node")
     out = [{"type": kk, "direction": "out", "node": _node_json(g, v),
@@ -150,10 +160,10 @@ def node_detail(conn, node_key: str) -> dict:
     return {"node": _node_json(g, node_key), "edges": out + inc}
 
 
-def subgraph(conn, focus: str, depth: int) -> dict:
+def subgraph(conn, focus: str, depth: int, *, user=None) -> dict:
     if depth not in (1, 2):
         raise FieldError("depth", "Depth must be 1 or 2.")
-    g = load(conn)
+    g = _load_for(conn, user)
     if focus not in g:
         raise not_found("Graph node")
     keep, edges = kg_builder.neighbourhood(g, focus, depth=depth, limit=150)
@@ -161,8 +171,8 @@ def subgraph(conn, focus: str, depth: int) -> dict:
             "edges": [{"src": u, "dst": v, "type": kk} for u, v, kk in edges], "truncated": len(keep) >= 150}
 
 
-def search(conn, q: str, limit: int = 30) -> list[dict]:
-    g = load(conn)
+def search(conn, q: str, limit: int = 30, *, user=None) -> list[dict]:
+    g = _load_for(conn, user)
     ql = q.lower()
     hits = [_node_json(g, k) for k, d in g.nodes(data=True) if ql in str(d.get("label", "")).lower()]
     return hits[:limit]
