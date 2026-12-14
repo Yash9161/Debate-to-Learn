@@ -375,23 +375,30 @@ this spec, not a rewrite of it:
   Bootstrap's own parts (select caret, close button, option lists) are drawn for a dark background. `app.css` is unchanged,
   and the tokens keep their names: galaxy.css only gives them dark values, so Chart.js and the knowledge-graph SVG (which read
   tokens through `DLE.token`) follow without per-page changes. A test (`backend/tests/test_theme.py`) checks every page.
-- **Look:** a fixed deep-space backdrop (violet, cyan and magenta nebula gradients plus a three-layer CSS star field, no images
-  and no JavaScript); panels are frosted glass with a thin violet-to-cyan "facet" line on top; the primary button is a
+- **Look:** a fixed deep-space sky: violet, magenta and cyan nebula clouds, a milky-way band and a tiled CSS star field that
+  twinkles. In front of it (decorative `<div class="galaxy-sky" aria-hidden="true">` at the top of every `<body>`): a ringed
+  gas giant, a cratered moon, a small ice planet, a slowly turning spiral galaxy and four shooting stars that cross the sky
+  every 11 to 17 seconds. The artwork is four local SVG files in `frontend/assets/galaxy/` (no remote images, no JavaScript).
+  On signed-in pages the planets and galaxy are dimmer, so tables and forms keep the attention. Panels are frosted glass with a thin violet-to-cyan "facet" line on top; the primary button is a
   violet-to-teal crystal gradient; headings, figures and page titles use a pale lavender-to-cyan gradient; the active
   navigation item glows. On the home page the four "How it works" steps are numbered 01 to 04 ("zero to hero").
 - **Logo:** the supplied navy logo is shown unaltered on a light crystal plate so it stays readable on the dark header.
-- **Motion:** content rises in over 420ms, stars twinkle, the hero orb drifts. All of it stops with `prefers-reduced-motion`.
+- **Motion:** content rises in over 420ms, stars twinkle, planets drift, the galaxy turns, shooting stars cross. All of it
+  stops with `prefers-reduced-motion` (shooting stars are then hidden).
+- **Glass over planets:** panels sit on an 82%-opaque violet base, so even with the brightest part of a planet behind a
+  panel, secondary text stays at 4.96:1 or more and links at 4.89:1 or more. Text that sits straight on the sky gets a soft dark
+  halo (`text-shadow`).
 - **Fallbacks:** browsers without `backdrop-filter` get near-opaque panels; Windows high-contrast mode drops the gradient text.
-- **Contrast (WCAG 2.2 AA),** measured against the darkest and lightest backgrounds used (`#070B1F` sky, `#161C3A` glass):
+- **Contrast (WCAG 2.2 AA),** measured against the sky and a panel (values for an empty sky; see "Glass over planets" for the worst case):
 
-  | Text | Value | On sky | On glass |
+  | Text | Value | On sky `#08051C` | On a panel `#211940` |
   |---|---|---|---|
-  | Primary text | `#EEF2FF` | 17.4:1 | 14.9:1 |
-  | Secondary text | `#AAB4D8` | 9.5:1 | 8.1:1 |
-  | Muted (decorative only) | `#7F8AB3` | 5.8:1 | 4.9:1 |
-  | Links / action text | `#9DB0FF` | 9.4:1 | 8.0:1 |
-  | Success / warning / danger | `#4ADE80` / `#FBBF24` / `#FB7185` | 11.2 / 11.7 / 7.3 | 9.6 / 10.0 / 6.2 |
-  | Control borders (3:1 needed) | `#6B76A3` | 4.4:1 | 3.8:1 |
+  | Primary text | `#EEF2FF` | 17.9:1 | 14.7:1 |
+  | Secondary text | `#AAB4D8` | 9.8:1 | 8.0:1 |
+  | Muted (decorative only) | `#7F8AB3` | 5.9:1 | 4.8:1 |
+  | Links / action text | `#9DB0FF` | 9.6:1 | 7.9:1 |
+  | Success / warning / danger | `#4ADE80` / `#FBBF24` / `#FB7185` | 11.5 / 12.0 / 7.4 | 9.4 / 9.8 / 6.1 |
+  | Control borders (3:1 needed) | `#6B76A3` | 4.5:1 | 3.7:1 |
   | White on primary button, every gradient stop | `#6D28D9` to `#0E7490` | | 5.4:1 or more |
 
   axe-core (WCAG 2.0/2.1/2.2 A and AA) was run on all 25 pages at 1280px and 360px: one finding, on the course catalogue
