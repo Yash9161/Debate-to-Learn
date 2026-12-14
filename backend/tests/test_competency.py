@@ -151,7 +151,8 @@ def test_course_summary(env):
 
 def test_access_rules(env):
     assert env["stu1"].get(f"/api/students/{env['s2']}/competency").status_code == 403
-    assert env["f2"].get(f"/api/students/{env['s1']}/competency").status_code == 200
+    assert env["f1"].get(f"/api/students/{env['s1']}/competency").status_code == 200   # s1 takes FX201
+    assert env["f2"].get(f"/api/students/{env['s1']}/competency").status_code == 403   # nobody takes FX301
     assert env["admin"].get("/api/students/9999/competency").status_code == 404
 
 
