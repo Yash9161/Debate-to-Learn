@@ -251,6 +251,23 @@ Collects NPTEL and MIT OpenCourseWare courses from their official sites (robots.
 | `POST` | `/api/catalog/settings` | admin |
 | `GET` | `/api/catalog/status` | admin |
 
+## Course profiles and Auto match
+
+A course's description and picture, and **Auto match** against stored NPTEL / MIT OpenCourseWare courses. Faculty reach only the courses they are assigned to; admins reach every course (403 otherwise, 404 for an unknown course). Auto match compares the course's approved syllabus topics with each shortlisted external course's weekly outline (weight 0.6), the title and description with theirs (0.3), and the course picture with the external course's analysed video frames and title (0.1, only when a picture and the image model exist). Missing parts are left out and the other weights renormalised (`course_match.*` settings). Scores are cosine-based evidence, not proof of equivalence. A new run replaces earlier untouched suggestions; matches a person kept or removed keep their status, and removed courses are not suggested again.
+
+| Method | Path | Access |
+|---|---|---|
+| `PATCH` | `/api/course-matches/<int:match_id>` | faculty (own course), admin; body `{"status": "kept" \| "removed"}` |
+| `POST` | `/api/courses/<int:course_id>/auto-match` | faculty (own course), admin; returns suggestions, counts and notes |
+| `DELETE` | `/api/courses/<int:course_id>/image` | faculty (own course), admin |
+| `GET` | `/api/courses/<int:course_id>/image` | faculty (own course), admin |
+| `POST` | `/api/courses/<int:course_id>/image` | faculty (own course), admin; multipart `file` (PNG/JPG/WebP, magic bytes checked, `course_match.max_image_mb`) |
+| `GET` | `/api/courses/<int:course_id>/matches` | faculty (own course), admin |
+| `POST` | `/api/courses/<int:course_id>/matches` | faculty (own course), admin; body `{"nptel_course_id"}`: add by hand as kept |
+| `GET` | `/api/courses/<int:course_id>/profile` | faculty (own course), admin |
+| `PATCH` | `/api/courses/<int:course_id>/profile` | faculty (own course), admin; body `{"description"}` (max 4000) |
+| `POST` | `/api/faculty/me/courses` | faculty; body `{"code", "title", "credits", "period_id", "description"?}`: creates the course in the faculty member's department and assigns it to them |
+
 ## Multimodal AI (introduction-video evidence)
 
 Intro video, audio, picture or transcript per NPTEL / free course. Sources: NPTEL's own site (robots.txt checked, only
