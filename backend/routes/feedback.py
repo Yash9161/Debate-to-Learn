@@ -4,9 +4,7 @@ from __future__ import annotations
 from flask import Blueprint, g, jsonify
 
 from backend.database.db import get_db
-from backend.models import academic
-from backend.services import feedback_service, prerequisite_service
-from backend.services.errors import not_found
+from backend.services import access, feedback_service, prerequisite_service
 from backend.utils.security import role_required
 from backend.utils.validation import json_body
 
@@ -24,8 +22,7 @@ def give_feedback(rec_id: int):
 @role_required("faculty", "admin")
 def student_feedback(student_id: int):
     conn = get_db()
-    if academic.get_student(conn, student_id) is None:
-        raise not_found("Student")
+    access.require_student(conn, g.user, student_id)
     return jsonify(feedback_service.for_latest_run(conn, student_id, viewer_id=g.user["id"]))
 
 

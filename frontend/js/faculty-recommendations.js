@@ -7,7 +7,8 @@ DLE.initShell("faculty").then(async () => {
   const list = await DLE.api("/api/students");
   if (!list.ok) { page.replaceChildren(DLE.errorState(list.data.error, () => location.reload())); return; }
   if (!list.data.items.length) {
-    page.replaceChildren(DLE.emptyState("No students yet", "Students are added by an administrator on the Students page."));
+    page.replaceChildren(DLE.emptyState("No students in your courses",
+      "You see only students enrolled in a course you are assigned to teach. An administrator assigns courses and enrolments."));
     return;
   }
 
@@ -18,7 +19,8 @@ DLE.initShell("faculty").then(async () => {
   const tabsBox = el("div");
   page.replaceChildren(
     el("div", { class: "row mb-3" }, el("div", { class: "col-md-6 col-lg-5" },
-      DLE.field({ label: "Student", input: sel, hint: DLE.plural(list.data.items.length, "student"), cls: "mb-0" }))),
+      DLE.field({ label: "Student", input: sel, cls: "mb-0",
+      hint: `${DLE.plural(list.data.items.length, "student")} enrolled in your courses` }))),
     tabsBox);
 
   const sid = () => sel.value;

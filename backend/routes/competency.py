@@ -15,7 +15,7 @@ from werkzeug.utils import secure_filename
 
 from backend.database.db import get_db
 from backend.models import academic
-from backend.services import competency_service, import_service
+from backend.services import access, competency_service, import_service
 from backend.services.errors import not_found
 from backend.utils.security import role_required
 from backend.utils.validation import ValidationError, json_body, query_int
@@ -39,7 +39,9 @@ def my_competency():
 @bp.get("/students/<int:student_id>/competency")
 @role_required("faculty", "admin")
 def student_competency(student_id: int):
-    return jsonify(competency_service.student_competency(get_db(), student_id, viewer=g.user))
+    conn = get_db()
+    access.require_student(conn, g.user, student_id)
+    return jsonify(competency_service.student_competency(conn, student_id, viewer=g.user))
 
 
 @bp.get("/competency/courses/<int:course_id>")
