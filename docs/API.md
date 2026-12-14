@@ -163,6 +163,12 @@ Topic-level assessment records and competency summaries ("Insufficient evidence"
 
 Heuristic recommendations (not probabilities), explanations, why-not, learning paths, prerequisite edges and weight sets.
 
+Each recommended course also carries `multimodal` (the intro-video factor, its weight and per-gap speech / picture / fused
+values) and `modalities` (one entry per kind of input: `text`, `speech`, `visual`, `history`, `records`, `faculty`, each
+with `status` = `used` | `not_available` | `no_data`, a 0–1 `value` where one exists and a plain-language `summary`).
+The run carries `run.multimodal` (weight, models used, notes on skipped steps, score-history trends per gap topic).
+A course without analysed media gets no multimodal factor, so its score is exactly the text-only score.
+
 | Method | Path | Access |
 |---|---|---|
 | `GET` | `/api/config/weights` | faculty, admin |
@@ -243,6 +249,29 @@ Collects NPTEL and MIT OpenCourseWare courses from their official sites (robots.
 | `POST` | `/api/catalog/runs/<int:run_id>/stop` | admin |
 | `POST` | `/api/catalog/settings` | admin |
 | `GET` | `/api/catalog/status` | admin |
+
+## Multimodal AI (introduction-video evidence)
+
+Intro video, audio, picture or transcript per NPTEL / free course. Sources: NPTEL's own site (robots.txt checked, only
+the first `multimodal.analyse_seconds` are read), an upload, or YouTube title/description/thumbnail through the official
+YouTube Data API (`YOUTUBE_API_KEY`; nothing is downloaded from YouTube). `upload` takes multipart `kind`
+(`video` | `audio` | `image` | `transcript`) + `file`, checked by extension and magic bytes, up to
+`multimodal.max_upload_mb` (this route only). `analyse` runs the speech model (faster-whisper) and the image model
+(CLIP) where they are available and records why any step was skipped; it returns the item with `status` `analysed` or
+`failed`. `youtube` without a key returns `409 not_configured`; `find-on-nptel` returns `400` for a course without an
+nptel.ac.in link, `404` when NPTEL publishes no video file, `409` when robots.txt forbids it, `502` when NPTEL cannot be
+read or its layout changed.
+
+| Method | Path | Access |
+|---|---|---|
+| `DELETE` | `/api/media/<int:media_id>` | admin |
+| `POST` | `/api/media/<int:media_id>/analyse` | admin |
+| `GET` | `/api/media/courses/<int:course_id>` | faculty, admin |
+| `POST` | `/api/media/courses/<int:course_id>/find-on-nptel` | admin |
+| `POST` | `/api/media/courses/<int:course_id>/upload` | admin |
+| `POST` | `/api/media/courses/<int:course_id>/youtube` | admin |
+| `GET` | `/api/media/frames/<int:frame_id>` | faculty, admin |
+| `GET` | `/api/media/status` | faculty, admin |
 
 ## Dashboards
 

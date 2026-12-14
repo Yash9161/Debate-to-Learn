@@ -99,8 +99,8 @@ Not supported and **not tested**. The lock file and `run.bat` are for Windows x6
 |---|---|---|
 | `SECRET_KEY` | (empty) | Signs sign-in cookies. Use a long random value (`run.bat` generates one). If empty, the app starts with a temporary key and everyone is signed out whenever it restarts. |
 | `DATABASE_PATH` | `database/deeplearnedu.db` | The SQLite file, relative to the project folder. |
-| `UPLOAD_DIR` | `uploads` | Where uploaded syllabus PDFs are stored. |
-| `MAX_UPLOAD_MB` | `10` | Largest upload accepted. |
+| `UPLOAD_DIR` | `uploads` | Where uploaded syllabus PDFs and multimodal media (intro videos, pictures, transcripts, frame previews) are stored. |
+| `MAX_UPLOAD_MB` | `10` | Largest upload accepted (intro videos have their own limit, `multimodal.max_upload_mb`, default 300). |
 | `MODEL_DIR` | `models/all-MiniLM-L6-v2` | Where the matching model lives. |
 | `ALLOW_MODEL_DOWNLOAD` | `1` | `1` lets the app download the model the first time matching runs; `0` stops downloads (use on an offline PC). |
 | `FLASK_DEBUG` | `0` | Leave at `0`. `1` shows detailed errors and restarts on code changes. |
@@ -110,6 +110,7 @@ Not supported and **not tested**. The lock file and `run.bat` are for Windows x6
 | `SESSION_LIFETIME_MINUTES` | `120` | Sign-in expires after this many idle minutes. |
 | `DEMO_NOTICE` | (empty) | Optional text shown as a label on every page, for a demo on a database with fictional records. Leave empty for real use. |
 | `CATALOG_SCHEDULER` | `1` | While the app runs, collect the NPTEL / MIT OpenCourseWare catalogue when it is due. `0` turns it off. |
+| `YOUTUBE_API_KEY` | (empty) | Optional, free. A YouTube Data API v3 key, used only to read a linked intro video's title, description and thumbnail (Admin → *Multimodal AI*). Nothing is downloaded from YouTube. Create one in Google Cloud Console → APIs & Services → enable "YouTube Data API v3" → Credentials → API key. Empty = the YouTube option is switched off. |
 
 `run.bat` also sets `DLE_OPEN_BROWSER=1` for its own run so the browser opens by itself; you do not put it in `.env`.
 
