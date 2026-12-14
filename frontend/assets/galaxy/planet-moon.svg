@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 260" width="260" height="260">
+<defs>
+ <radialGradient id="m" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#E9D5FF"/><stop offset=".45" stop-color="#8B7FD6"/><stop offset="1" stop-color="#1E1B4B"/></radialGradient>
+ <radialGradient id="s" cx="30%" cy="28%" r="85%"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#05031A" stop-opacity=".9"/></radialGradient>
+ <radialGradient id="g" cx="50%" cy="50%" r="50%"><stop offset=".7" stop-color="#A78BFA" stop-opacity=".4"/><stop offset="1" stop-color="#A78BFA" stop-opacity="0"/></radialGradient>
+ <clipPath id="c"><circle cx="130" cy="130" r="95"/></clipPath>
+</defs>
+<circle cx="130" cy="130" r="128" fill="url(#g)"/>
+<circle cx="130" cy="130" r="95" fill="url(#m)"/>
+<g clip-path="url(#c)"><circle cx="120" cy="90" r="16" fill="#000" opacity=".16"/><circle cx="116.0" cy="86.0" r="12.8" fill="#fff" opacity=".06"/><circle cx="85" cy="150" r="10" fill="#000" opacity=".16"/><circle cx="82.5" cy="147.5" r="8.0" fill="#fff" opacity=".06"/><circle cx="160" cy="150" r="22" fill="#000" opacity=".16"/><circle cx="154.5" cy="144.5" r="17.6" fill="#fff" opacity=".06"/><circle cx="110" cy="190" r="8" fill="#000" opacity=".16"/><circle cx="108.0" cy="188.0" r="6.4" fill="#fff" opacity=".06"/><circle cx="175" cy="95" r="7" fill="#000" opacity=".16"/><circle cx="173.2" cy="93.2" r="5.6" fill="#fff" opacity=".06"/><circle cx="140" cy="120" r="5" fill="#000" opacity=".16"/><circle cx="138.8" cy="118.8" r="4.0" fill="#fff" opacity=".06"/></g>
+<circle cx="130" cy="130" r="95" fill="url(#s)"/>
+</svg>
