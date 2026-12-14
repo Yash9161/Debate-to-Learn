@@ -192,21 +192,21 @@ A course without analysed media gets no multimodal factor, so its score is exact
 | `POST` | `/api/students/<int:student_id>/recommendations/run` | faculty, admin |
 | `GET` | `/api/students/<int:student_id>/why-not/<int:nptel_id>` | faculty, admin |
 
-## Honours
+## Minor Degree
 
-Configurable Honours rule sets; placeholder until institutional confirmation.
+Configurable Minor Degree rule sets (this module replaced B.E. Honours on 2026-12-14; the old `/api/honours` routes are gone); placeholder until institutional confirmation.
 
 | Method | Path | Access |
 |---|---|---|
-| `DELETE` | `/api/honours/rules/<int:rule_id>` | admin |
-| `GET` | `/api/honours/sets` | faculty, admin |
-| `POST` | `/api/honours/sets` | admin |
-| `POST` | `/api/honours/sets/<int:set_id>/activate` | admin |
-| `POST` | `/api/honours/sets/<int:set_id>/confirm` | admin |
-| `POST` | `/api/honours/sets/<int:set_id>/retire` | admin |
-| `POST` | `/api/honours/sets/<int:set_id>/rules` | admin |
-| `GET` | `/api/student/me/honours` | student |
-| `GET` | `/api/students/<int:student_id>/honours` | faculty, admin |
+| `DELETE` | `/api/minor-degree/rules/<int:rule_id>` | admin |
+| `GET` | `/api/minor-degree/sets` | faculty, admin |
+| `POST` | `/api/minor-degree/sets` | admin |
+| `POST` | `/api/minor-degree/sets/<int:set_id>/activate` | admin |
+| `POST` | `/api/minor-degree/sets/<int:set_id>/confirm` | admin |
+| `POST` | `/api/minor-degree/sets/<int:set_id>/retire` | admin |
+| `POST` | `/api/minor-degree/sets/<int:set_id>/rules` | admin |
+| `GET` | `/api/student/me/minor-degree` | student |
+| `GET` | `/api/students/<int:student_id>/minor-degree` | faculty, admin |
 
 ## Feedback and evaluation
 
