@@ -11,6 +11,7 @@ from flask import Blueprint, current_app, g, jsonify, request, send_file
 from backend.ai.embedder import get_embedder
 from backend.ai.media_models import get_vision_model
 from backend.database.db import get_db
+from backend.services import ranker_service
 from backend.services import v2_recommendation_service as svc
 from backend.utils.security import role_required
 from backend.utils.validation import json_body, query_int
@@ -89,3 +90,28 @@ def student_accept(rec_id: int):
 @role_required("student")
 def student_request_change(rec_id: int):
     return jsonify({"item": svc.request_change(get_db(), rec_id, json_body(), user=g.user)})
+
+
+# ---------------------------------------------------------------- why this course and the learned ranker
+@bp.get("/recommendations/<int:rec_id>/why")
+@role_required("student", "faculty", "admin")
+def why(rec_id: int):
+    return jsonify(svc.why(get_db(), rec_id, user=g.user))
+
+
+@bp.get("/ranker")
+@role_required("faculty", "admin")
+def ranker_status():
+    return jsonify(ranker_service.status(get_db()))
+
+
+@bp.post("/ranker/train")
+@role_required("admin")
+def ranker_train():
+    return jsonify(ranker_service.train(get_db(), user=g.user)), 201
+
+
+@bp.post("/ranker/retire")
+@role_required("admin")
+def ranker_retire():
+    return jsonify(ranker_service.retire(get_db(), user=g.user))

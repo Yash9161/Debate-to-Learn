@@ -18,7 +18,9 @@ import sqlite3
 
 from backend.database.db import transaction
 from backend.models import syllabus as syllabus_model
-from backend.services import course_match_service, kb_service
+from backend.ai import features as feat
+from backend.ai import ranker
+from backend.services import course_match_service, kb_service, ranker_service
 from backend.services.audit_service import log_event
 from backend.services.errors import ServiceError, not_found
 
@@ -79,6 +81,9 @@ def run(conn, course_id: int, data: dict, *, user, embedder, vision=None) -> dic
             (course_id,)):
         options.setdefault(r["student_id"], []).append(dict(r))
 
+    model = ranker_service.active_model(conn)
+    method = {"method": "learned", "model_id": model[0]} if model else {"method": "fixed_weights"}
+
     counts = {"proposed": 0, "locked": 0, "no_option": 0, "superseded": 0}
     with transaction(conn):
         for sid in (only if only is not None else list(enrolled)):
@@ -94,6 +99,11 @@ def run(conn, course_id: int, data: dict, *, user, embedder, vision=None) -> dic
             if not opts:
                 counts["no_option"] += 1
                 continue
+            if model:
+                learned = ranker.predict(model[1], [json.loads(o["features_json"]) for o in opts])
+                for o, v in zip(opts, learned):
+                    o["learned"] = v
+                opts.sort(key=lambda o: -o["learned"])
             for r in open_rows:
                 conn.execute("UPDATE recommendations_v2 SET status = 'superseded', decided_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now') "
                              "WHERE id = ?", (r["id"],))
@@ -104,18 +114,24 @@ def run(conn, course_id: int, data: dict, *, user, embedder, vision=None) -> dic
             best, rest = opts[0], opts[1:]
             alts = [{"nptel_course_id": o["nptel_course_id"], "title": o["title"], "external_id": o["external_id"],
                      "provider": o["provider"], "score": o["score"]} for o in rest[:2]]
+            if model:
+                conf = int(round(100 * (0.6 * float(best["completeness"] or 0)
+                                        + 0.4 * ranker.margin(best["learned"], rest[0]["learned"] if rest else None))))
+                ranked = {**method, "learned_score": round(best["learned"], 6)}
+            else:
+                conf, ranked = confidence(best, rest[0] if rest else None), method
             rid = conn.execute(
                 "INSERT INTO recommendations_v2 (student_id, course_id, nptel_course_id, round, score, confidence, "
                 "features_json, evidence_json, alternatives_json, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                (sid, course_id, best["nptel_course_id"], rnd, best["score"], confidence(best, rest[0] if rest else None),
+                (sid, course_id, best["nptel_course_id"], rnd, best["score"], conf,
                  best["features_json"], json.dumps({**json.loads(best["evidence_json"]), "completeness": best["completeness"],
-                                                    "excluded": sorted(excluded)}),
+                                                    "excluded": sorted(excluded), "ranked_by": ranked}),
                  json.dumps(alts), user["id"])).lastrowid
             _event(conn, rid, "proposed", user["id"])
             counts["proposed"] += 1
         log_event(conn, "v2_run", user_id=user["id"], entity_type="course", entity_id=course_id,
-                  details={**counts, "only_students": len(only) if only is not None else None})
-    return {"course_id": course_id, "code": c["code"], **counts}
+                  details={**counts, "only_students": len(only) if only is not None else None, **method})
+    return {"course_id": course_id, "code": c["code"], **counts, "ranked_by": method["method"]}
 
 
 # ---------------------------------------------------------------- publish / decline
@@ -406,3 +422,77 @@ def detail(conn, rec_id: int, *, user) -> dict:
 def detail_image(conn, rec_id: int, *, user, upload_root):
     r = _check_view(conn, rec_id, user)
     return course_match_service.image_path(conn, r["course_id"], upload_root)
+
+
+# ---------------------------------------------------------------- why this course
+def _sentence(key: str, v: float | None, ev: dict, rec: dict, student_view: bool = True) -> str:
+    s = _sentence_text(key, v, ev, rec)
+    if student_view:
+        return s
+    return (s.replace("You meet", "The student meets").replace("your faculty", "faculty").replace("Your faculty", "Faculty")
+             .replace("Your marks", "The student's marks").replace("your ", "the student's ").replace("for you", "for the student"))
+
+
+def _sentence_text(key: str, v: float | None, ev: dict, rec: dict) -> str:
+    pc = None if v is None else round(v * 100)
+    if key == "topic_match":
+        return (f"The course outline matches {rec['course_code']} at {pc}% (Auto match)." if v is not None
+                else "There is no Auto match score for this course.")
+    if key == "gap_coverage":
+        if v is None:
+            return "No weak topics are recorded for you, so gap coverage is not known."
+        return f"Its weeks cover {ev.get('covered_gaps', 0)} of your {ev.get('gaps', 0)} weak topics ({pc}%)."
+    if key == "prereq_readiness":
+        return ("No prerequisites are recorded for this course, so readiness was not used." if v is None
+                else f"You meet {pc}% of its recorded prerequisites.")
+    if key == "video_match":
+        return ("No analysed introduction video, so it was not used." if v is None
+                else f"Its introduction video matches your weak topics at {pc}%.")
+    if key == "trend_urgency":
+        if v is None:
+            return "There are not enough dated marks to see a trend."
+        return ("Your marks in the topics it covers are falling, which makes it more urgent." if v > 0
+                else "Your marks in the topics it covers are not falling.")
+    if key == "faculty_priority":
+        if v is None:
+            return "Faculty priorities were not available."
+        return ("Your faculty have not flagged any topic it covers." if v == 0
+                else f"It covers topics your faculty flagged as priorities ({pc}%).")
+    return ""
+
+
+def why(conn, rec_id: int, *, user) -> dict:
+    """The six reasons (0-100 each, None when the data does not exist), how much each one added to the ranking, one
+    plain sentence per reason, and up to three 2-hop paths: you -> weak topic -> week of the course."""
+    _check_view(conn, rec_id, user)
+    rec = item(conn, rec_id)
+    f, ev = rec["features"], rec["evidence"]
+    ranked = ev.get("ranked_by") or {"method": "fixed_weights"}
+    contrib, note = None, None
+    if ranked.get("method") == "learned":
+        booster = ranker_service.model_by_id(conn, ranked.get("model_id"))
+        if booster is not None:
+            contrib = ranker.contributions(booster, f)
+            note = "Ranked by the learned model; contributions are SHAP values (how much each reason moved the score)."
+        else:
+            note = "Ranked by a learned model that is no longer available; showing the fixed-weight breakdown instead."
+    w = kb_service.weights(conn)
+    present = [k for k in feat.FEATURES if f.get(k) is not None]
+    total = sum(w[k] for k in present) or 1.0
+    axes = []
+    for k in feat.FEATURES:
+        v = f.get(k)
+        axes.append({"key": k, "label": feat.LABELS[k], "value": None if v is None else round(v * 100),
+                     "weight": w[k],
+                     "contribution": (round(contrib[k], 4) if contrib is not None
+                                      else (None if v is None else round(100 * w[k] * v / total, 1))),
+                     "sentence": _sentence(k, v, ev, rec, user["role"] == "student")})
+    paths = [[{"type": "student", "label": "You"},
+              {"type": "topic", "label": p["topic"], "detail": f"need {round(p['need'] * 100)}%"},
+              {"type": "week", "label": (f"Week {p['week_no']}: " if p.get("week_no") else "") + p["week"],
+               "detail": f"similarity {round(p['similarity'] * 100)}%"}] for p in ev.get("paths", [])[:3]]
+    return {"recommendation_id": rec_id, "method": "learned" if contrib is not None else "fixed_weights",
+            "contribution_unit": "shap" if contrib is not None else "points",
+            "note": note or "Ranked with fixed weights; each contribution is the points that reason added to the 0-100 fit score.",
+            "score": rec["score"], "completeness": ev.get("completeness"), "missing": ev.get("missing", []),
+            "axes": axes, "paths": paths, "excluded": ev.get("excluded", [])}
