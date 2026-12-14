@@ -7,6 +7,7 @@ All endpoints are under `/api`, take and return JSON (except file uploads and CS
 - **Sign-in:** `POST /api/auth/login` with `{"username", "password"}` sets an HttpOnly session cookie. `GET /api/auth/me` returns the user and a CSRF token.
 - **CSRF:** every `POST`, `PUT`, `PATCH` and `DELETE` must send the token in the `X-CSRF-Token` header.
 - **Access:** the Access column is enforced on the server. A missing session gives `401`; a wrong role or someone else's record gives `403`. A user whose password was set by an admin gets `403 password_change_required` until they change it.
+- **Which students faculty see:** faculty get only students enrolled in a course they are assigned to teach (`faculty_courses`, any period). `GET /api/students` is filtered to those students, and every `/api/students/<id>/...` route returns `403` ("This student is not enrolled in any of your courses.") for anyone else, or `404` for an unknown id. Knowledge-graph node, graph and search results leave out student nodes the caller may not see. Admins see every student; students use the `/api/student/me/...` routes. Rule in `backend/services/access.py`.
 - **Errors:** `{"code": "...", "error": "human-readable message", "field": "name"?}` with a 4xx/5xx status. No stack traces are returned.
 - **Validation:** unknown fields are rejected; every field error names the field.
 - **Scores:** recommendation scores, confidence and metrics are heuristics, never probabilities.
@@ -83,12 +84,12 @@ Reference data, faculty and student profiles, enrolments and academic records (C
 | `DELETE` | `/api/programs/<int:row_id>` | admin |
 | `PATCH` | `/api/programs/<int:row_id>` | admin |
 | `GET` | `/api/student/me/record` | student |
-| `GET` | `/api/students` | admin, faculty |
+| `GET` | `/api/students` | admin, faculty (faculty: only students in their courses) |
 | `POST` | `/api/students` | admin |
 | `PATCH` | `/api/students/<int:student_id>` | admin |
 | `DELETE` | `/api/students/<int:student_id>` | admin (permanent: profile, account, enrolments, marks, recommendations, paths) |
 | `POST` | `/api/students/bulk-delete` | admin (body `{"ids": [...]}`; permanent, all-or-nothing: if any id is unknown nothing is deleted; used by Select all / Delete selected on the Students page) |
-| `GET` | `/api/students/<int:student_id>/record` | admin, faculty |
+| `GET` | `/api/students/<int:student_id>/record` | admin, faculty (own students) |
 
 ## Syllabi
 
