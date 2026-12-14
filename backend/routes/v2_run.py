@@ -1,10 +1,12 @@
-"""/api/v2: Run, Publish, Rerun and Decline per-subject recommendations, and list them with filters.
+"""/api/v2: Run, Publish, Rerun and Decline per-subject recommendations, and list them with filters; students accept
+or ask for a change; only an admin changes an accepted course.
 
-Access: admin for every course; faculty only for courses they are assigned to (checked in the service).
+Access: admin for every course; faculty only for courses they are assigned to; students only their own published
+recommendations (all checked in the service).
 """
 from __future__ import annotations
 
-from flask import Blueprint, current_app, g, jsonify, request
+from flask import Blueprint, current_app, g, jsonify, request, send_file
 
 from backend.ai.embedder import get_embedder
 from backend.ai.media_models import get_vision_model
@@ -43,10 +45,47 @@ def listing():
     return jsonify(svc.list_recommendations(
         get_db(), user=g.user, course_id=query_int("course_id", default=0, minimum=1, maximum=10**9) or None,
         faculty=a.get("faculty"), student=a.get("student"), usn=a.get("usn"), status=a.get("status") or None,
-        history=a.get("history") in ("1", "true")))
+        history=a.get("history") in ("1", "true"), requests=a.get("requests") in ("1", "true")))
 
 
 @bp.get("/recommendations/<int:rec_id>/events")
 @role_required("faculty", "admin")
 def events(rec_id: int):
     return jsonify({"items": svc.events(get_db(), rec_id, user=g.user)})
+
+
+@bp.get("/recommendations/<int:rec_id>/detail")
+@role_required("student", "faculty", "admin")
+def detail(rec_id: int):
+    return jsonify(svc.detail(get_db(), rec_id, user=g.user))
+
+
+@bp.get("/recommendations/<int:rec_id>/image")
+@role_required("student", "faculty", "admin")
+def detail_image(rec_id: int):
+    return send_file(svc.detail_image(get_db(), rec_id, user=g.user, upload_root=current_app.config["UPLOAD_DIR"]), max_age=0)
+
+
+@bp.post("/recommendations/<int:rec_id>/admin-change")
+@role_required("admin")
+def admin_change(rec_id: int):
+    return jsonify({"item": svc.admin_change(get_db(), rec_id, json_body(), user=g.user)}), 201
+
+
+# ---------------------------------------------------------------- the student's own recommendations
+@bp.get("/student/me/recommendations")
+@role_required("student")
+def student_list():
+    return jsonify(svc.student_list(get_db(), user=g.user))
+
+
+@bp.post("/student/me/recommendations/<int:rec_id>/accept")
+@role_required("student")
+def student_accept(rec_id: int):
+    return jsonify({"item": svc.accept(get_db(), rec_id, user=g.user)})
+
+
+@bp.post("/student/me/recommendations/<int:rec_id>/request-change")
+@role_required("student")
+def student_request_change(rec_id: int):
+    return jsonify({"item": svc.request_change(get_db(), rec_id, json_body(), user=g.user)})

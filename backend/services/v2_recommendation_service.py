@@ -3,7 +3,10 @@
 Run recomputes the six features for the subject (kb_service) and proposes, for each enrolled student, the best
 matched external course plus two alternatives. Courses the student asked to change away from, or that faculty
 declined for that student, are left out of later rounds. A student who accepted a course is locked and skipped
-(only an admin can change an accepted course; that flow belongs to the student PR).
+(only an admin can change an accepted course: admin_change below, enforced by triggers in migration 024).
+
+Students see published rows for their own subjects and accept one (it is then locked) or ask for a change with a
+reason. Faculty see open change requests in their Requests tab and rerun for that student.
 
 Confidence (0-100) says how solid the data is: 60% data completeness (share of the six features that exist) and
 40% the margin between the best and the second-best course. It is not a probability.
@@ -193,8 +196,14 @@ def _like(v: str | None) -> str | None:
 
 def list_recommendations(conn, *, user, course_id: int | None = None, faculty: str | None = None,
                          student: str | None = None, usn: str | None = None, status: str | None = None,
-                         history: bool = False) -> dict:
+                         history: bool = False, requests: bool = False) -> dict:
     where, params = [], []
+    if requests:
+        # the Requests tab: change requests that no newer round has answered yet
+        status = "change_requested"
+        where.append(f"NOT EXISTS (SELECT 1 FROM recommendations_v2 o WHERE o.student_id = r.student_id "
+                     f"AND o.course_id = r.course_id AND o.status IN ({','.join('?' * len(OPEN))}))")
+        params += OPEN
     if user["role"] == "faculty":
         mine = syllabus_model.faculty_course_ids(conn, user["id"])
         if not mine:
@@ -237,3 +246,163 @@ def events(conn, rec_id: int, *, user) -> list[dict]:
     return [dict(e) for e in conn.execute(
         "SELECT e.*, u.full_name AS actor_name FROM recommendation_events e LEFT JOIN users u ON u.id = e.actor_id "
         "WHERE e.recommendation_id = ? ORDER BY e.id", (rec_id,))]
+
+
+# ---------------------------------------------------------------- student: accept / request change
+STUDENT_VISIBLE = ("published", "accepted", "change_requested")
+
+
+def _student_id(conn, user) -> int:
+    r = conn.execute("SELECT id FROM students WHERE user_id = ?", (user["id"],)).fetchone()
+    if r is None:
+        raise not_found("Student profile (ask an admin to create it)")
+    return r["id"]
+
+
+def _own(conn, rec_id: int, user) -> sqlite3.Row:
+    """The student's own recommendation that has been shown to them; others look like unknown ids."""
+    r = conn.execute("SELECT * FROM recommendations_v2 WHERE id = ?", (rec_id,)).fetchone()
+    if r is None or r["student_id"] != _student_id(conn, user) or r["status"] not in STUDENT_VISIBLE + ("superseded",):
+        raise not_found("Recommendation")
+    if r["status"] == "superseded" and r["published_at"] is None:
+        raise not_found("Recommendation")
+    return r
+
+
+def student_list(conn, *, user) -> dict:
+    """The student's subjects: the published course waiting for an answer, the accepted (locked) course, and
+    change requests that no newer round has answered yet."""
+    sid = _student_id(conn, user)
+    rows = conn.execute(
+        _SELECT + f""" WHERE r.student_id = ? AND (r.status IN ('published', 'accepted') OR (r.status = 'change_requested'
+            AND NOT EXISTS (SELECT 1 FROM recommendations_v2 o WHERE o.student_id = r.student_id AND o.course_id = r.course_id
+                            AND o.status IN ({','.join('?' * len(OPEN))}))))
+            ORDER BY c.code, r.round DESC""", (sid, *OPEN)).fetchall()
+    items = []
+    seen = set()
+    for r in rows:
+        d = _row(r)
+        if r["status"] == "change_requested":
+            if r["course_id"] in seen:
+                continue
+        seen.add(r["course_id"])
+        d["locked"] = d["status"] == "accepted"
+        items.append(d)
+    return {"items": items, "pending": sum(1 for i in items if i["status"] == "published")}
+
+
+def accept(conn, rec_id: int, *, user) -> dict:
+    r = _own(conn, rec_id, user)
+    if r["status"] != "published":
+        raise ServiceError("conflict", "Only a published recommendation can be accepted"
+                           + (" (you already accepted this one)." if r["status"] == "accepted" else "."), 409)
+    with transaction(conn):
+        conn.execute("UPDATE recommendations_v2 SET status = 'accepted', decided_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now') "
+                     "WHERE id = ?", (rec_id,))
+        _event(conn, rec_id, "accepted", user["id"])
+        log_event(conn, "v2_accepted", user_id=user["id"], entity_type="student", entity_id=r["student_id"],
+                  details={"recommendation_id": rec_id, "course_id": r["course_id"], "nptel_course_id": r["nptel_course_id"]})
+    return item(conn, rec_id)
+
+
+def request_change(conn, rec_id: int, data: dict, *, user) -> dict:
+    r = _own(conn, rec_id, user)
+    if r["status"] != "published":
+        raise ServiceError("conflict", "You can ask for a change only while the recommendation is waiting for your answer"
+                           + (" (an accepted course is locked; ask an administrator)." if r["status"] == "accepted" else "."), 409)
+    reason = _reason(data or {})
+    if not reason or len(reason) < 3:
+        raise ServiceError("validation", "Tell your faculty why you want a different course.", 400, "reason")
+    with transaction(conn):
+        conn.execute("UPDATE recommendations_v2 SET status = 'change_requested', reason = ?, "
+                     "decided_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now') WHERE id = ?", (reason, rec_id))
+        _event(conn, rec_id, "change_requested", user["id"], reason)
+        log_event(conn, "v2_change_requested", user_id=user["id"], entity_type="student", entity_id=r["student_id"],
+                  details={"recommendation_id": rec_id, "course_id": r["course_id"]})
+    return item(conn, rec_id)
+
+
+# ---------------------------------------------------------------- admin: change an accepted course
+def admin_change(conn, rec_id: int, data: dict, *, user) -> dict:
+    if user["role"] != "admin":
+        raise ServiceError("forbidden", "Only an administrator can change an accepted course.", 403)
+    r = conn.execute("SELECT * FROM recommendations_v2 WHERE id = ?", (rec_id,)).fetchone()
+    if r is None:
+        raise not_found("Recommendation")
+    if r["status"] != "accepted":
+        raise ServiceError("conflict", "Only an accepted course needs an administrator to change it; "
+                           "faculty can rerun or decline the others.", 409)
+    reason = _reason(data or {})
+    if not reason or len(reason) < 3:
+        raise ServiceError("validation", "Give the reason for changing an accepted course; it is logged.", 400, "reason")
+    new = data.get("nptel_course_id")
+    if isinstance(new, bool) or not isinstance(new, int) or new < 1:
+        raise ServiceError("validation", "Choose the new course.", 400, "nptel_course_id")
+    if new == r["nptel_course_id"]:
+        raise ServiceError("validation", "Choose a different course from the accepted one.", 400, "nptel_course_id")
+    if conn.execute("SELECT 1 FROM course_matches WHERE course_id = ? AND nptel_course_id = ? AND status <> 'removed'",
+                    (r["course_id"], new)).fetchone() is None:
+        raise ServiceError("validation", "The new course must be one of this subject's matched courses.", 400, "nptel_course_id")
+    f = conn.execute("SELECT * FROM student_course_features WHERE student_id = ? AND course_id = ? AND nptel_course_id = ?",
+                     (r["student_id"], r["course_id"], new)).fetchone()
+    with transaction(conn):
+        conn.execute("UPDATE recommendations_v2 SET status = 'superseded', unlocked_by = ?, "
+                     "decided_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now') WHERE id = ?", (user["id"], rec_id))
+        _event(conn, rec_id, "admin_changed", user["id"], reason)
+        rnd = conn.execute("SELECT MAX(round) FROM recommendations_v2 WHERE student_id = ? AND course_id = ?",
+                           (r["student_id"], r["course_id"])).fetchone()[0] + 1
+        evidence = {**(json.loads(f["evidence_json"]) if f else {}), "admin_set": True,
+                    "completeness": f["completeness"] if f else 0, "replaces": r["nptel_course_id"]}
+        nid = conn.execute(
+            "INSERT INTO recommendations_v2 (student_id, course_id, nptel_course_id, round, score, confidence, features_json, "
+            "evidence_json, alternatives_json, status, reason, created_by, published_at, decided_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, '[]', 'accepted', ?, ?, strftime('%Y-%m-%dT%H:%M:%SZ', 'now'), "
+            "strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))",
+            (r["student_id"], r["course_id"], new, rnd, f["score"] if f else None,
+             int(round(100 * 0.6 * (f["completeness"] or 0))) if f else 0, f["features_json"] if f else "{}",
+             json.dumps(evidence), reason, user["id"])).lastrowid
+        _event(conn, nid, "admin_changed", user["id"], reason)
+        log_event(conn, "v2_admin_changed", user_id=user["id"], entity_type="student", entity_id=r["student_id"],
+                  details={"from_recommendation": rec_id, "to_recommendation": nid, "course_id": r["course_id"],
+                           "from_nptel_course_id": r["nptel_course_id"], "to_nptel_course_id": new, "reason": reason})
+    return item(conn, nid)
+
+
+# ---------------------------------------------------------------- course detail
+def _check_view(conn, rec_id: int, user) -> sqlite3.Row:
+    if user["role"] == "student":
+        return _own(conn, rec_id, user)
+    r = conn.execute("SELECT * FROM recommendations_v2 WHERE id = ?", (rec_id,)).fetchone()
+    if r is None:
+        raise not_found("Recommendation")
+    course_match_service.require_course(conn, user, r["course_id"])
+    return r
+
+
+def detail(conn, rec_id: int, *, user) -> dict:
+    """Everything recorded about the recommended course: description, weekly outline, runs, intro video, links."""
+    r = _check_view(conn, rec_id, user)
+    rec = item(conn, rec_id)
+    n = conn.execute("SELECT id, external_id, title, provider, institute, instructor, discipline, duration_weeks, level, "
+                     "language, description, prerequisites_text, url, is_verified, last_verified_date, collected_at "
+                     "FROM nptel_courses WHERE id = ?", (r["nptel_course_id"],)).fetchone()
+    weeks = [dict(w) for w in conn.execute(
+        "SELECT week_no, title, topics_text FROM nptel_modules WHERE course_id = ? ORDER BY week_no IS NULL, week_no, id",
+        (r["nptel_course_id"],))]
+    runs = [dict(x) for x in conn.execute(
+        "SELECT run_period, start_date, end_date, exam_date FROM nptel_runs WHERE course_id = ? ORDER BY start_date DESC",
+        (r["nptel_course_id"],))]
+    videos = []
+    for m in conn.execute("SELECT kind, source, source_url, youtube_video_id, title FROM course_media "
+                          "WHERE course_id = ? AND kind IN ('youtube', 'video') ORDER BY id", (r["nptel_course_id"],)):
+        url = (f"https://www.youtube.com/watch?v={m['youtube_video_id']}" if m["youtube_video_id"] else m["source_url"])
+        if url and url.startswith("https://"):
+            videos.append({"title": m["title"] or "Introduction video", "url": url})
+    has_image = bool(conn.execute("SELECT image_path FROM courses WHERE id = ?", (r["course_id"],)).fetchone()[0])
+    return {"item": rec, "course": dict(n), "weeks": weeks, "runs": runs, "videos": videos,
+            "subject_image": has_image, "locked": rec["status"] == "accepted"}
+
+
+def detail_image(conn, rec_id: int, *, user, upload_root):
+    r = _check_view(conn, rec_id, user)
+    return course_match_service.image_path(conn, r["course_id"], upload_root)
