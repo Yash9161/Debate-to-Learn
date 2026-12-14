@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import date, timedelta
 
 from backend.models import academic
-from backend.services import (academic_service, competency_service, honours_service, nptel_service, path_service,
+from backend.services import (academic_service, competency_service, minor_degree_service, nptel_service, path_service,
                               recommendation_service)
 from backend.services.errors import not_found
 
@@ -20,7 +20,7 @@ def student(conn, student_id: int) -> dict:
     comp = competency_service.student_competency(conn, student_id)
     recs = recommendation_service.latest(conn, student_id)
     path = path_service.latest(conn, student_id)["path"]
-    hon = honours_service.evaluate(conn, student_id)
+    hon = minor_degree_service.evaluate(conn, student_id)
     top = recs["recommended"][0] if recs["recommended"] else None
     s = rec["summary"]
     return {
@@ -36,7 +36,7 @@ def student(conn, student_id: int) -> dict:
                             "top": ({"title": top["title"], "score": top["score"], "confidence": top["confidence"],
                                      "confidence_level": top["confidence_level"]} if top else None)},
         "path": ({"status": path["status"], "steps": len(path["steps"]), "outdated": path["outdated"]} if path else None),
-        "honours": {"status": hon["status"], "provisional": hon.get("provisional", False), "headline": hon["headline"]},
+        "minor_degree": {"status": hon["status"], "provisional": hon.get("provisional", False), "headline": hon["headline"]},
     }
 
 
@@ -85,8 +85,8 @@ def admin(conn, embedder_status: dict) -> dict:
            WHERE p.id IN (SELECT MAX(id) FROM learning_paths GROUP BY student_id) GROUP BY p.status""")}
     judged = sum(v for k, v in paths.items() if k != "empty")
     thr = conn.execute("SELECT strong, partial, weak, calibration, eval_f1, eval_n FROM similarity_thresholds WHERE active = 1").fetchone()
-    hon = conn.execute("""SELECT s.name, s.status, (SELECT COUNT(*) FROM honours_rules r WHERE r.rule_set_id = s.id) AS rules
-                          FROM honours_rule_sets s WHERE s.active = 1""").fetchone()
+    hon = conn.execute("""SELECT s.name, s.status, (SELECT COUNT(*) FROM minor_degree_rules r WHERE r.rule_set_id = s.id) AS rules
+                          FROM minor_degree_rule_sets s WHERE s.active = 1""").fetchone()
     start = date.today() - timedelta(days=13)
     by_day = {r[0]: r[1] for r in conn.execute(
         "SELECT substr(created_at, 1, 10) d, COUNT(*) FROM activity_log WHERE substr(created_at, 1, 10) >= ? GROUP BY d",
@@ -115,6 +115,6 @@ def admin(conn, embedder_status: dict) -> dict:
         "matching": {"runs": _count(conn, "SELECT COUNT(*) FROM alignment_runs"),
                      "labels": _count(conn, "SELECT COUNT(*) FROM alignment_labels"),
                      "thresholds": dict(thr) if thr else None, "model": embedder_status},
-        "honours": dict(hon) if hon else None,
+        "minor_degree": dict(hon) if hon else None,
         "activity_14_days": activity,
     }

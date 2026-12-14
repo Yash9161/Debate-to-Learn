@@ -39,7 +39,7 @@ def test_student_dashboard_matches_detail_services(env):
     for k in ("met", "gap", "insufficient", "topics"):
         assert d["competency"][k] == comp["totals"][k]
     assert d["recommendations"]["recommended"] == 0 and d["recommendations"]["top"] is None
-    assert d["path"] is None and d["honours"]["status"] == "cannot_determine"
+    assert d["path"] is None and d["minor_degree"]["status"] == "cannot_determine"
 
     env["f1"].post("/api/alignment/run", {"version_id": env["v201"]})
     recs = env["stu1"].post("/api/student/me/recommendations/run").get_json()
@@ -88,7 +88,7 @@ def test_admin_dashboard_counts_match_database(env):
     assert sum(a["events"] for a in d["activity_14_days"]) == q(db, "SELECT COUNT(*) FROM activity_log WHERE substr(created_at,1,10) >= ?", start)
     assert d["paths"]["judged"] == 0 and d["paths"]["feasible_share"] is None
     assert d["matching"]["thresholds"]["calibration"] == "uncalibrated" and d["matching"]["model"]["state"] == "ready"
-    assert d["honours"]["status"] == "awaiting_confirmation" and d["honours"]["rules"] == 0
+    assert d["minor_degree"]["status"] == "awaiting_confirmation" and d["minor_degree"]["rules"] == 0
 
 
 def test_dashboards_on_empty_database(app3, admin):

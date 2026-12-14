@@ -1,4 +1,4 @@
-"""B.E. Honours eligibility from configurable rules in the database (CLAUDE.md rule 8).
+"""Minor Degree eligibility from configurable rules in the database (CLAUDE.md rule 8).
 
 No thresholds are invented or pre-filled: admins enter rules from the institution's official
 document. A rule set stays 'awaiting_confirmation' (results are provisional) until it is
@@ -30,16 +30,16 @@ AWAITING = "Awaiting institutional confirmation."
 # ---------------------------------------------------------------- rule sets (admin)
 def list_sets(conn) -> list[dict]:
     out = []
-    for s in conn.execute("SELECT * FROM honours_rule_sets ORDER BY active DESC, id DESC"):
-        rules = [dict(r) for r in conn.execute("SELECT * FROM honours_rules WHERE rule_set_id = ? ORDER BY id", (s["id"],))]
+    for s in conn.execute("SELECT * FROM minor_degree_rule_sets ORDER BY active DESC, id DESC"):
+        rules = [dict(r) for r in conn.execute("SELECT * FROM minor_degree_rules WHERE rule_set_id = ? ORDER BY id", (s["id"],))]
         out.append({**dict(s), "rules": rules})
     return out
 
 
 def _get_set(conn, set_id: int):
-    s = rows.get(conn, "honours_rule_sets", set_id)
+    s = rows.get(conn, "minor_degree_rule_sets", set_id)
     if s is None:
-        raise not_found("Honours rule set")
+        raise not_found("Minor Degree rule set")
     return s
 
 
@@ -48,8 +48,8 @@ def create_set(conn, data: dict, *, user_id: int) -> int:
                "source_document": Field("str", max_length=300, label="Source document"),
                "note": Field("str", max_length=1000, label="Note")}, data)
     with transaction(conn):
-        sid = rows.insert(conn, "honours_rule_sets", {**v, "status": "awaiting_confirmation", "active": 0})
-        log_event(conn, "honours_set_created", user_id=user_id, entity_type="honours_rule_set", entity_id=sid, details={"name": v["name"]})
+        sid = rows.insert(conn, "minor_degree_rule_sets", {**v, "status": "awaiting_confirmation", "active": 0})
+        log_event(conn, "minor_degree_set_created", user_id=user_id, entity_type="minor_degree_rule_set", entity_id=sid, details={"name": v["name"]})
     return sid
 
 
@@ -69,22 +69,22 @@ def add_rule(conn, set_id: int, data: dict, *, user_id: int) -> int:
     value = str(int(v["value"])) if c["kind"] == "int" else str(v["value"])
     desc = v.get("description") or f"{c['label']} {v['operator']} {value}"
     with transaction(conn):
-        rid = rows.insert(conn, "honours_rules", {"rule_set_id": set_id, "criterion": v["criterion"],
+        rid = rows.insert(conn, "minor_degree_rules", {"rule_set_id": set_id, "criterion": v["criterion"],
                                                   "operator": v["operator"], "value": value, "description": desc})
-        log_event(conn, "honours_rule_added", user_id=user_id, entity_type="honours_rule_set", entity_id=set_id,
+        log_event(conn, "minor_degree_rule_added", user_id=user_id, entity_type="minor_degree_rule_set", entity_id=set_id,
                   details={"criterion": v["criterion"], "operator": v["operator"], "value": value})
     return rid
 
 
 def delete_rule(conn, rule_id: int, *, user_id: int) -> None:
-    r = rows.get(conn, "honours_rules", rule_id)
+    r = rows.get(conn, "minor_degree_rules", rule_id)
     if r is None:
-        raise not_found("Honours rule")
+        raise not_found("Minor Degree rule")
     if _get_set(conn, r["rule_set_id"])["status"] != "awaiting_confirmation":
         raise ServiceError("locked", "Rules can only be changed while the set is awaiting confirmation.", 409)
     with transaction(conn):
-        rows.delete(conn, "honours_rules", rule_id)
-        log_event(conn, "honours_rule_deleted", user_id=user_id, entity_type="honours_rule_set", entity_id=r["rule_set_id"],
+        rows.delete(conn, "minor_degree_rules", rule_id)
+        log_event(conn, "minor_degree_rule_deleted", user_id=user_id, entity_type="minor_degree_rule_set", entity_id=r["rule_set_id"],
                   details={"criterion": r["criterion"]})
 
 
@@ -96,11 +96,11 @@ def confirm_set(conn, set_id: int, data: dict, *, user_id: int) -> None:
     source = v.get("source_document") or s["source_document"]
     if not source:
         raise FieldError("source_document", "Name the official document (regulation and clause) these rules come from.")
-    if not conn.execute("SELECT 1 FROM honours_rules WHERE rule_set_id = ?", (set_id,)).fetchone():
+    if not conn.execute("SELECT 1 FROM minor_degree_rules WHERE rule_set_id = ?", (set_id,)).fetchone():
         raise ServiceError("invalid_state", "Add at least one rule before confirming.", 409)
     with transaction(conn):
-        conn.execute("UPDATE honours_rule_sets SET status = 'confirmed', source_document = ? WHERE id = ?", (source, set_id))
-        log_event(conn, "honours_set_confirmed", user_id=user_id, entity_type="honours_rule_set", entity_id=set_id,
+        conn.execute("UPDATE minor_degree_rule_sets SET status = 'confirmed', source_document = ? WHERE id = ?", (source, set_id))
+        log_event(conn, "minor_degree_set_confirmed", user_id=user_id, entity_type="minor_degree_rule_set", entity_id=set_id,
                   details={"source_document": source})
 
 
@@ -109,9 +109,9 @@ def activate_set(conn, set_id: int, *, user_id: int) -> None:
     if s["status"] == "retired":
         raise ServiceError("invalid_state", "A retired set cannot be activated.", 409)
     with transaction(conn):
-        conn.execute("UPDATE honours_rule_sets SET active = 0 WHERE active = 1")
-        conn.execute("UPDATE honours_rule_sets SET active = 1 WHERE id = ?", (set_id,))
-        log_event(conn, "honours_set_activated", user_id=user_id, entity_type="honours_rule_set", entity_id=set_id)
+        conn.execute("UPDATE minor_degree_rule_sets SET active = 0 WHERE active = 1")
+        conn.execute("UPDATE minor_degree_rule_sets SET active = 1 WHERE id = ?", (set_id,))
+        log_event(conn, "minor_degree_set_activated", user_id=user_id, entity_type="minor_degree_rule_set", entity_id=set_id)
 
 
 def retire_set(conn, set_id: int, *, user_id: int) -> None:
@@ -119,24 +119,24 @@ def retire_set(conn, set_id: int, *, user_id: int) -> None:
     if s["active"]:
         raise ServiceError("invalid_state", "Activate another set before retiring the active one.", 409)
     with transaction(conn):
-        conn.execute("UPDATE honours_rule_sets SET status = 'retired' WHERE id = ?", (set_id,))
-        log_event(conn, "honours_set_retired", user_id=user_id, entity_type="honours_rule_set", entity_id=set_id)
+        conn.execute("UPDATE minor_degree_rule_sets SET status = 'retired' WHERE id = ?", (set_id,))
+        log_event(conn, "minor_degree_set_retired", user_id=user_id, entity_type="minor_degree_rule_set", entity_id=set_id)
 
 
 # ---------------------------------------------------------------- evaluation
 def evaluate(conn, student_id: int) -> dict:
     if academic.get_student(conn, student_id) is None:
         raise not_found("Student")
-    s = conn.execute("SELECT * FROM honours_rule_sets WHERE active = 1").fetchone()
+    s = conn.execute("SELECT * FROM minor_degree_rule_sets WHERE active = 1").fetchone()
     if s is None:
-        return {"status": "not_configured", "headline": "No Honours rule set is active. " + AWAITING,
+        return {"status": "not_configured", "headline": "No Minor Degree rule set is active. " + AWAITING,
                 "rules": [], "rule_set": None, "advisory": ADVISORY}
-    rules = conn.execute("SELECT * FROM honours_rules WHERE rule_set_id = ? ORDER BY id", (s["id"],)).fetchall()
+    rules = conn.execute("SELECT * FROM minor_degree_rules WHERE rule_set_id = ? ORDER BY id", (s["id"],)).fetchall()
     set_json = {"id": s["id"], "name": s["name"], "status": s["status"], "source_document": s["source_document"],
                 "note": s["note"]}
     if not rules:
         return {"status": "cannot_determine", "rule_set": set_json, "rules": [], "advisory": ADVISORY,
-                "headline": "Eligibility cannot be determined: the official Honours criteria have not been configured. " + AWAITING}
+                "headline": "Eligibility cannot be determined: the official Minor Degree criteria have not been configured. " + AWAITING}
 
     rec = academic_service.student_record(conn, student_id)
     summary = rec["summary"]
@@ -155,9 +155,9 @@ def evaluate(conn, student_id: int) -> dict:
     if any(x["outcome"] == "unknown" for x in results):
         status, headline = "insufficient_data", "Some required information is missing, so eligibility cannot be assessed."
     elif all(x["outcome"] == "pass" for x in results):
-        status, headline = "meets", "Meets every configured Honours criterion."
+        status, headline = "meets", "Meets every configured Minor Degree criterion."
     else:
-        status, headline = "does_not_meet", "Does not meet every configured Honours criterion."
+        status, headline = "does_not_meet", "Does not meet every configured Minor Degree criterion."
     provisional = s["status"] != "confirmed"
     if provisional:
         headline = "Provisional: " + headline + " The rules are " + AWAITING.lower().rstrip(".") + "."
