@@ -7,7 +7,7 @@ from flask import Blueprint, Response, g, jsonify, request
 
 from backend.database.db import get_db
 from backend.models import activity_log, users
-from backend.services import academic_service, auth_service, import_service
+from backend.services import academic_service, advanced_service, auth_service, import_service
 from backend.services.errors import ServiceError, not_found
 from backend.utils.errors import error_response
 from backend.utils.security import role_required
@@ -140,3 +140,16 @@ def audit_log():
         "items": items, "total": activity_log.count(conn, action), "limit": limit, "offset": offset,
         "actions": activity_log.distinct_actions(conn),
     })
+
+
+# ---------------------------------------------------------------- Advanced (v2 tuning values)
+@bp.get("/advanced-settings")
+@role_required("admin")
+def advanced_settings():
+    return jsonify({"items": advanced_service.list_settings(get_db())})
+
+
+@bp.patch("/advanced-settings")
+@role_required("admin")
+def advanced_settings_update():
+    return jsonify({"items": advanced_service.update(get_db(), json_body(), user=g.user)})
