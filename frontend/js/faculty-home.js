@@ -124,5 +124,31 @@ DLE.initShell("faculty").then(() => {
     { id: "needs", label: "Teaching needs", render: renderNeeds },
     { id: "profile", label: "Profile", render: renderProfile },
   ], { label: "Overview sections", initial, onChange: (id) => history.replaceState(null, "", id === "overview" ? location.pathname : `#${id}`) });
-  page.append(tabsApi.node);
+  page.append(homeCards(), tabsApi.node);
+
+  // ---------------------------------------------------------------- the three big cards (v2)
+  function homeCards() {
+    const card = (title, href, ic, id, text) => el("div", { class: "col-md-4" },
+      el("a", { class: "card h-100 text-decoration-none home-card", href }, el("div", { class: "card-body" },
+        el("div", { class: "d-flex align-items-center gap-2 mb-2" }, DLE.icon(ic), el("h2", { class: "h5 mb-0" }, title)),
+        el("p", { class: "home-card-figure mb-1", id }, el("span", { class: "skeleton" })),
+        el("p", { class: "small text-secondary mb-0", id: `${id}-note` }, text))));
+    const row = el("div", { class: "row g-3 mb-4" },
+      card("My courses", "/faculty/courses.html", "book-marked", "hc-courses", "Describe your courses and Auto match them to NPTEL and MIT courses."),
+      card("Run & publish", "/faculty/run.html", "target", "hc-run", "Run recommendations for your students, then publish them."),
+      card("Requests", "/faculty/run.html#req-h", "inbox", "hc-req", "Students who asked for a different course."));
+    (async () => {
+      const set = (id, text) => { const n = row.querySelector(`#${id}`); if (n) n.textContent = text; };
+      const [me, recs, req] = await Promise.all([DLE.api("/api/faculty/me"), DLE.api("/api/v2/recommendations"),
+        DLE.api("/api/v2/recommendations?requests=1")]);
+      set("hc-courses", me.ok ? plural(new Set(me.data.item.courses.map((c) => c.course_id)).size, "course") : "—");
+      if (recs.ok) {
+        const b = recs.data.by_status || {};
+        set("hc-run", `${b.proposed || 0} to publish`);
+        set("hc-run-note", `${b.published || 0} waiting for students · ${b.accepted || 0} accepted. Run recommendations, then publish them.`);
+      } else set("hc-run", "—");
+      set("hc-req", req.ok ? plural(req.data.total, "open request") : "—");
+    })();
+    return row;
+  }
 });

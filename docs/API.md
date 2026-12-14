@@ -300,6 +300,8 @@ Per subject: Run proposes, for each enrolled student, the best matched course fr
 | `GET` | `/api/v2/ranker` | faculty, admin; ranking method (`fixed_weights` or `learned`), real decisions so far, what is still needed, active model and its training-fit metrics |
 | `POST` | `/api/v2/ranker/train` | admin; trains the LightGBM LambdaRank ranker on real student decisions; 409 with the reason until `v2.ranker.min_decisions` (30) decisions with both accepts and change requests and `v2.ranker.min_groups` (5) students with more than one decided course exist |
 | `POST` | `/api/v2/ranker/retire` | admin; switch the learned ranker off (back to fixed weights; the model is kept as history) |
+| `GET` | `/api/admin/advanced-settings` | admin; the v2 tuning values (ranking weights, coverage threshold, learned-ranker minimums, Auto match) with their group, range and description |
+| `PATCH` | `/api/admin/advanced-settings` | admin; `{"values": {"v2.weight.gap_coverage": 0.35, ...}}`; each value checked by type and range, at least one ranking weight above 0; changes logged with old and new values |
 
 The lock is also a database rule (migration 024): an accepted row can only be changed in the same statement that records an administrator in `unlocked_by`, and only an administrator can insert a row that is already accepted.
 
