@@ -67,10 +67,13 @@
       msg, el("p", { class: "small text-secondary mb-0 mt-1" }, "Ratings are used only to evaluate explanation quality; they do not change recommendations."));
   }
 
-  function factorTable(item, weights) {
+  function factorTable(item, run) {
+    const weights = { ...run.weights, multimodal: run.multimodal ? run.multimodal.weight : null };
+    const rows = FACTORS.slice();
+    if (item.contributions.multimodal !== undefined) rows.splice(5, 0, ["multimodal", "Intro video match (multimodal)"]);
     return el("table", { class: "table table-sm small mb-0" },
       el("thead", {}, el("tr", {}, ["Factor", "Value (0–1)", "Weight", "Contribution"].map((h) => el("th", {}, h)))),
-      el("tbody", {}, FACTORS.map(([k, label]) => {
+      el("tbody", {}, rows.map(([k, label]) => {
         const c = item.contributions[k];
         return el("tr", {}, el("td", {}, label), el("td", {}, item.factors[k].toFixed(2)),
           el("td", {}, String(weights[WEIGHT_KEY[k] || k])),
@@ -167,8 +170,11 @@
       notes.length ? el("details", { class: "mb-2" }, el("summary", { class: "small" },
           DLE.icon("triangle-alert", { cls: "text-warning me-1" }), `${DLE.plural(notes.length, "thing")} to be aware of`),
         el("ul", { class: "small mt-2 mb-0 ps-3" }, notes.map((f) => el("li", {}, f.message)))) : null,
+      el("details", { class: "mb-2 mm-details", open: item.rank === 1 ? true : null },
+        el("summary", { class: "small fw-semibold" }, DLE.icon("brain", { cls: "me-1" }), "How the AI decided (multimodal)"),
+        el("div", { class: "mt-2" }, DLE.modalitiesPanel(item.modalities))),
       el("details", { class: "mb-2" }, el("summary", { class: "small" }, "How the score was calculated"),
-        el("div", { class: "mt-2" }, DLE.scrollRegion(factorTable(item, run.weights), "Score calculation")),
+        el("div", { class: "mt-2" }, DLE.scrollRegion(factorTable(item, run), "Score calculation")),
         item.prerequisites.length ? el("div", { class: "small mt-2" }, el("strong", {}, "Prerequisites: "),
           item.prerequisites.map((p) => `${p.label} (${p.state})`).join("; ")) : null),
       explainRow(item),
@@ -204,7 +210,11 @@
           : "No recommendations have been generated yet."), runBtn));
     if (!d.run) return;
     container.append(el("p", { class: "small text-secondary" }, d.run.score_note,
-      " Recommendations are built only from topic-level gaps, NPTEL matches, prerequisites, run dates and data freshness."));
+      " Recommendations are built from topic-level gaps, course matches, prerequisites, run dates and data freshness, plus, "
+      + "where available, the course's analysed introduction video and your score history (multimodal AI)."));
+    const mmNotes = (d.run.multimodal && d.run.multimodal.notes) || [];
+    if (mmNotes.length) container.append(el("div", { class: "alert alert-warning small" },
+      el("strong", {}, "Multimodal step: "), mmNotes.join(" ")));
     if (d.run.reason) {
       container.append(el("div", { class: "alert alert-info" }, d.run.reason_text));
       return;

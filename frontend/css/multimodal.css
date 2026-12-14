@@ -1,0 +1,44 @@
+/* Multimodal AI: explainer diagram, "How the AI decided" panel and the admin media page.
+   Uses only the design tokens from app.css, so every theme restyles it. */
+
+.mm-step-icon { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto;
+  width: 2rem; height: 2rem; border-radius: 50%; background: var(--color-brand-blue-soft); color: var(--color-action); }
+.mm-step-icon .icon { width: 1.05rem; height: 1.05rem; }
+
+/* explainer: six inputs -> one ranked list */
+.mm-explainer { display: grid; grid-template-columns: 1fr auto minmax(0, 15rem); gap: var(--space-4); align-items: center; }
+.mm-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: var(--space-3);
+  list-style: none; padding: 0; margin: 0; }
+.mm-step, .mm-result { display: flex; gap: var(--space-3); align-items: flex-start; padding: var(--space-3);
+  border: 1px solid var(--color-border); border-radius: var(--radius-card); background: var(--color-surface); }
+.mm-result { border-color: var(--edge-action); }
+.mm-fuse { color: var(--color-text-secondary); }
+@media (max-width: 767.98px) {
+  .mm-explainer { grid-template-columns: 1fr; }
+  .mm-fuse { justify-self: center; transform: rotate(90deg); }
+}
+
+/* "How the AI decided" */
+.mm-modes { display: grid; gap: var(--space-2); }
+.mm-mode { display: flex; gap: var(--space-3); align-items: flex-start; padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border); border-radius: var(--radius-card); background: var(--color-surface); }
+.mm-mode.mm-no_data, .mm-mode.mm-not_available { background: var(--color-surface-subtle); }
+.mm-mode.mm-no_data .mm-step-icon, .mm-mode.mm-not_available .mm-step-icon { background: var(--color-border); color: var(--color-text-secondary); }
+.mm-meter-row { max-width: 22rem; margin-top: var(--space-1); }
+.mm-meter { height: 6px; }
+.mm-meter-value { min-width: 2.5rem; }
+.mm-quote { border-left: 3px solid var(--edge-action); padding-left: var(--space-3); color: var(--color-text-primary); }
+.min-w-0 { min-width: 0; }
+
+/* admin media page */
+.mm-status-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--space-3); }
+.mm-status { display: flex; gap: var(--space-3); align-items: flex-start; padding: var(--space-3);
+  border: 1px solid var(--color-border); border-radius: var(--radius-card); background: var(--color-surface); }
+.mm-frames { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.mm-frames figure { margin: 0; }
+.mm-frames img { width: 7.5rem; height: auto; border-radius: 6px; border: 1px solid var(--color-border); display: block; }
+.mm-frames figcaption { font-size: var(--fs-small); color: var(--color-text-secondary); }
+.mm-chip { display: inline-block; padding: 0 var(--space-2); border-radius: 999px; border: 1px solid var(--color-border);
+  background: var(--color-surface-subtle); font-size: var(--fs-small); margin: 0 var(--space-1) var(--space-1) 0; }
+.mm-media { border: 1px solid var(--color-border); border-radius: var(--radius-card); padding: var(--space-3) var(--space-4);
+  background: var(--color-surface); }
