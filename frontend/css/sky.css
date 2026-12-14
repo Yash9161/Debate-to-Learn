@@ -1,0 +1,51 @@
+/* DeepLearnEdu "Sky" theme: the light option of the theme picker (js/theme.js). In this theme galaxy.css is switched off,
+   so app.css (the original white, navy and blue design) styles every component; this file only adds a clear daytime sky
+   behind it: a soft blue gradient, a sun glow and drifting clouds, with white frosted panels. Every rule is scoped to
+   html[data-theme="sky"], so the file does nothing in the dark themes. Text colours are app.css's own, with secondary text and links a step darker so they pass AA on the blue sky too. */
+html[data-theme="sky"] { background: #DCEBFF; color-scheme: light;
+  /* text that can sit straight on the blue sky is a step darker than app.css so it keeps 4.5:1 there too */
+  --color-text-secondary: #475467;
+  --color-action: #0A4FA8; --color-action-hover: #083E86;
+  --bs-primary-rgb: 10, 79, 168; --bs-link-color-rgb: 10, 79, 168; --bs-link-hover-color-rgb: 8, 62, 134; }
+html[data-theme="sky"] body { background: transparent !important; position: relative; isolation: isolate; }
+html[data-theme="sky"] body::before, html[data-theme="sky"] body::after { content: ""; position: fixed; inset: 0; pointer-events: none; }
+/* the sky and the sun */
+html[data-theme="sky"] body::before { z-index: -3;
+  background:
+    radial-gradient(22vmax 22vmax at 88% 6%, rgba(254, 240, 138, 0.95), rgba(253, 224, 71, 0.35) 30%, transparent 62%),
+    radial-gradient(60vmax 40vmax at 10% 110%, rgba(255, 255, 255, 0.9), transparent 60%),
+    linear-gradient(180deg, #A9CFFF 0%, #CFE4FF 38%, #EEF6FF 75%, #FFFFFF 100%); }
+/* clouds: soft white puffs, drifting slowly */
+html[data-theme="sky"] body::after { z-index: -2; opacity: 0.95;
+  background:
+    radial-gradient(120px 46px at 12% 16%, rgba(255, 255, 255, 0.95), transparent 70%),
+    radial-gradient(90px 40px at 17% 13%, rgba(255, 255, 255, 0.9), transparent 70%),
+    radial-gradient(160px 54px at 46% 9%, rgba(255, 255, 255, 0.85), transparent 70%),
+    radial-gradient(110px 44px at 51% 6%, rgba(255, 255, 255, 0.85), transparent 70%),
+    radial-gradient(150px 50px at 72% 30%, rgba(255, 255, 255, 0.8), transparent 70%),
+    radial-gradient(100px 40px at 77% 27%, rgba(255, 255, 255, 0.8), transparent 70%),
+    radial-gradient(180px 60px at 25% 52%, rgba(255, 255, 255, 0.6), transparent 70%),
+    radial-gradient(140px 50px at 88% 64%, rgba(255, 255, 255, 0.6), transparent 70%);
+  background-size: 1600px 900px; background-repeat: repeat-x;
+  animation: sky-drift 120s linear infinite; }
+@keyframes sky-drift { from { background-position: 0 0; } to { background-position: 1600px 0; } }
+/* the night sky's planets and shooting stars are not part of a daytime sky */
+html[data-theme="sky"] .galaxy-sky { display: none; }
+
+/* white frosted panels so the sky shows faintly through */
+html[data-theme="sky"] .card, html[data-theme="sky"] .stat-card, html[data-theme="sky"] .role-item, html[data-theme="sky"] .step-card,
+html[data-theme="sky"] .catalogue-panel, html[data-theme="sky"] .auth-card, html[data-theme="sky"] .cta-panel, html[data-theme="sky"] .kg-canvas {
+  background-color: rgba(255, 255, 255, 0.9) !important; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  box-shadow: 0 8px 28px rgba(8, 38, 95, 0.08) !important; }
+html[data-theme="sky"] .app-header, html[data-theme="sky"] .site-header {
+  background: rgba(255, 255, 255, 0.78) !important; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+html[data-theme="sky"] .app-sidebar, html[data-theme="sky"] .app-sidebar.offcanvas-lg { background: rgba(255, 255, 255, 0.82) !important;
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+@media (max-width: 991.98px) { html[data-theme="sky"] .app-sidebar.offcanvas-lg { background: #FFFFFF !important; } }
+html[data-theme="sky"] .bottom-nav { background: rgba(255, 255, 255, 0.9); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+html[data-theme="sky"] .site-home, html[data-theme="sky"] .auth-wrap { background: transparent; }
+html[data-theme="sky"] .site-section.alt { background: rgba(255, 255, 255, 0.55); }
+html[data-theme="sky"] .site-footer { background: rgba(255, 255, 255, 0.85); }
+html[data-theme="sky"] .benefits-panel { background: rgba(234, 243, 255, 0.92); }
+
+@media (prefers-reduced-motion: reduce) { html[data-theme="sky"] body::after { animation: none !important; } }
