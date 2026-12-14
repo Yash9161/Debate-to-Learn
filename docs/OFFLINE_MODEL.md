@@ -61,3 +61,25 @@ Both PCs need the same Python version (3.12 or 3.13, 64-bit) for the wheels to m
 - Package sizes: `torch` (CPU-only build) is about 200 MB. `requirements.txt` points pip at the official PyTorch CPU index to avoid the 2 GB CUDA build.
 - Embeddings are cached in the database (`embeddings` table), so unchanged texts are never encoded twice.
 - Similarity scores are evidence of related content, not proof that an NPTEL module covers a syllabus topic.
+
+## Multimodal models
+
+The multimodal step (Admin → *Multimodal AI*) uses two more local models. Both are optional: without them the app keeps
+working, recommendations use text, records, score history and faculty input, and the page says which model is missing.
+
+| Model | Folder | Size | Used for |
+|---|---|---|---|
+| faster-whisper **base** (MIT) | `models/faster-whisper-base/` (`model.bin`, `config.json`, …) | about 145 MB | turning the first minutes of an intro video's speech into text |
+| CLIP **ViT-B/32** via sentence-transformers | `models/clip-ViT-B-32/` (`modules.json`, …) | about 600 MB | comparing key frames and thumbnails with syllabus topics |
+
+They follow the same rules as the text model: loaded from `models/` with no network; downloaded once into that folder
+on the first analysis only when `ALLOW_MODEL_DOWNLOAD=1`; never downloaded while recommendations are being made.
+
+Download them by hand (PC with internet, from the project folder):
+
+```powershell
+.venv\Scripts\python.exe -c "from faster_whisper.utils import download_model as d; d('base', output_dir='models/faster-whisper-base')"
+.venv\Scripts\python.exe -c "from sentence_transformers import SentenceTransformer as S; S('sentence-transformers/clip-ViT-B-32', device='cpu').save('models/clip-ViT-B-32')"
+```
+
+For a PC without internet, copy both folders into `models/` and set `ALLOW_MODEL_DOWNLOAD=0`.

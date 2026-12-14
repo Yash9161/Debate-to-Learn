@@ -155,6 +155,45 @@ def parse_nptel_course(page: str) -> dict:
     return out
 
 
+# ---------------------------------------------------------------- NPTEL introduction video (multimodal evidence)
+_YT_ID = re.compile(r"^[A-Za-z0-9_-]{6,20}$")
+
+
+def parse_nptel_intro(page: str) -> dict:
+    """The course page's own course video (the first lecture): its YouTube id, its title and the link to
+    the lesson page. NPTEL marks it with <button class="cvid" data-yt="..." aria-label="Play lecture: ...">."""
+    btn = re.search(r'<button[^>]*class="[^"]*\bcvid\b[^"]*"[^>]*>', page)
+    first = re.search(r'<a class="lec" href="(/courses/[^"]+/lesson/\d+)"[^>]*>.*?<span>(.*?)</span>', page, re.S)
+    if not btn and not first:
+        raise FormatChanged("NPTEL course page: no course video and no lesson links found")
+    out = {"youtube_id": None, "title": None, "lesson_url": None}
+    if btn:
+        tag = btn.group(0)
+        yt = re.search(r'data-yt="([^"]+)"', tag)
+        if yt and _YT_ID.match(yt.group(1)):
+            out["youtube_id"] = yt.group(1)
+        label = re.search(r'aria-label="(?:Play lecture:\s*)?([^"]*)"', tag)
+        if label and label.group(1).strip():
+            out["title"] = html_lib.unescape(label.group(1)).strip()[:300]
+    if first:
+        out["lesson_url"] = NPTEL_BASE + first.group(1)
+        if not out["title"]:
+            out["title"] = _text(first.group(2))[:300] or None
+    return out
+
+
+def parse_nptel_lesson_media(page: str) -> dict:
+    """A lesson page: the direct MP4 link NPTEL publishes for it, and whether it says a transcript exists."""
+    mp4 = re.search(r'href="(https://[^"\s]+\.mp4)"', page)
+    srt = re.search(r'srt(?:&quot;|")\s*:\s*\[?\s*0?\s*,?\s*(true|false)', page)
+    yt = re.search(r'youtubeId(?:&quot;|")\s*:\s*\[?\s*0?\s*,?\s*(?:&quot;|")([A-Za-z0-9_-]{6,20})', page)
+    if not mp4 and not yt:
+        raise FormatChanged("NPTEL lesson page: no MP4 link and no video id found")
+    return {"mp4_url": html_lib.unescape(mp4.group(1)) if mp4 else None,
+            "transcript_available": (srt.group(1) == "true") if srt else None,
+            "youtube_id": yt.group(1) if yt else None}
+
+
 # ---------------------------------------------------------------- MIT OpenCourseWare
 OCW_BASE = "https://ocw.mit.edu"
 

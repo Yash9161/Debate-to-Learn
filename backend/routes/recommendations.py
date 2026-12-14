@@ -1,7 +1,10 @@
 """Recommendations, prerequisites and recommendation weights."""
 from __future__ import annotations
 
-from flask import Blueprint, g, jsonify
+from flask import Blueprint, current_app, g, jsonify
+
+from backend.ai.embedder import get_embedder
+from backend.ai.media_models import get_vision_model
 
 from backend.database.db import get_db
 from backend.models import academic
@@ -11,6 +14,11 @@ from backend.utils.security import role_required
 from backend.utils.validation import json_body
 
 bp = Blueprint("recommendations", __name__, url_prefix="/api")
+
+
+def _models() -> dict:
+    """Text and image models for the optional multimodal step (never downloaded from here)."""
+    return {"text_embedder": get_embedder(current_app), "vision": get_vision_model(current_app)}
 
 
 def _my_student_id(conn) -> int:
@@ -33,7 +41,7 @@ def my_recommendations():
 def my_recommendations_run():
     conn = get_db()
     sid = _my_student_id(conn)
-    recommendation_service.run_for_student(conn, sid, user_id=g.user["id"])
+    recommendation_service.run_for_student(conn, sid, user_id=g.user["id"], **_models())
     return jsonify(recommendation_service.latest(conn, sid)), 201
 
 
@@ -47,7 +55,7 @@ def student_recommendations(student_id: int):
 @role_required("faculty", "admin")
 def student_recommendations_run(student_id: int):
     conn = get_db()
-    recommendation_service.run_for_student(conn, student_id, user_id=g.user["id"])
+    recommendation_service.run_for_student(conn, student_id, user_id=g.user["id"], **_models())
     return jsonify(recommendation_service.latest(conn, student_id)), 201
 
 
