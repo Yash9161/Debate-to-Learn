@@ -5,7 +5,7 @@ from flask import Blueprint, g, jsonify, request
 
 from backend.database.db import get_db
 from backend.models import academic
-from backend.services import kg_service, path_service
+from backend.services import access, kg_service, path_service
 from backend.services.errors import not_found
 from backend.utils.security import role_required
 from backend.utils.validation import ValidationError, query_int
@@ -40,13 +40,16 @@ def my_path_build():
 @bp.get("/students/<int:student_id>/path")
 @role_required("faculty", "admin")
 def student_path(student_id: int):
-    return jsonify(path_service.latest(get_db(), student_id))
+    conn = get_db()
+    access.require_student(conn, g.user, student_id)
+    return jsonify(path_service.latest(conn, student_id))
 
 
 @bp.post("/students/<int:student_id>/path/build")
 @role_required("faculty", "admin")
 def student_path_build(student_id: int):
     conn = get_db()
+    access.require_student(conn, g.user, student_id)
     path_service.build_for_student(conn, student_id, user_id=g.user["id"])
     return jsonify(path_service.latest(conn, student_id)), 201
 
@@ -68,14 +71,14 @@ def kg_summary():
 @bp.get("/kg/node")
 @role_required("faculty", "admin")
 def kg_node():
-    return jsonify(kg_service.node_detail(get_db(), _key_arg("key")))
+    return jsonify(kg_service.node_detail(get_db(), _key_arg("key"), user=g.user))
 
 
 @bp.get("/kg/graph")
 @role_required("faculty", "admin")
 def kg_graph():
     depth = query_int("depth", default=1, minimum=1, maximum=2)
-    return jsonify(kg_service.subgraph(get_db(), _key_arg("focus"), depth))
+    return jsonify(kg_service.subgraph(get_db(), _key_arg("focus"), depth, user=g.user))
 
 
 @bp.get("/kg/search")
@@ -84,4 +87,4 @@ def kg_search():
     q = (request.args.get("q") or "").strip()
     if len(q) < 2:
         raise ValidationError("Type at least 2 characters.", "q")
-    return jsonify({"items": kg_service.search(get_db(), q[:100])})
+    return jsonify({"items": kg_service.search(get_db(), q[:100], user=g.user)})

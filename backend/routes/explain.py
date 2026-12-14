@@ -5,7 +5,7 @@ from flask import Blueprint, g, jsonify
 
 from backend.database.db import get_db
 from backend.models import academic
-from backend.services import evaluation_service, explanation_service, minor_degree_service
+from backend.services import access, evaluation_service, explanation_service, minor_degree_service
 from backend.services.errors import not_found
 from backend.utils.security import login_required, role_required
 from backend.utils.validation import json_body
@@ -54,7 +54,9 @@ def my_minor_degree():
 @bp.get("/students/<int:student_id>/minor-degree")
 @role_required("faculty", "admin")
 def student_minor_degree(student_id: int):
-    return jsonify(minor_degree_service.evaluate(get_db(), student_id))
+    conn = get_db()
+    access.require_student(conn, g.user, student_id)
+    return jsonify(minor_degree_service.evaluate(conn, student_id))
 
 
 @bp.get("/minor-degree/sets")
