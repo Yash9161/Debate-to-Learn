@@ -85,14 +85,21 @@ DLE.initShell("admin").then(() => {
     renderStatus(r.data);
   }
 
+  // Messages appear next to the control that caused them and are scrolled into view.
+  function say(box, kind, text) {
+    setAlert(box, kind, text);
+    if (text) box.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }
+
   function chips(items) { return el("div", {}, items.map((t) => el("span", { class: "mm-chip" }, t))); }
 
   function mediaCard(m) {
+    const note = el("div", { "aria-live": "polite" });
     const analyse = el("button", { class: "btn btn-sm btn-primary", type: "button" }, m.status === "analysed" ? "Analyse again" : "Analyse");
     analyse.addEventListener("click", async () => {
-      setAlert(msg, null, "");
+      say(note, null, "");
       const r = await DLE.busy(analyse, () => DLE.api(`/api/media/${m.id}/analyse`, { method: "POST" }), "Analysing… (can take a minute)");
-      if (!r.ok) { setAlert(msg, "danger", r.data.error); return; }
+      if (!r.ok) { say(note, "danger", r.data.error); return; }
       DLE.toast(r.data.item.status === "analysed" ? "Analysed. Refresh a student's recommendations to use it." : "Analysis failed; see the reason on the card.",
         r.data.item.status === "analysed" ? "success" : "danger");
       loadMedia(); loadStatus();
@@ -103,7 +110,7 @@ DLE.initShell("admin").then(() => {
         message: "The file, its transcript and its frames are removed. Recommendations made earlier keep their stored explanation." });
       if (!ok) return;
       const r = await DLE.busy(del, () => DLE.api(`/api/media/${m.id}`, { method: "DELETE" }));
-      if (!r.ok) { setAlert(msg, "danger", r.data.error); return; }
+      if (!r.ok) { say(note, "danger", r.data.error); return; }
       DLE.toast("Deleted."); loadMedia(); loadStatus();
     });
     const title = m.title || m.original_filename || m.kind_label;
@@ -128,30 +135,31 @@ DLE.initShell("admin").then(() => {
       m.frames.some((f) => f.has_image) ? el("div", { class: "mm-frames mb-2" }, m.frames.filter((f) => f.has_image).slice(0, 12).map((f) =>
         el("figure", {}, el("img", { src: `/api/media/frames/${f.id}`, alt: `Frame ${f.seq + 1}${f.at_sec !== null ? ` at ${Math.round(f.at_sec)} s` : ""}`, loading: "lazy" }),
           el("figcaption", {}, f.at_sec !== null ? `${Math.round(f.at_sec)} s` : "picture")))) : null,
-      el("div", { class: "d-flex flex-wrap gap-2" }, analyse, del));
+      note, el("div", { class: "d-flex flex-wrap gap-2" }, analyse, del));
   }
 
   function addForms() {
     const out = el("div", { class: "row g-3 mt-1" });
+    const findMsg = el("div", { "aria-live": "polite" }), upMsg = el("div", { "aria-live": "polite" }), ytMsg = el("div", { "aria-live": "polite" });
     // 1. find on NPTEL
     const find = el("button", { class: "btn btn-sm btn-outline-primary", type: "button" }, DLE.icon("search"), "Find intro video on NPTEL");
     find.addEventListener("click", async () => {
-      setAlert(msg, null, "");
+      say(findMsg, null, "");
       const r = await DLE.busy(find, () => DLE.api(`/api/media/courses/${current.id}/find-on-nptel`, { method: "POST" }), "Reading NPTEL…");
-      if (!r.ok) { setAlert(msg, "warning", r.data.error); return; }
+      if (!r.ok) { say(findMsg, "warning", r.data.error); return; }
       DLE.toast("Found the intro video link on NPTEL. Press Analyse to read its first minutes."); loadMedia(); loadStatus();
     });
     // 2. upload
-    const kind = el("select", { class: "form-select form-select-sm", id: "mm-kind", required: true },
+    const kind = el("select", { class: "form-select form-select-sm", id: "mm-kind", name: "kind", required: true },
       el("option", { value: "" }, "Choose…"), ...[["video", "Video (.mp4, .webm, .mov, .mkv)"], ["audio", "Audio (.mp3, .wav, .m4a, .ogg)"],
         ["image", "Picture (.png, .jpg, .webp)"], ["transcript", "Transcript (.txt, .srt, .vtt, .pdf)"]].map(([v, l]) => el("option", { value: v }, l)));
-    const file = el("input", { class: "form-control form-control-sm", type: "file", id: "mm-file", required: true,
+    const file = el("input", { class: "form-control form-control-sm", type: "file", id: "mm-file", name: "file", required: true,
       accept: ".mp4,.m4v,.mov,.webm,.mkv,.mp3,.wav,.m4a,.ogg,.png,.jpg,.jpeg,.webp,.txt,.srt,.vtt,.pdf" });
     const up = el("button", { class: "btn btn-sm btn-outline-primary", type: "submit" }, DLE.icon("upload"), "Upload");
     const upForm = el("form", { novalidate: true });
-    upForm.append(DLE.field({ label: "What is it?", input: kind, cls: "mb-2" }), DLE.field({ label: "File", input: file, cls: "mb-2" }), up);
+    upForm.append(DLE.field({ label: "What is it?", input: kind, cls: "mb-2" }), DLE.field({ label: "File", input: file, cls: "mb-2" }), upMsg, up);
     upForm.addEventListener("submit", async (e) => {
-      e.preventDefault(); setAlert(msg, null, "");
+      e.preventDefault(); say(upMsg, null, "");
       if (!DLE.validateForm(upForm)) return;
       const fd = new FormData();
       fd.append("kind", kind.value); fd.append("file", file.files[0]);
@@ -162,28 +170,28 @@ DLE.initShell("admin").then(() => {
           res = await fetch(`/api/media/courses/${current.id}/upload`, { method: "POST", body: fd, credentials: "same-origin",
             headers: { "X-CSRF-Token": tok, Accept: "application/json" } });
           data = await res.json();
-        } catch (err) { setAlert(msg, "danger", "Upload failed: the server did not respond."); return; }
-        if (!res.ok) { DLE.showApiError(upForm, { data }, msg); return; }
+        } catch (err) { say(upMsg, "danger", "Upload failed: the server did not respond."); return; }
+        if (!res.ok) { DLE.showApiError(upForm, { data }, upMsg); upMsg.scrollIntoView({ block: "nearest" }); return; }
         upForm.reset(); DLE.toast("Uploaded. Press Analyse to read it."); loadMedia(); loadStatus();
       }, "Uploading…");
     });
     // 3. YouTube details
-    const yt = el("input", { class: "form-control form-control-sm", id: "mm-yt", type: "url", required: true, maxlength: 300,
+    const yt = el("input", { class: "form-control form-control-sm", id: "mm-yt", name: "url", type: "url", required: true, maxlength: 300,
       placeholder: "https://www.youtube.com/watch?v=…" });
     const ytBtn = el("button", { class: "btn btn-sm btn-outline-primary", type: "submit", disabled: youtubeReady ? null : true }, "Add YouTube details");
     const ytForm = el("form", { novalidate: true });
     ytForm.append(DLE.field({ label: "YouTube link", input: yt, cls: "mb-2",
-      hint: youtubeReady ? "Only the title, description and thumbnail are read, through the official API." : "Needs YOUTUBE_API_KEY in .env (free). See docs/INSTALL.md." }), ytBtn);
+      hint: youtubeReady ? "Only the title, description and thumbnail are read, through the official API." : "Needs YOUTUBE_API_KEY in .env (free). See docs/INSTALL.md." }), ytMsg, ytBtn);
     ytForm.addEventListener("submit", async (e) => {
-      e.preventDefault(); setAlert(msg, null, "");
+      e.preventDefault(); say(ytMsg, null, "");
       if (!DLE.validateForm(ytForm)) return;
       const r = await DLE.busy(ytBtn, () => DLE.api(`/api/media/courses/${current.id}/youtube`, { method: "POST", body: { url: yt.value } }));
-      if (!r.ok) { DLE.showApiError(ytForm, r, msg); return; }
+      if (!r.ok) { DLE.showApiError(ytForm, r, ytMsg); ytMsg.scrollIntoView({ block: "nearest" }); return; }
       ytForm.reset(); DLE.toast("YouTube details added. Press Analyse to use them."); loadMedia(); loadStatus();
     });
     out.append(
       el("div", { class: "col-lg-4" }, el("div", { class: "mm-media h-100" }, el("div", { class: "fw-semibold small mb-1" }, "1. From NPTEL's website"),
-        el("p", { class: "small text-secondary" }, "Reads the course page, finds the first lecture and stores the link to the video NPTEL publishes (robots.txt is checked)."), find)),
+        el("p", { class: "small text-secondary" }, "Reads the course page, finds the first lecture and stores the link to the video NPTEL publishes (robots.txt is checked)."), findMsg, find)),
       el("div", { class: "col-lg-4" }, el("div", { class: "mm-media h-100" }, el("div", { class: "fw-semibold small mb-1" }, "2. Upload a file"), upForm)),
       el("div", { class: "col-lg-4" }, el("div", { class: "mm-media h-100" }, el("div", { class: "fw-semibold small mb-1" }, "3. YouTube details"), ytForm)));
     return out;

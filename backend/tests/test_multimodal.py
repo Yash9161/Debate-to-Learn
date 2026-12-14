@@ -166,6 +166,8 @@ def test_clip_scale_and_labels_and_text_helpers():
     assert [c["text"] for c in chunks] == ["One two three.", "Four five six.", "Seven."]
     assert mm.key_terms([]) == [] and mm.key_terms(["the and of"]) == []
     assert "graph" in " ".join(mm.key_terms(["graph traversal with BFS", "graph traversal with DFS"]))
+    terms = mm.key_terms(["Welcome to this course. Today we cover heaps and hashing.", "This lecture covers heaps."])
+    assert "heaps" in terms and not {"course", "cover", "welcome", "lecture", "today"} & set(terms)
 
 
 def test_weighted_score_without_video_is_unchanged():

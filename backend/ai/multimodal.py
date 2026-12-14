@@ -67,6 +67,14 @@ def chunk_text(text: str, *, target_words: int = 60) -> list[dict]:
     return chunk_segments([{"start": None, "end": None, "text": s} for s in sentences], target_words=target_words)
 
 
+# Words that appear in almost every course introduction and say nothing about its subject.
+INTRO_STOP_WORDS = frozenset("""
+course courses lecture lectures lesson lessons module modules week weeks welcome today hello hi cover covers covered
+covering start started starting begin learn learning study studying discuss discussed topic topics introduction
+introduce part parts look let lets going okay ok thank thanks nptel deeplearnedu test file video videos class
+""".split())
+
+
 def key_terms(texts: list[str], *, k: int = 8) -> list[str]:
     """Most distinctive words and two-word phrases of a transcript (TF-IDF over its pieces)."""
     texts = [t for t in texts if t and t.strip()]
@@ -75,7 +83,8 @@ def key_terms(texts: list[str], *, k: int = 8) -> list[str]:
     from sklearn.feature_extraction.text import TfidfVectorizer
 
     try:
-        vec = TfidfVectorizer(stop_words="english", ngram_range=(1, 2), min_df=1, max_features=2000,
+        from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS
+        vec = TfidfVectorizer(stop_words=sorted(ENGLISH_STOP_WORDS | INTRO_STOP_WORDS), ngram_range=(1, 2), min_df=1, max_features=2000,
                               token_pattern=r"(?u)\b[a-zA-Z][a-zA-Z\-]{2,}\b")
         m = vec.fit_transform(texts)
     except ValueError:  # only stop words
