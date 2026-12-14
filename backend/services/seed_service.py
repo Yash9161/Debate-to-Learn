@@ -15,6 +15,7 @@ from __future__ import annotations
 import html
 import json
 import random
+import re
 import sqlite3
 from datetime import date, timedelta
 from itertools import product
@@ -39,6 +40,14 @@ def _clean(text: str | None) -> str:
     return " ".join(html.unescape(text or "").split())
 
 
+_LECTURE_PREFIX = re.compile(r"^(lecture|lec)\.?\s*\d+\s*[:.\-–]\s*", re.I)
+
+
+def _lecture(text: str) -> str:
+    """'Lecture 27: Cloud Computing: Security II' -> 'Cloud Computing: Security II'."""
+    return _LECTURE_PREFIX.sub("", _clean(text)) or _clean(text)
+
+
 # ---------------------------------------------------------------- pure planning
 def topics_from_modules(modules: list[dict]) -> list[dict]:
     """One topic per lecture of each NPTEL week; the week title when no lecture list is stored.
@@ -48,7 +57,7 @@ def topics_from_modules(modules: list[dict]) -> list[dict]:
     out = []
     for m in modules:
         title = _clean(m["title"])
-        lectures = [_clean(x) for x in (m.get("topics_text") or "").split(";")]
+        lectures = [_lecture(x) for x in (m.get("topics_text") or "").split(";")]
         lectures = [x for x in lectures if x]
         if not lectures and title.lower().startswith("week") and len(title.split()) <= 2:
             continue

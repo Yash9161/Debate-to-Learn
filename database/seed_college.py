@@ -37,11 +37,11 @@ from backend.services import seed_service  # noqa: E402
 from backend.services.auth_service import AuthError, validate_new_password  # noqa: E402
 
 
-def backup(db_path: Path) -> Path:
+def backup(db_path: Path, label: str = "before-seed") -> Path:
     """Copy the live database (WAL included) with SQLite's backup API."""
     folder = db_path.parent / "backups"
     folder.mkdir(exist_ok=True)
-    target = folder / f"{db_path.stem}-before-seed-{datetime.now():%Y%m%d-%H%M%S}.db"
+    target = folder / f"{db_path.stem}-{label}-{datetime.now():%Y%m%d-%H%M%S}.db"
     src, dst = sqlite3.connect(db_path), sqlite3.connect(target)
     try:
         src.backup(dst)
@@ -94,7 +94,7 @@ def main(argv: list[str] | None = None, stdin=None) -> int:
                 if answer.strip() != "REMOVE":
                     print("Nothing was removed.")
                     return 1
-            path = backup(db_path)
+            path = backup(db_path, "before-seed-removal")
             print(f"Backup: {path}")
             result = seed_service.remove(conn, spec["batch"])
             print(json.dumps(result, indent=2))

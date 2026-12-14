@@ -54,7 +54,7 @@ def _apply(c):
 
 # ---------------------------------------------------------------- pure
 def test_topics_from_modules():
-    mods = [{"week_no": 1, "title": "Intro &amp; basics", "topics_text": "A; B ;  ; C"},
+    mods = [{"week_no": 1, "title": "Intro &amp; basics", "topics_text": "Lecture 1: A; B ;  ; Lec 3 - C"},
             {"week_no": 2, "title": "Week 2", "topics_text": None},            # nothing real to name it by
             {"week_no": 3, "title": "Graphs", "topics_text": None}]
     t = seed_service.topics_from_modules(mods)
@@ -233,3 +233,4 @@ def test_cli_check_apply_remove(db, db_path, capsys):
     assert cli.main(["--check", "--db", str(db_path)]) == 1               # now reports the conflicts
     assert cli.main(["--remove", "--yes", "--db", str(db_path)]) == 0
     assert _count(db, "students") == 0
+    assert list((db_path.parent / "backups").glob("*-before-seed-removal-*.db"))
