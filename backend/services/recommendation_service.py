@@ -6,6 +6,9 @@ Inputs, all from the database:
   * prerequisite edges (graph; missing data flagged, never guessed)
   * NPTEL run dates (availability) and verification (freshness)
   * faculty teaching needs (priority)
+  * multimodal evidence (optional): each candidate's analysed introduction video (speech and pictures)
+    and the student's score-history trend per gap topic (see multimodal_service). A course without
+    analysed media gets no multimodal factor, so its score is what the text-only pipeline gives.
 Every candidate is stored with its factor values, weights and uncertainty flags, so
 each score can be recomputed and explained. Scores are heuristic, not probabilities.
 """
@@ -15,12 +18,13 @@ import json
 import sqlite3
 
 from backend.ai import confidence as confidence_ai
+from backend.ai import multimodal as mm
 from backend.ai import prereq_graph
 from backend.ai.competency import topic_mastery
 from backend.ai.ranking import FORMULA, coverage, redundancy, weighted_score
 from backend.database.db import transaction
 from backend.models import academic, rows, settings
-from backend.services import competency_service, nptel_service, prerequisite_service
+from backend.services import competency_service, multimodal_service, nptel_service, prerequisite_service
 from backend.services.audit_service import log_event
 from backend.services.errors import ServiceError, not_found
 
@@ -53,7 +57,8 @@ def _topic_status_lookup(conn, student_id: int, min_n: int, thr: float):
     return status
 
 
-def run_for_student(conn, student_id: int, *, user_id: int) -> int:
+def run_for_student(conn, student_id: int, *, user_id: int, text_embedder=None, vision=None) -> int:
+    """text_embedder / vision: the text and image models for the multimodal step (None = skipped and said so)."""
     if academic.get_student(conn, student_id) is None:
         raise not_found("Student")
     comp = competency_service.student_competency(conn, student_id)
@@ -66,6 +71,7 @@ def run_for_student(conn, student_id: int, *, user_id: int) -> int:
     fresh_scores = settings.get(conn, "recommendation.freshness_scores")
     missing_val = float(settings.get(conn, "recommendation.missing_prerequisite_value"))
     max_age = int(settings.get(conn, "nptel.freshness_max_age_days"))
+    mcfg = multimodal_service.config(conn)
 
     gaps, met = [], []
     for c in comp["courses"]:
@@ -82,7 +88,10 @@ def run_for_student(conn, student_id: int, *, user_id: int) -> int:
                 "met_topics": len(met), "insufficient_topics": comp["totals"]["insufficient"],
                 "availability_scores": avail_scores, "freshness_scores": fresh_scores,
                 "missing_prerequisite_value": missing_val, "reason": None, "alignment_runs": {},
-                "unmatched_versions": []}
+                "unmatched_versions": [],
+                "multimodal": {"weight": mcfg["weight"], "speech_share": mcfg["speech_share"],
+                               "trend_min_points": mcfg["trend_min_points"], "trend_max_boost": mcfg["trend_max_boost"],
+                               "notes": [], "models": None, "courses_with_media": 0, "trends": {}}}
 
     # Latest alignment run per syllabus version involved.
     versions = {g["version_id"] for g in gaps + met if g["version_id"]}
@@ -130,7 +139,19 @@ def run_for_student(conn, student_id: int, *, user_id: int) -> int:
         candidates = []
 
     items = []
+    trend_by_topic: dict[int, dict] = {}
+    mm_ev = {"courses": {}, "notes": [], "models": None}
     if candidates:
+        trend_by_topic = multimodal_service.trends(conn, student_id, [gp["topic_id"] for gp in gaps],
+                                                   min_points=mcfg["trend_min_points"])
+        for gp in gaps:
+            gp["boost"] = mm.trend_boost(trend_by_topic.get(gp["topic_id"]), max_boost=mcfg["trend_max_boost"])
+        mm_ev = multimodal_service.course_evidence(conn, gaps, candidates, text_embedder=text_embedder, vision=vision,
+                                                   cfg=mcfg)
+        snapshot["multimodal"].update({
+            "notes": mm_ev["notes"], "models": mm_ev["models"],
+            "courses_with_media": sum(1 for c in mm_ev["courses"].values() if c["has_media"]),
+            "trends": {str(k): v for k, v in trend_by_topic.items()}})
         g = prerequisite_service.graph(conn)
         in_cycle = prereq_graph.nodes_in_cycles(g)
         labels = prerequisite_service.labels(conn)
@@ -190,7 +211,10 @@ def run_for_student(conn, student_id: int, *, user_id: int) -> int:
             factors = {"coverage": round(cov, 6), "prereq_fit": round(prereq, 6), "redundancy": round(red, 6),
                        "availability": float(avail_scores.get(avail["status"], avail_scores.get("unknown", 0.5))),
                        "freshness": float(fresh_scores.get(fresh["status"], 0.3)), "faculty_priority": round(fac, 6)}
-            scored = weighted_score(factors, weights)
+            mmc = mm_ev["courses"].get(cid)
+            if mmc and mmc["factor"] is not None and mcfg["weight"] > 0:
+                factors["multimodal"] = round(mmc["factor"], 6)
+            scored = weighted_score(factors, {**weights, "multimodal": mcfg["weight"]})
 
             matched = [{"topic_id": gp["topic_id"], "text": gp["text"], "course_code": gp["course_code"],
                         "mastery": gp["mastery"], "assessments": gp["n"], "similarity": round(gap_sims[gp["topic_id"]], 4),
@@ -202,9 +226,17 @@ def run_for_student(conn, student_id: int, *, user_id: int) -> int:
                 flags.append({"code": "thin_evidence", "message": "Some addressed gaps rest on a single assessment."})
             if snapshot["unmatched_versions"]:
                 flags.append({"code": "partial_matching", "message": "Some gap topics come from syllabi not yet matched with NPTEL."})
-            items.append({"nptel_course_id": cid, "title": course["title"], "factors": factors, **scored,
-                          "matched_gaps": matched, "unmatched_gaps": unmatched, "prerequisites": pre_details,
-                          "availability": avail, "freshness": fresh, "flags": flags})
+            if mmc and mmc["has_media"] and mmc["factor"] is None:
+                flags.append({"code": "video_not_used", "message": "This course has analysed media, but it could not be "
+                              "compared with your weak topics in this run (see the multimodal notes)."})
+            item = {"nptel_course_id": cid, "title": course["title"], "factors": factors, **scored,
+                    "matched_gaps": matched, "unmatched_gaps": unmatched, "prerequisites": pre_details,
+                    "availability": avail, "freshness": fresh, "flags": flags,
+                    "multimodal": {"weight": mcfg["weight"], "used": "multimodal" in factors,
+                                   **({k: mmc[k] for k in ("has_media", "media", "factor", "gaps", "speech_used",
+                                                           "visual_used")} if mmc else {"has_media": False})}}
+            item["modalities"] = multimodal_service.modalities(item, mmc, trend_by_topic, mcfg)
+            items.append(item)
 
         items.sort(key=lambda x: (-x["score"], -x["factors"]["coverage"], x["title"]))
 
@@ -217,7 +249,7 @@ def run_for_student(conn, student_id: int, *, user_id: int) -> int:
             "data_snapshot_json": json.dumps(snapshot, default=str), "created_by": user_id})
         for rank, it in enumerate(items, start=1):
             details = {k: it[k] for k in ("factors", "contributions", "raw", "matched_gaps", "unmatched_gaps",
-                                          "prerequisites", "availability", "freshness")}
+                                          "prerequisites", "availability", "freshness", "multimodal", "modalities")}
             conf_value = confidence_ai.compute(details, thresholds_calibrated=calibrated)["value"]
             conn.execute("INSERT INTO recommendations (run_id, nptel_course_id, rank, recommended, score, confidence, "
                          "factors_json, uncertainty_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
@@ -262,6 +294,7 @@ def latest(conn, student_id: int) -> dict:
                 "top_k": snap.get("top_k"), "gaps": snap.get("gaps", []), "reason": reason,
                 "reason_text": REASONS.get(reason) if reason else None,
                 "unmatched_versions": snap.get("unmatched_versions", []),
+                "multimodal": snap.get("multimodal"),
                 "score_note": "Scores are heuristic rankings from weighted factors, not probabilities."},
         "recommended": [i for i in out_items if i["recommended"]],
         "other_candidates": [i for i in out_items if not i["recommended"]],
