@@ -16,7 +16,7 @@
   --color-action-hover: #C7D2FE;
   /* Surfaces */
   --color-background: #070B1F;
-  --color-surface: #121A3F;             /* solid: dialogs, menus, inputs, toasts */
+  --color-surface: #1A1240;             /* solid: dialogs, menus, inputs, toasts */
   --color-surface-subtle: rgba(255, 255, 255, 0.05);
   /* Text */
   --color-text-primary: #EEF2FF;
@@ -36,15 +36,17 @@
   --galaxy-indigo: #6366F1;
   --galaxy-cyan: #22D3EE;
   --galaxy-magenta: #EC4899;
-  --galaxy-deep: #070B1F;
+  --galaxy-deep: #08051C;
   --galaxy-mid: #0D1230;
   /* Primary action: white text stays above 5.3:1 at every stop of the gradient */
   --crystal-action: linear-gradient(135deg, #6D28D9 0%, #4338CA 45%, #1D4ED8 75%, #0E7490 100%);
   --crystal-action-hover: linear-gradient(135deg, #5B21B6 0%, #3730A3 45%, #1E40AF 75%, #155E75 100%);
   --crystal-text: linear-gradient(100deg, #E0E7FF 0%, #C4B5FD 40%, #67E8F9 100%);
   /* Glass */
-  --glass-bg: linear-gradient(150deg, rgba(255, 255, 255, 0.085) 0%, rgba(255, 255, 255, 0.035) 60%, rgba(139, 92, 246, 0.05) 100%);
-  --glass-bg-strong: linear-gradient(150deg, rgba(30, 38, 84, 0.92) 0%, rgba(18, 26, 63, 0.94) 100%);
+  /* a tinted sheen over an 82%-opaque violet base: text keeps AA contrast even with a planet behind the panel */
+  --glass-bg: linear-gradient(150deg, rgba(196, 181, 253, 0.10) 0%, rgba(139, 92, 246, 0.05) 45%, rgba(236, 72, 153, 0.05) 100%),
+    linear-gradient(rgba(22, 12, 52, 0.82), rgba(22, 12, 52, 0.82));
+  --glass-bg-strong: linear-gradient(150deg, rgba(44, 30, 92, 0.94) 0%, rgba(24, 16, 58, 0.96) 100%);
   --glass-edge: rgba(255, 255, 255, 0.13);
   --glass-edge-hi: rgba(196, 181, 253, 0.45);
   --glass-blur: blur(14px) saturate(140%);
@@ -53,6 +55,7 @@
   --shadow-md: 0 18px 48px rgba(2, 4, 20, 0.6);
   --glow-sm: 0 0 0 1px rgba(139, 92, 246, 0.35), 0 8px 28px rgba(99, 102, 241, 0.28);
   --glow-cyan: 0 0 24px rgba(34, 211, 238, 0.35);
+  --glow-pink: 0 0 26px rgba(236, 72, 153, 0.4);
   --focus-halo: 0 0 0 4px rgba(56, 189, 248, 0.3);
 
   --radius-card: 14px;
@@ -71,36 +74,84 @@
 ::selection { background: rgba(139, 92, 246, 0.45); color: #FFFFFF; }
 
 /* ================================================================ 2. backdrop: nebula + star field (fixed, behind everything) */
-html { background: var(--galaxy-deep); }
+html { background: #08051C; }
 body { background: transparent !important; position: relative; isolation: isolate; }
 body::before, body::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; }
-/* nebula clouds */
+/* nebula clouds and the milky-way band */
 body::before {
+  z-index: -3;
   background:
-    radial-gradient(60vmax 45vmax at 8% -5%, rgba(124, 58, 237, 0.38), transparent 60%),
-    radial-gradient(50vmax 40vmax at 100% 8%, rgba(14, 165, 233, 0.24), transparent 62%),
-    radial-gradient(55vmax 45vmax at 70% 105%, rgba(236, 72, 153, 0.16), transparent 60%),
-    radial-gradient(45vmax 35vmax at 0% 85%, rgba(34, 211, 238, 0.12), transparent 60%),
-    linear-gradient(180deg, #070B1F 0%, #0B1030 55%, #080C22 100%);
+    linear-gradient(118deg, transparent 30%, rgba(196, 181, 253, 0.10) 42%, rgba(251, 207, 232, 0.16) 48%, rgba(165, 243, 252, 0.08) 54%, transparent 66%),
+    radial-gradient(55vmax 42vmax at 6% -6%, rgba(168, 85, 247, 0.55), transparent 62%),
+    radial-gradient(48vmax 38vmax at 104% 12%, rgba(236, 72, 153, 0.38), transparent 60%),
+    radial-gradient(42vmax 34vmax at 62% 46%, rgba(124, 58, 237, 0.20), transparent 64%),
+    radial-gradient(52vmax 42vmax at 78% 108%, rgba(251, 113, 133, 0.26), transparent 60%),
+    radial-gradient(46vmax 36vmax at -4% 88%, rgba(34, 211, 238, 0.22), transparent 60%),
+    linear-gradient(180deg, #08051C 0%, #120A33 45%, #0A0722 100%);
 }
-/* stars: three tiled layers of different sizes so the pattern does not visibly repeat */
+/* stars: tiled layers of different sizes so the pattern does not visibly repeat */
 body::after {
+  z-index: -2;
   background-image:
-    radial-gradient(1px 1px at 23px 41px, rgba(255, 255, 255, 0.9), transparent 60%),
-    radial-gradient(1px 1px at 131px 87px, rgba(255, 255, 255, 0.7), transparent 60%),
-    radial-gradient(1.5px 1.5px at 77px 163px, rgba(196, 181, 253, 0.9), transparent 60%),
-    radial-gradient(1px 1px at 189px 199px, rgba(255, 255, 255, 0.6), transparent 60%),
-    radial-gradient(1px 1px at 251px 29px, rgba(165, 243, 252, 0.8), transparent 60%),
-    radial-gradient(2px 2px at 311px 251px, rgba(255, 255, 255, 0.85), transparent 60%),
-    radial-gradient(1px 1px at 47px 307px, rgba(255, 255, 255, 0.55), transparent 60%),
-    radial-gradient(1.5px 1.5px at 389px 131px, rgba(255, 255, 255, 0.75), transparent 60%),
-    radial-gradient(1px 1px at 449px 359px, rgba(196, 181, 253, 0.7), transparent 60%),
-    radial-gradient(1px 1px at 509px 59px, rgba(255, 255, 255, 0.6), transparent 60%);
-  background-size: 263px 263px, 347px 347px, 419px 419px, 293px 293px, 383px 383px, 541px 541px, 331px 331px, 467px 467px, 593px 593px, 613px 613px;
-  opacity: 0.85;
-  animation: galaxy-twinkle 7s ease-in-out infinite alternate;
+    radial-gradient(1px 1px at 23px 41px, rgba(255, 255, 255, 0.95), transparent 60%),
+    radial-gradient(1px 1px at 131px 87px, rgba(255, 255, 255, 0.8), transparent 60%),
+    radial-gradient(1.6px 1.6px at 77px 163px, rgba(233, 213, 255, 1), transparent 60%),
+    radial-gradient(1px 1px at 189px 199px, rgba(255, 255, 255, 0.7), transparent 60%),
+    radial-gradient(1.2px 1.2px at 251px 29px, rgba(165, 243, 252, 0.9), transparent 60%),
+    radial-gradient(2.2px 2.2px at 311px 251px, rgba(255, 255, 255, 0.95), transparent 60%),
+    radial-gradient(1px 1px at 47px 307px, rgba(255, 255, 255, 0.65), transparent 60%),
+    radial-gradient(1.6px 1.6px at 389px 131px, rgba(251, 207, 232, 0.9), transparent 60%),
+    radial-gradient(1px 1px at 449px 359px, rgba(196, 181, 253, 0.8), transparent 60%),
+    radial-gradient(2.6px 2.6px at 509px 59px, rgba(254, 243, 199, 0.95), transparent 60%),
+    radial-gradient(1px 1px at 12px 12px, rgba(255, 255, 255, 0.6), transparent 60%),
+    radial-gradient(1px 1px at 61px 97px, rgba(255, 255, 255, 0.5), transparent 60%);
+  background-size: 263px 263px, 347px 347px, 419px 419px, 293px 293px, 383px 383px, 541px 541px, 331px 331px, 467px 467px,
+    593px 593px, 613px 613px, 97px 97px, 151px 151px;
+  opacity: 0.9;
+  animation: galaxy-twinkle 6s ease-in-out infinite alternate;
 }
-@keyframes galaxy-twinkle { from { opacity: 0.55; } to { opacity: 0.95; } }
+@keyframes galaxy-twinkle { from { opacity: 0.6; } to { opacity: 1; } }
+
+/* the sky: planets, a spiral galaxy and shooting stars (decorative markup at the top of <body>, aria-hidden) */
+.galaxy-sky { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+.galaxy-sky > span { position: absolute; display: block; background-repeat: no-repeat; background-size: contain; }
+.planet-ringed { width: clamp(220px, 30vw, 500px); aspect-ratio: 1; top: clamp(40px, 6vh, 90px); right: -7vw;
+  background-image: url("/assets/galaxy/planet-ringed.svg"); animation: galaxy-float 26s ease-in-out infinite alternate; }
+.planet-moon { width: clamp(90px, 11vw, 190px); aspect-ratio: 1; bottom: 5vh; left: -2vw;
+  background-image: url("/assets/galaxy/planet-moon.svg"); animation: galaxy-float 32s ease-in-out infinite alternate-reverse; }
+.planet-ice { width: clamp(36px, 4vw, 60px); aspect-ratio: 1; top: 13vh; left: 47vw; opacity: 0.85;
+  background-image: url("/assets/galaxy/planet-ice.svg"); animation: galaxy-float 18s ease-in-out infinite alternate; }
+.spiral-galaxy { width: clamp(320px, 44vw, 720px); aspect-ratio: 600 / 340; bottom: -4vh; right: 4vw; opacity: 0.55;
+  background-image: url("/assets/galaxy/spiral-galaxy.svg"); animation: galaxy-spin 240s linear infinite; }
+@keyframes galaxy-float { from { transform: translate(0, 0) rotate(0deg); } to { transform: translate(-18px, 22px) rotate(6deg); } }
+@keyframes galaxy-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+/* shooting stars: a bright head with a fading tail, each crossing the sky now and then */
+.shooting-star { width: 180px; height: 2px; border-radius: 999px; opacity: 0;
+  background: linear-gradient(90deg, #FFFFFF, rgba(233, 213, 255, 0.55) 40%, rgba(255, 255, 255, 0));
+  filter: drop-shadow(0 0 6px rgba(233, 213, 255, 0.9)); transform-origin: left center;
+  animation: galaxy-shoot 11s linear infinite; }
+.shooting-star::after { content: ""; position: absolute; left: -2px; top: -2px; width: 6px; height: 6px; border-radius: 50%;
+  background: #FFFFFF; box-shadow: 0 0 10px 3px rgba(255, 255, 255, 0.8), 0 0 22px 6px rgba(196, 181, 253, 0.6); }
+.shooting-star.s1 { top: 8vh; left: 55vw; animation-delay: 1.5s; }
+.shooting-star.s2 { top: 22vh; left: 88vw; animation-delay: 5s; animation-duration: 13s; }
+.shooting-star.s3 { top: 4vh; left: 28vw; animation-delay: 8.5s; animation-duration: 15s; }
+.shooting-star.s4 { top: 40vh; left: 75vw; animation-delay: 12s; animation-duration: 17s; }
+@keyframes galaxy-shoot {
+  0% { opacity: 0; transform: rotate(-32deg) translateX(0); }
+  2% { opacity: 1; }
+  9% { opacity: 0; transform: rotate(-32deg) translateX(-55vw); }
+  100% { opacity: 0; transform: rotate(-32deg) translateX(-55vw); }
+}
+/* signed-in pages: the sky stays, but quieter, so tables and forms keep the attention */
+body:has(.app-header) .planet-ringed { opacity: 0.6; width: clamp(200px, 22vw, 380px); right: -8vw; top: 40px; }
+body:has(.app-header) .planet-moon, body:has(.app-header) .planet-ice { opacity: 0.45; }
+body:has(.app-header) .planet-ice { top: auto; bottom: 30vh; left: auto; right: 3vw; }
+body:has(.app-header) .spiral-galaxy { opacity: 0.4; }
+@media (max-width: 767.98px) {
+  .planet-ringed, body:has(.app-header) .planet-ringed { right: -24vw; top: 70px; width: 58vw; opacity: 0.3; }
+  .spiral-galaxy { width: 110vw; right: -30vw; }
+  .planet-ice { display: none; }
+}
 
 /* ================================================================ 3. crystal surfaces */
 .card, .stat-card, .role-item, .step-card, .catalogue-panel, .auth-card, .cta-panel, .benefits-panel, .kg-canvas {
@@ -191,13 +242,13 @@ code { background: rgba(139, 92, 246, 0.14); color: #DDD6FE; }
 .btn-close { --bs-btn-close-color: #FFFFFF; }
 
 /* fields: dark crystal wells */
-.form-control, .form-select { background-color: rgba(8, 12, 34, 0.7); color: var(--color-text-primary); border-color: var(--color-border-control);
+.form-control, .form-select { background-color: rgba(12, 7, 34, 0.72); color: var(--color-text-primary); border-color: var(--color-border-control);
   -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 .form-control:hover, .form-select:hover { border-color: #8E99C7; }
-.form-control:focus, .form-select:focus { background-color: rgba(8, 12, 34, 0.85); color: var(--color-text-primary); }
+.form-control:focus, .form-select:focus { background-color: rgba(12, 7, 34, 0.88); color: var(--color-text-primary); }
 .form-control:disabled, .form-select:disabled { background-color: rgba(255, 255, 255, 0.03); }
 .form-select option, .form-select optgroup { background-color: var(--color-surface); color: var(--color-text-primary); }
-.form-check-input { background-color: rgba(8, 12, 34, 0.7); border-color: var(--color-border-control); }
+.form-check-input { background-color: rgba(12, 7, 34, 0.72); border-color: var(--color-border-control); }
 .form-check-input:checked { background-color: var(--galaxy-indigo); border-color: var(--galaxy-indigo); }
 .form-range::-webkit-slider-thumb { background: var(--galaxy-cyan); }
 .form-range::-moz-range-thumb { background: var(--galaxy-cyan); }
@@ -222,7 +273,7 @@ code { background: rgba(139, 92, 246, 0.14); color: #DDD6FE; }
 
 /* ================================================================ 5. navigation (signed-in shell) */
 .app-header, .site-header {
-  background: rgba(7, 11, 31, 0.62) !important; border-bottom: 1px solid var(--glass-edge) !important;
+  background: rgba(14, 8, 38, 0.55) !important; border-bottom: 1px solid var(--glass-edge) !important;
   -webkit-backdrop-filter: blur(16px) saturate(150%); backdrop-filter: blur(16px) saturate(150%);
 }
 .app-header::after, .site-header::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px; pointer-events: none;
@@ -236,9 +287,9 @@ code { background: rgba(139, 92, 246, 0.14); color: #DDD6FE; }
 .app-avatar { color: #FFFFFF; background: var(--crystal-action); border: 1px solid rgba(196, 181, 253, 0.6); box-shadow: var(--glow-cyan); }
 
 .app-sidebar, .app-sidebar.offcanvas-lg {
-  background: rgba(9, 13, 36, 0.55) !important; border-right: 1px solid var(--glass-edge) !important;
+  background: rgba(16, 9, 42, 0.5) !important; border-right: 1px solid var(--glass-edge) !important;
   -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
-@media (max-width: 991.98px) { .app-sidebar.offcanvas-lg { background: rgba(10, 14, 38, 0.96) !important; } }
+@media (max-width: 991.98px) { .app-sidebar.offcanvas-lg { background: rgba(18, 10, 46, 0.97) !important; } }
 .app-sidebar.offcanvas-lg { --bs-offcanvas-bg: transparent; --bs-offcanvas-color: var(--color-text-secondary); }
 .app-sidebar .offcanvas-header { border-bottom-color: var(--glass-edge); }
 .app-nav-label { color: var(--color-text-muted); text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.6875rem; }
@@ -257,7 +308,7 @@ code { background: rgba(139, 92, 246, 0.14); color: #DDD6FE; }
   width: fit-content; }
 
 /* student bottom navigation (phones) */
-.bottom-nav { background: rgba(9, 13, 36, 0.82); border-top: 1px solid var(--glass-edge); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+.bottom-nav { background: rgba(18, 10, 46, 0.85); border-top: 1px solid var(--glass-edge); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
 .bottom-nav a, .bottom-nav button { color: var(--color-text-secondary); }
 .bottom-nav [aria-current="page"], .bottom-nav [aria-selected="true"] { color: #FFFFFF; }
 .bottom-nav [aria-current="page"] .icon { color: var(--galaxy-cyan); filter: drop-shadow(0 0 6px rgba(34, 211, 238, 0.6)); }
@@ -276,6 +327,9 @@ code { background: rgba(139, 92, 246, 0.14); color: #DDD6FE; }
 .hero-title { color: #FFFFFF; text-shadow: 0 0 40px rgba(139, 92, 246, 0.35); }
 .hero-title .accent, .accent { background: var(--crystal-text); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .hero-lead { color: var(--color-text-secondary); }
+/* text that sits straight on the sky gets a soft dark halo so a passing planet or star never washes it out */
+.hero-lead, .hero-title, .app-content main > h1 + p, .page-description, .feature-row li { text-shadow: 0 1px 14px rgba(8, 5, 28, 0.95), 0 0 2px rgba(8, 5, 28, 0.9); }
+.hero-title .accent { text-shadow: none; }
 .hero-pill { background: rgba(139, 92, 246, 0.16); color: #EDE9FE; border: 1px solid rgba(167, 139, 250, 0.45);
   box-shadow: 0 0 24px rgba(139, 92, 246, 0.25); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
 .hero-pill .icon { color: var(--galaxy-cyan); }
@@ -284,7 +338,7 @@ code { background: rgba(139, 92, 246, 0.14); color: #DDD6FE; }
 /* a slow crystal orb glowing behind the live catalogue panel */
 .hero .col-lg-6:last-child { position: relative; }
 .hero .col-lg-6:last-child::before { content: ""; position: absolute; inset: 8% 6%; z-index: -1; border-radius: 50%; pointer-events: none;
-  background: radial-gradient(circle at 35% 35%, rgba(139, 92, 246, 0.55), rgba(34, 211, 238, 0.25) 45%, transparent 70%);
+  background: radial-gradient(circle at 35% 35%, rgba(236, 72, 153, 0.45), rgba(139, 92, 246, 0.4) 40%, rgba(34, 211, 238, 0.18) 60%, transparent 72%);
   filter: blur(40px); animation: galaxy-pulse 9s ease-in-out infinite alternate; }
 @keyframes galaxy-pulse { from { transform: scale(0.92) rotate(0deg); opacity: 0.75; } to { transform: scale(1.06) rotate(20deg); opacity: 1; } }
 
@@ -317,7 +371,7 @@ code { background: rgba(139, 92, 246, 0.14); color: #DDD6FE; }
 .cta-panel { border-top: 1px solid var(--glass-edge) !important;
   background: linear-gradient(120deg, rgba(109, 40, 217, 0.28), rgba(29, 78, 216, 0.18) 55%, rgba(14, 116, 144, 0.22)) !important; }
 .cta-panel h2 { color: #FFFFFF; }
-.site-footer { background: rgba(5, 8, 22, 0.75); border-top: 1px solid var(--glass-edge); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.site-footer { background: rgba(10, 6, 28, 0.7); border-top: 1px solid var(--glass-edge); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
 .footer-brand img { background: linear-gradient(150deg, rgba(255, 255, 255, 0.96), rgba(224, 231, 255, 0.92)); padding: 6px 12px; border-radius: 12px;
   box-sizing: content-box; height: 26px !important; }
 .footer-title { color: #FFFFFF; }
@@ -363,13 +417,14 @@ hr, .border, .border-top, .border-bottom, .border-start, .border-end { border-co
 #page > .row > *:nth-child(4) { animation-delay: 150ms; }
 @keyframes galaxy-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) {
-  body::after, .hero .col-lg-6:last-child::before, .skeleton { animation: none !important; }
+  body::after, .hero .col-lg-6:last-child::before, .skeleton, .galaxy-sky > span { animation: none !important; }
+  .shooting-star { display: none !important; }
   .stat-card:hover, .step-card:hover, .role-item:hover { transform: none; }
 }
 /* browsers without backdrop-filter: make glass a little more opaque so text keeps its contrast */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .card, .stat-card, .role-item, .step-card, .catalogue-panel, .auth-card, .cta-panel, .kg-canvas { background: rgba(22, 28, 64, 0.92) !important; }
-  .app-header, .site-header, .app-sidebar, .bottom-nav { background: rgba(9, 13, 36, 0.97) !important; }
+  .card, .stat-card, .role-item, .step-card, .catalogue-panel, .auth-card, .cta-panel, .kg-canvas { background: rgba(30, 20, 70, 0.93) !important; }
+  .app-header, .site-header, .app-sidebar, .bottom-nav { background: rgba(18, 10, 46, 0.97) !important; }
 }
 /* sign-in: the "About" link under the card is centred like the card */
 .auth-wrap p.text-center { margin-inline: auto; }

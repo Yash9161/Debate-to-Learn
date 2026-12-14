@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600">
+<defs>
+ <radialGradient id="body" cx="38%" cy="32%" r="75%">
+  <stop offset="0" stop-color="#FFD6A5"/><stop offset=".35" stop-color="#F08A5D"/><stop offset=".7" stop-color="#B83B5E"/><stop offset="1" stop-color="#3B1846"/>
+ </radialGradient>
+ <linearGradient id="bands" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".18" stop-color="#fff" stop-opacity=".18"/><stop offset=".24" stop-color="#fff" stop-opacity="0"/>
+  <stop offset=".40" stop-color="#5A1E4C" stop-opacity=".35"/><stop offset=".47" stop-color="#5A1E4C" stop-opacity="0"/>
+  <stop offset=".58" stop-color="#FFE3C2" stop-opacity=".22"/><stop offset=".64" stop-color="#FFE3C2" stop-opacity="0"/>
+  <stop offset=".76" stop-color="#5A1E4C" stop-opacity=".3"/><stop offset=".84" stop-color="#5A1E4C" stop-opacity="0"/>
+ </linearGradient>
+ <radialGradient id="shade" cx="30%" cy="28%" r="85%"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#0A0420" stop-opacity=".85"/></radialGradient>
+ <radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop offset=".6" stop-color="#F472B6" stop-opacity=".35"/><stop offset="1" stop-color="#F472B6" stop-opacity="0"/></radialGradient>
+ <linearGradient id="ring" x1="0" y1="0" x2="1" y2="0">
+  <stop offset="0" stop-color="#C4B5FD" stop-opacity=".1"/><stop offset=".3" stop-color="#FDE68A" stop-opacity=".8"/><stop offset=".5" stop-color="#FBCFE8" stop-opacity=".55"/><stop offset=".7" stop-color="#FDE68A" stop-opacity=".8"/><stop offset="1" stop-color="#C4B5FD" stop-opacity=".1"/>
+ </linearGradient>
+ <clipPath id="front"><rect x="0" y="300" width="600" height="300"/></clipPath>
+ <clipPath id="planet"><circle cx="300" cy="300" r="150"/></clipPath>
+</defs>
+<circle cx="300" cy="300" r="205" fill="url(#glow)"/>
+<g transform="rotate(-18 300 300)">
+ <ellipse cx="300" cy="300" rx="270" ry="62" fill="none" stroke="url(#ring)" stroke-width="22" opacity=".7"/>
+ <ellipse cx="300" cy="300" rx="230" ry="50" fill="none" stroke="url(#ring)" stroke-width="8" opacity=".5"/>
+</g>
+<circle cx="300" cy="300" r="150" fill="url(#body)"/>
+<g clip-path="url(#planet)"><rect x="140" y="140" width="320" height="320" fill="url(#bands)" transform="rotate(-18 300 300)"/></g>
+<circle cx="300" cy="300" r="150" fill="url(#shade)"/>
+<g transform="rotate(-18 300 300)" clip-path="url(#front)">
+ <ellipse cx="300" cy="300" rx="270" ry="62" fill="none" stroke="url(#ring)" stroke-width="22"/>
+ <ellipse cx="300" cy="300" rx="230" ry="50" fill="none" stroke="url(#ring)" stroke-width="8" opacity=".7"/>
+</g>
+</svg>
