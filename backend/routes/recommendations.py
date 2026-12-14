@@ -58,7 +58,7 @@ def student_recommendations(student_id: int):
 def student_recommendations_run(student_id: int):
     conn = get_db()
     access.require_student(conn, g.user, student_id)
-    recommendation_service.run_for_student(conn, student_id, user_id=g.user["id"])
+    recommendation_service.run_for_student(conn, student_id, user_id=g.user["id"], **_models())
     return jsonify(recommendation_service.latest(conn, student_id)), 201
 
 
