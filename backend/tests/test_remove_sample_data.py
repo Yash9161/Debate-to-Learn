@@ -74,7 +74,7 @@ def test_removes_sample_data_and_everything_built_from_it(tmp_path, world):
     path = _old_database(tmp_path, world)
     assert apply_migrations(path) == ["015_remove_sample_data", "016_drop_is_sample", "017_drop_sample_freshness_score",
                                       "018_multimodal", "021_course_matches", "022_kb_features",
-                                      "023_v2_recommendations"]
+                                      "023_v2_recommendations", "024_v2_accept_lock"]
     c = connect(path)
     # only the real admin is left, and it is untouched
     assert [r["username"] for r in c.execute("SELECT username FROM users")] == ["VASANT"]
