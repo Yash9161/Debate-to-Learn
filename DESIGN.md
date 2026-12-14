@@ -403,3 +403,27 @@ this spec, not a rewrite of it:
 
   axe-core (WCAG 2.0/2.1/2.2 A and AA) was run on all 25 pages at 1280px and 360px: one finding, on the course catalogue
   page at 360px (`scrollable-region-focusable`), which exists without the theme too.
+
+### Theme picker (2026-12-14)
+
+A "Theme" button in every header (`frontend/js/theme.js`, loaded in `<head>` so there is no flash) offers four skies. The
+choice is stored in this browser only (`localStorage`, key `dle-theme`) and never sent to the server.
+
+| Theme | What it looks like | How it is built |
+|---|---|---|
+| Galaxy (default) | violet and magenta nebula, planets, spiral galaxy, shooting stars | `galaxy.css` |
+| Starry night | deep blue sky, swirling light, golden stars and moon | `galaxy.css`, `html[data-theme="starry"]` rules |
+| Moon | pure black, a silver moon, white stars, monochrome buttons | `galaxy.css`, `html[data-theme="moon"]` rules |
+| Sky | light theme, daytime sky with sun and drifting clouds | `galaxy.css` switched off, `sky.css` (all rules scoped to `html[data-theme="sky"]`); secondary text `#475467` and links `#0A4FA8` so they pass 4.5:1 on the bluest part of the sky |
+
+Pages with charts or the knowledge graph reload when the theme changes, because those read their colours once when drawn.
+axe-core (WCAG 2.0/2.1/2.2 A and AA) was run on all 25 pages at 1280px and 360px in each of the four themes: the only finding
+is the existing `scrollable-region-focusable` on the course catalogue page at 360px.
+
+### Home page "Inside the AI engine" (2026-12-14)
+
+Six stages, each describing what the code really does, with the library that does it: PyMuPDF extraction (faculty approve
+the draft), all-MiniLM-L6-v2 384-dimension sentence embeddings computed locally, cosine similarity with configurable bands
+checked against faculty labels (scikit-learn), topic mastery with "Insufficient evidence" instead of CGPA guesses, the
+NetworkX knowledge graph, and explained heuristic ranking with a confidence that is not a probability. Feedback is
+described as stored for evaluation, with the bounded weight update off until switched on (SYN-23), as `docs/STATUS.md` states.
