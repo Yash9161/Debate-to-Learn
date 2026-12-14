@@ -11,7 +11,9 @@
   <link rel="preload" href="/assets/vendor/inter-5.3.1/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/assets/vendor/bootstrap-5.3.9/css/bootstrap.min.css">
   <link rel="stylesheet" href="/css/app.css">
-  <link rel="stylesheet" href="/css/galaxy.css">
+  <link rel="stylesheet" href="/css/galaxy.css" id="theme-galaxy-css">
+  <link rel="stylesheet" href="/css/sky.css">
+  <script src="/js/theme.js"></script>
 </head>
 <body class="site-home">
   <div class="galaxy-sky" aria-hidden="true"><span class="planet planet-ringed"></span><span class="planet planet-moon"></span><span class="planet planet-ice"></span><span class="spiral-galaxy"></span><span class="shooting-star s1"></span><span class="shooting-star s2"></span><span class="shooting-star s3"></span><span class="shooting-star s4"></span></div>
@@ -28,6 +30,7 @@
         <a href="/" aria-current="page">Home</a>
         <a href="#students">For students</a>
         <a href="#faculty">For faculty</a>
+        <a href="#ai">AI engine</a>
         <a href="#how">How it works</a>
       </nav>
       <div class="app-header-actions">
@@ -42,10 +45,10 @@
         <div class="row g-4 g-lg-5 align-items-center">
           <div class="col-lg-6">
             <p class="hero-pill"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/vendor/lucide-1.89.0/icons.svg#graduation-cap"></use></svg>
-              Explainable, competency-based recommendations</p>
+              AI-powered · explainable · competency-based</p>
             <h1 class="hero-title" id="hero-title">Personalised learning with <span class="accent">NPTEL courses</span></h1>
-            <p class="hero-lead">Connect your syllabi to NPTEL courses using a knowledge graph, topic-level competency analysis and
-              recommendations that explain themselves.</p>
+            <p class="hero-lead">An AI engine that reads your syllabi, understands each topic with a sentence-embedding model,
+              matches it to NPTEL lessons, finds every student's competency gaps and recommends courses that explain themselves.</p>
             <div class="toolbar mb-5">
               <a class="btn btn-primary btn-lg" href="/login.html">Sign in to continue <svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/vendor/lucide-1.89.0/icons.svg#arrow-right"></use></svg></a>
               <a class="btn btn-outline-secondary btn-lg" href="#how">See how it works</a>
@@ -70,6 +73,57 @@
             </section>
           </div>
         </div>
+      </div>
+    </section>
+
+    <section class="site-section ai-section" id="ai" aria-labelledby="ai-title">
+      <div class="site-section-inner">
+        <p class="ai-eyebrow"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/vendor/lucide-1.89.0/icons.svg#cpu"></use></svg> Inside the AI engine</p>
+        <h2 class="section-title-center" id="ai-title">From a syllabus PDF to an <span class="accent">explained recommendation</span></h2>
+        <p class="ai-lead">Six stages, each one you can inspect. Faculty stay in the loop at every step that matters.</p>
+        <ol class="ai-pipeline">
+          <li class="ai-step">
+            <span class="ai-step-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/vendor/lucide-1.89.0/icons.svg#file-text"></use></svg></span>
+            <h3>Reads the syllabus</h3>
+            <p>PyMuPDF pulls units, topics and course outcomes out of syllabus PDFs. Faculty review the draft before any AI step uses it.</p>
+            <span class="ai-chip">PyMuPDF</span>
+          </li>
+          <li class="ai-step">
+            <span class="ai-step-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/vendor/lucide-1.89.0/icons.svg#brain"></use></svg></span>
+            <h3>Understands meaning</h3>
+            <p>Every approved topic and every NPTEL weekly lesson becomes a 384-dimension sentence embedding, computed on your own computer.</p>
+            <span class="ai-chip">all-MiniLM-L6-v2</span>
+          </li>
+          <li class="ai-step">
+            <span class="ai-step-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/vendor/lucide-1.89.0/icons.svg#target"></use></svg></span>
+            <h3>Matches by similarity</h3>
+            <p>Cosine similarity ranks the closest lessons for each topic. Strong, partial and weak bands are configurable and checked against faculty-labelled pairs.</p>
+            <span class="ai-chip">scikit-learn</span>
+          </li>
+          <li class="ai-step">
+            <span class="ai-step-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/vendor/lucide-1.89.0/icons.svg#chart-column"></use></svg></span>
+            <h3>Finds the gaps</h3>
+            <p>Topic-level marks give mastery per topic. With no topic evidence the answer is “Insufficient evidence”, never a guess from CGPA.</p>
+            <span class="ai-chip">pandas · NumPy</span>
+          </li>
+          <li class="ai-step">
+            <span class="ai-step-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/vendor/lucide-1.89.0/icons.svg#network"></use></svg></span>
+            <h3>Reasons over a graph</h3>
+            <p>A knowledge graph links courses, topics, outcomes, people and NPTEL content, orders prerequisites and flags cycles.</p>
+            <span class="ai-chip">NetworkX</span>
+          </li>
+          <li class="ai-step">
+            <span class="ai-step-icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/vendor/lucide-1.89.0/icons.svg#sparkles"></use></svg></span>
+            <h3>Recommends and explains</h3>
+            <p>Weighted ranking shows matched topics, gaps covered, prerequisite fit and data freshness, with a 0–100 confidence that is not a probability.</p>
+            <span class="ai-chip">Explainable ranking</span>
+          </li>
+        </ol>
+        <ul class="ai-facts">
+          <li><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/vendor/lucide-1.89.0/icons.svg#shield-check"></use></svg><span>Runs offline with no paid AI APIs: the model sits in the <code>models/</code> folder.</span></li>
+          <li><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/vendor/lucide-1.89.0/icons.svg#users"></use></svg><span>Faculty approve syllabus topics and can accept, reject or correct each recommendation.</span></li>
+          <li><svg class="icon" aria-hidden="true" focusable="false"><use href="/assets/vendor/lucide-1.89.0/icons.svg#sliders-horizontal"></use></svg><span>Feedback is stored for evaluation. A bounded weight update can be switched on once enough validated feedback exists.</span></li>
+        </ul>
       </div>
     </section>
 
@@ -165,6 +219,7 @@
           <li><a href="/">Home</a></li>
           <li><a href="#students">For students</a></li>
           <li><a href="#faculty">For faculty</a></li>
+          <li><a href="#ai">AI engine</a></li>
           <li><a href="#how">How it works</a></li>
         </ul>
       </nav>

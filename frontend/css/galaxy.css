@@ -119,7 +119,7 @@ body::after {
   background-image: url("/assets/galaxy/planet-ringed.svg"); animation: galaxy-float 26s ease-in-out infinite alternate; }
 .planet-moon { width: clamp(90px, 11vw, 190px); aspect-ratio: 1; bottom: 5vh; left: -2vw;
   background-image: url("/assets/galaxy/planet-moon.svg"); animation: galaxy-float 32s ease-in-out infinite alternate-reverse; }
-.planet-ice { width: clamp(36px, 4vw, 60px); aspect-ratio: 1; top: 13vh; left: 47vw; opacity: 0.85;
+.planet-ice { width: clamp(34px, 3vw, 48px); aspect-ratio: 1; top: 46vh; left: 1.2vw; opacity: 0.85;
   background-image: url("/assets/galaxy/planet-ice.svg"); animation: galaxy-float 18s ease-in-out infinite alternate; }
 .spiral-galaxy { width: clamp(320px, 44vw, 720px); aspect-ratio: 600 / 340; bottom: -4vh; right: 4vw; opacity: 0.55;
   background-image: url("/assets/galaxy/spiral-galaxy.svg"); animation: galaxy-spin 240s linear infinite; }
@@ -428,3 +428,135 @@ hr, .border, .border-top, .border-bottom, .border-start, .border-end { border-co
 }
 /* sign-in: the "About" link under the card is centred like the card */
 .auth-wrap p.text-center { margin-inline: auto; }
+
+/* ================================================================ 9. variants chosen in the theme picker (js/theme.js) */
+/* ---- Starry night: deep blue sky, swirling light, golden stars and a golden moon */
+html[data-theme="starry"] {
+  --glass-bg: linear-gradient(150deg, rgba(147, 197, 253, 0.10) 0%, rgba(59, 130, 246, 0.05) 50%, rgba(253, 230, 138, 0.05) 100%),
+    linear-gradient(rgba(8, 18, 52, 0.84), rgba(8, 18, 52, 0.84));
+  --glass-bg-strong: linear-gradient(150deg, rgba(20, 40, 100, 0.95) 0%, rgba(10, 22, 62, 0.97) 100%);
+  --color-surface: #0E1C4A;
+  --crystal-text: linear-gradient(100deg, #FFFFFF 0%, #FDE68A 45%, #93C5FD 100%);
+  background: #050B24;
+}
+html[data-theme="starry"] body::before {
+  background:
+    radial-gradient(30vmax 18vmax at 30% 22%, transparent 55%, rgba(147, 197, 253, 0.16) 58%, transparent 64%),
+    radial-gradient(22vmax 13vmax at 31% 23%, transparent 50%, rgba(253, 230, 138, 0.14) 54%, transparent 60%),
+    radial-gradient(36vmax 20vmax at 68% 62%, transparent 55%, rgba(96, 165, 250, 0.14) 58%, transparent 64%),
+    radial-gradient(18vmax 18vmax at 86% 10%, rgba(253, 230, 138, 0.35), transparent 60%),
+    radial-gradient(60vmax 40vmax at 10% 0%, rgba(37, 99, 235, 0.45), transparent 62%),
+    radial-gradient(50vmax 40vmax at 90% 100%, rgba(30, 64, 175, 0.5), transparent 62%),
+    linear-gradient(180deg, #050B24 0%, #0A1A4F 55%, #071236 100%);
+}
+html[data-theme="starry"] body::after { filter: sepia(1) saturate(3) hue-rotate(-10deg) brightness(1.15); background-size: 197px 197px, 263px 263px, 331px 331px,
+  227px 227px, 293px 293px, 401px 401px, 251px 251px, 353px 353px, 467px 467px, 509px 509px, 89px 89px, 127px 127px; }
+html[data-theme="starry"] .planet-ringed, html[data-theme="starry"] .planet-ice, html[data-theme="starry"] .spiral-galaxy { display: none; }
+html[data-theme="starry"] .planet-moon { left: auto; right: 6vw; top: 9vh; bottom: auto; width: clamp(90px, 10vw, 160px);
+  filter: sepia(1) saturate(2.4) hue-rotate(5deg) brightness(1.15) drop-shadow(0 0 40px rgba(253, 224, 71, 0.55)); }
+html[data-theme="starry"] .shooting-star { background: linear-gradient(90deg, #FFFFFF, rgba(253, 230, 138, 0.6) 40%, rgba(253, 230, 138, 0)); }
+html[data-theme="starry"] .shooting-star::after { box-shadow: 0 0 10px 3px rgba(255, 255, 255, 0.8), 0 0 22px 6px rgba(253, 224, 71, 0.6); }
+html[data-theme="starry"] .app-header, html[data-theme="starry"] .site-header { background: rgba(5, 12, 40, 0.6) !important; }
+html[data-theme="starry"] .app-sidebar { background: rgba(6, 14, 44, 0.55) !important; }
+html[data-theme="starry"] .app-nav a[aria-current="page"] { background: linear-gradient(90deg, rgba(59, 130, 246, 0.3), rgba(253, 230, 138, 0.08));
+  box-shadow: inset 0 0 0 1px rgba(147, 197, 253, 0.4); }
+html[data-theme="starry"] .app-nav a[aria-current="page"]::before { background: linear-gradient(180deg, #FDE68A, #60A5FA); }
+html[data-theme="starry"] .app-nav a[aria-current="page"] .icon, html[data-theme="starry"] .feature-row .icon,
+html[data-theme="starry"] .role-item .icon, html[data-theme="starry"] .benefits .icon { color: #FDE68A; filter: drop-shadow(0 0 6px rgba(253, 224, 71, 0.6)); }
+html[data-theme="starry"] .btn-primary { background-image: linear-gradient(135deg, #1E3A8A 0%, #1D4ED8 55%, #0369A1 100%); background-color: #1D4ED8; }
+html[data-theme="starry"] .btn-primary:hover { background-image: linear-gradient(135deg, #1E3A8A 0%, #1E40AF 55%, #075985 100%); }
+@media (max-width: 767.98px) { html[data-theme="starry"] .planet-moon { width: 72px; right: 4vw; top: 76px; } }
+
+/* ---- Moon: pure black, a silver moon, white stars, monochrome accents */
+html[data-theme="moon"] {
+  --glass-bg: linear-gradient(150deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0.02) 100%),
+    linear-gradient(rgba(14, 14, 16, 0.86), rgba(14, 14, 16, 0.86));
+  --glass-bg-strong: linear-gradient(150deg, rgba(30, 30, 34, 0.97) 0%, rgba(16, 16, 18, 0.98) 100%);
+  --glass-edge: rgba(255, 255, 255, 0.14);
+  --glass-edge-hi: rgba(255, 255, 255, 0.45);
+  --color-surface: #141416;
+  --color-brand-navy: #F4F4F5;
+  --color-action: #D4D4D8;
+  --color-action-hover: #FFFFFF;
+  --color-brand-blue: #E4E4E7;
+  --color-brand-blue-soft: rgba(255, 255, 255, 0.1);
+  --color-focus: #FFFFFF;
+  --focus-halo: 0 0 0 4px rgba(255, 255, 255, 0.25);
+  --color-text-secondary: #B4B4BC;
+  --color-text-muted: #85858F;
+  --color-border-control: #76767F;
+  --crystal-text: linear-gradient(100deg, #FFFFFF 0%, #D4D4D8 60%, #A1A1AA 100%);
+  --glow-sm: 0 0 0 1px rgba(255, 255, 255, 0.3), 0 8px 28px rgba(255, 255, 255, 0.08);
+  --glow-cyan: 0 0 18px rgba(255, 255, 255, 0.35);
+  background: #000000;
+}
+html[data-theme="moon"] body::before { background: radial-gradient(30vmax 30vmax at 82% 14%, rgba(255, 255, 255, 0.07), transparent 60%), #000000; }
+html[data-theme="moon"] body::after { filter: grayscale(1); opacity: 0.75; }
+html[data-theme="moon"] .planet-ringed, html[data-theme="moon"] .planet-ice, html[data-theme="moon"] .spiral-galaxy { display: none; }
+html[data-theme="moon"] .planet-moon, html[data-theme="moon"] body:has(.app-header) .planet-moon { left: auto; right: 5vw; top: 10vh; bottom: auto;
+  width: clamp(140px, 17vw, 280px); opacity: 0.9; filter: grayscale(1) brightness(1.2) drop-shadow(0 0 50px rgba(255, 255, 255, 0.25)); }
+html[data-theme="moon"] body:has(.app-header) .planet-moon { opacity: 0.5; }
+html[data-theme="moon"] .shooting-star { background: linear-gradient(90deg, #FFFFFF, rgba(255, 255, 255, 0.45) 40%, rgba(255, 255, 255, 0)); }
+html[data-theme="moon"] .shooting-star::after { box-shadow: 0 0 10px 3px rgba(255, 255, 255, 0.8); }
+html[data-theme="moon"] .app-header, html[data-theme="moon"] .site-header { background: rgba(0, 0, 0, 0.7) !important; }
+html[data-theme="moon"] .app-header::after, html[data-theme="moon"] .site-header::after { background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent); }
+html[data-theme="moon"] .app-sidebar { background: rgba(0, 0, 0, 0.6) !important; }
+html[data-theme="moon"] .app-nav a[aria-current="page"] { background: rgba(255, 255, 255, 0.1); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25); }
+html[data-theme="moon"] .app-nav a[aria-current="page"]::before { background: #FFFFFF; }
+html[data-theme="moon"] .app-nav a[aria-current="page"] .icon, html[data-theme="moon"] .app-nav a:hover .icon,
+html[data-theme="moon"] .feature-row .icon, html[data-theme="moon"] .role-item .icon, html[data-theme="moon"] .benefits .icon,
+html[data-theme="moon"] .hero-pill .icon, html[data-theme="moon"] .step-arrow { color: #FFFFFF; filter: none; }
+html[data-theme="moon"] .btn-primary { --bs-btn-color: #000000; --bs-btn-hover-color: #000000; --bs-btn-active-color: #000000; --bs-btn-disabled-color: #000000;
+  background-image: none; background-color: #F4F4F5; box-shadow: 0 6px 20px rgba(255, 255, 255, 0.12); }
+html[data-theme="moon"] .btn-primary:hover { background-image: none; background-color: #FFFFFF; box-shadow: 0 8px 28px rgba(255, 255, 255, 0.22); }
+html[data-theme="moon"] .btn-outline-primary, html[data-theme="moon"] .btn-outline-secondary, html[data-theme="moon"] .btn-light,
+html[data-theme="moon"] .btn-secondary, html[data-theme="moon"] .btn-dark { --bs-btn-hover-bg: rgba(255, 255, 255, 0.1); --bs-btn-active-bg: rgba(255, 255, 255, 0.16);
+  --bs-btn-hover-border-color: rgba(255, 255, 255, 0.5); --bs-btn-bg: rgba(255, 255, 255, 0.04); --bs-btn-border-color: rgba(255, 255, 255, 0.25); }
+html[data-theme="moon"] .hero-pill, html[data-theme="moon"] .demo-notice, html[data-theme="moon"] .badge.text-bg-primary, html[data-theme="moon"] .badge.text-bg-dark {
+  background: rgba(255, 255, 255, 0.08) !important; color: #F4F4F5 !important; border-color: rgba(255, 255, 255, 0.3) !important; box-shadow: none; }
+html[data-theme="moon"] .icon-tile, html[data-theme="moon"] .path-step-no, html[data-theme="moon"] .app-avatar { background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.35); box-shadow: none; color: #FFFFFF; }
+html[data-theme="moon"] .progress-bar { background-image: linear-gradient(90deg, #A1A1AA, #FFFFFF); box-shadow: none; }
+html[data-theme="moon"] .explain-box { border-left-color: #FFFFFF; }
+html[data-theme="moon"] .form-check-input:checked { background-color: #F4F4F5; border-color: #F4F4F5; }
+html[data-theme="moon"] .cta-panel, html[data-theme="moon"] .benefits-panel { background: var(--glass-bg) !important; }
+html[data-theme="moon"] .hero .col-lg-6:last-child::before { background: radial-gradient(circle at 35% 35%, rgba(255, 255, 255, 0.16), transparent 65%); }
+html[data-theme="moon"] .hero-title { text-shadow: 0 0 40px rgba(255, 255, 255, 0.15); }
+html[data-theme="moon"] .dle-tab[aria-selected="true"] { border-image: linear-gradient(90deg, #FFFFFF, #A1A1AA) 0 0 1 0; }
+html[data-theme="moon"] ::selection { background: rgba(255, 255, 255, 0.35); }
+@media (max-width: 767.98px) { html[data-theme="moon"] .planet-moon, html[data-theme="moon"] body:has(.app-header) .planet-moon { width: 96px; right: 4vw; top: 76px; opacity: 0.45; } }
+
+/* theme picker on glass */
+.theme-menu { background: var(--glass-bg-strong); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }
+.theme-picker-btn { color: var(--color-text-primary); }
+.theme-picker-btn:hover { color: #FFFFFF; }
+.theme-option:has(.theme-option-input:checked) { border-color: var(--glass-edge-hi); background: rgba(255, 255, 255, 0.08); }
+
+/* AI engine section on glass: a glowing data line runs through the stages */
+.ai-eyebrow { color: #A5F3FC; }
+.ai-step { background: var(--glass-bg); border: 1px solid var(--glass-edge); box-shadow: var(--glass-facet), 0 10px 32px rgba(2, 4, 20, 0.35);
+  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); overflow: hidden;
+  transition: transform var(--duration-slow) ease, box-shadow var(--duration-slow) ease, border-color var(--duration-slow) ease; }
+.ai-step::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--galaxy-violet), var(--galaxy-cyan), transparent); background-size: 200% 100%;
+  animation: galaxy-dataflow 3.2s linear infinite; }
+.ai-step:nth-child(2)::after { animation-delay: .5s; } .ai-step:nth-child(3)::after { animation-delay: 1s; }
+.ai-step:nth-child(4)::after { animation-delay: 1.5s; } .ai-step:nth-child(5)::after { animation-delay: 2s; } .ai-step:nth-child(6)::after { animation-delay: 2.5s; }
+@keyframes galaxy-dataflow { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+.ai-step:hover { transform: translateY(-4px); border-color: var(--glass-edge-hi); box-shadow: var(--glass-facet), var(--glow-sm); }
+.ai-step::before { color: #C4B5FD; }
+.ai-step h3 { color: #FFFFFF; }
+.ai-step-icon { background: linear-gradient(150deg, rgba(139, 92, 246, 0.4), rgba(34, 211, 238, 0.2)); color: #FFFFFF;
+  border: 1px solid rgba(196, 181, 253, 0.5); box-shadow: 0 0 22px rgba(139, 92, 246, 0.4); }
+.ai-chip { background: rgba(34, 211, 238, 0.1); color: #A5F3FC; border-color: rgba(34, 211, 238, 0.4); }
+.ai-facts li { color: var(--color-text-secondary); text-shadow: 0 1px 12px rgba(8, 5, 28, 0.95); }
+.ai-facts .icon { color: var(--galaxy-cyan); filter: drop-shadow(0 0 6px rgba(34, 211, 238, 0.6)); }
+html[data-theme="moon"] .ai-eyebrow, html[data-theme="moon"] .ai-chip, html[data-theme="moon"] .ai-step::before { color: #E4E4E7; }
+html[data-theme="moon"] .ai-chip { background: rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.3); }
+html[data-theme="moon"] .ai-step-icon { background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.35); box-shadow: none; }
+html[data-theme="moon"] .ai-step::after { background-image: linear-gradient(90deg, transparent, #FFFFFF, transparent); }
+html[data-theme="moon"] .ai-facts .icon { color: #FFFFFF; filter: none; }
+html[data-theme="starry"] .ai-eyebrow, html[data-theme="starry"] .ai-chip { color: #FDE68A; }
+html[data-theme="starry"] .ai-chip { background: rgba(253, 230, 138, 0.08); border-color: rgba(253, 230, 138, 0.4); }
+html[data-theme="starry"] .ai-facts .icon { color: #FDE68A; }
+@media (prefers-reduced-motion: reduce) { .ai-step::after { animation: none; } }

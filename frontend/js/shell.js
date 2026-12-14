@@ -92,6 +92,7 @@
     return el("header", { class: "app-header" }, logoLink(user.home),
       el("div", { class: "app-header-actions" },
         demoNotice ? el("span", { class: "demo-notice d-none d-md-inline-flex" }, demoNotice) : null,
+        window.DLETheme ? window.DLETheme.picker() : null,
         userMenu, menuBtn));
   }
 

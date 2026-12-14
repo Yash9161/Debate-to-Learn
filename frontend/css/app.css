@@ -637,3 +637,58 @@ body.has-bottom-nav .app-content > main.container { padding-bottom: calc(var(--b
 
 /* Row selection column for bulk actions (DLE.crud bulkDelete). */
 .table .col-select { width: 2.5rem; }
+
+/* Background theme picker (js/theme.js): header button + panel of radio options. Tokens only, so it suits every theme. */
+.theme-picker { position: relative; }
+.theme-picker-btn { color: var(--color-text-primary); text-decoration: none; gap: var(--space-2); font-size: var(--fs-small); }
+.theme-picker-btn:hover { text-decoration: none; color: var(--color-action); }
+@media (max-width: 767.98px) { .theme-picker-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }
+.theme-menu { position: absolute; right: 0; top: calc(100% + var(--space-2)); z-index: 1050; width: min(300px, calc(100vw - 2 * var(--page-gutter)));
+  background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-card); box-shadow: var(--shadow-md);
+  padding: var(--space-3); }
+.theme-menu fieldset { margin: 0; padding: 0; border: 0; display: grid; gap: var(--space-1); }
+.theme-menu-title { float: none; width: auto; margin: 0 0 var(--space-2); padding: 0 var(--space-1); font-size: var(--fs-caption);
+  font-weight: var(--fw-semibold); color: var(--color-text-secondary); }
+.theme-menu-note { margin: var(--space-2) 0 0; padding: 0 var(--space-1); font-size: var(--fs-caption); color: var(--color-text-secondary); }
+.theme-option { position: relative; display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2); min-height: var(--control-height);
+  border-radius: var(--radius-control); border: 1px solid transparent; cursor: pointer; }
+.theme-option:hover { background: var(--color-surface-subtle); }
+.theme-option-input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.theme-option:has(.theme-option-input:checked) { border-color: var(--color-action); background: var(--color-brand-blue-soft); }
+.theme-option:has(.theme-option-input:focus-visible) { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.theme-option-text { display: grid; line-height: 1.3; }
+.theme-option-name { font-weight: var(--fw-semibold); font-size: var(--fs-small); color: var(--color-text-primary); }
+.theme-option-note { font-size: var(--fs-caption); color: var(--color-text-secondary); }
+/* swatches preview each sky; the colours are the themes' own backgrounds (decorative, the name carries the meaning) */
+.theme-swatch { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; color: #FFFFFF;
+  border: 1px solid var(--color-border); }
+.theme-swatch[data-swatch="galaxy"] { background: radial-gradient(circle at 30% 30%, #A855F7, #EC4899 45%, #08051C 80%); }
+.theme-swatch[data-swatch="starry"] { background: radial-gradient(circle at 70% 30%, #FDE68A 0 12%, #1E3A8A 30%, #050B24 85%); }
+.theme-swatch[data-swatch="moon"] { background: radial-gradient(circle at 35% 35%, #E5E7EB 0 22%, #111 45%, #000 80%); }
+.theme-swatch[data-swatch="sky"] { background: radial-gradient(circle at 70% 30%, #FDE047 0 18%, #93C5FD 40%, #EFF6FF 85%); color: #08265F; }
+.theme-option-input:checked + .theme-swatch { box-shadow: 0 0 0 2px var(--color-surface), 0 0 0 4px var(--color-action); }
+
+/* ---- landing: "Inside the AI engine" pipeline (index.html) */
+.ai-eyebrow { display: flex; justify-content: center; align-items: center; gap: var(--space-2); margin: 0 auto var(--space-2); max-width: none;
+  font-size: var(--fs-small); font-weight: var(--fw-semibold); color: var(--color-action); text-transform: uppercase; letter-spacing: 0.08em; }
+.ai-section .section-title-center { margin-bottom: var(--space-3); }
+.ai-lead { text-align: center; color: var(--color-text-secondary); margin: 0 auto var(--space-8); max-width: 60ch; }
+.ai-pipeline { counter-reset: ai-step; list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-4); grid-template-columns: 1fr; position: relative; }
+@media (min-width: 768px) { .ai-pipeline { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 1024px) { .ai-pipeline { grid-template-columns: repeat(3, 1fr); gap: var(--space-6); } }
+.ai-step { counter-increment: ai-step; position: relative; display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-6);
+  background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-card); }
+.ai-step::before { content: "Stage " counter(ai-step); font-size: var(--fs-caption); font-weight: var(--fw-semibold); color: var(--color-text-secondary);
+  letter-spacing: 0.06em; text-transform: uppercase; order: -1; }
+.ai-step h3 { font-size: var(--fs-body-lg); margin: 0; color: var(--color-brand-navy); }
+.ai-step p { margin: 0; font-size: var(--fs-small); color: var(--color-text-secondary); flex: 1 1 auto; }
+.ai-step-icon { position: absolute; top: var(--space-5); right: var(--space-5); width: 44px; height: 44px; display: grid; place-items: center;
+  border-radius: var(--radius-card); background: var(--color-brand-blue-soft); color: var(--color-action); }
+.ai-step-icon .icon { width: 22px; height: 22px; }
+.ai-chip { align-self: flex-start; margin-top: var(--space-2); padding: var(--space-1) var(--space-3); border-radius: var(--radius-pill);
+  font-size: var(--fs-caption); font-weight: var(--fw-semibold); font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  background: var(--color-surface-subtle); color: var(--color-text-primary); border: 1px solid var(--color-border); }
+.ai-facts { list-style: none; margin: var(--space-8) 0 0; padding: 0; display: grid; gap: var(--space-3); grid-template-columns: 1fr; }
+@media (min-width: 1024px) { .ai-facts { grid-template-columns: repeat(3, 1fr); gap: var(--space-6); } }
+.ai-facts li { display: flex; gap: var(--space-3); align-items: flex-start; font-size: var(--fs-small); color: var(--color-text-secondary); max-width: none; }
+.ai-facts .icon { width: 20px; height: 20px; flex: none; color: var(--color-action); margin-top: 2px; }
