@@ -278,6 +278,18 @@ For one subject (our course): rebuilds its knowledge-base edges (`kb_edges`: cou
 | `POST` | `/api/v2/courses/<int:course_id>/features` | faculty (own course), admin; 409 without an approved syllabus, matched courses or enrolled students |
 | `GET` | `/api/v2/courses/<int:course_id>/paths` | faculty (own course and student), admin; `?student_id=&nptel_course_id=`: 2-hop paths student → weak topic → week |
 
+## Run, publish, rerun and decline (v2)
+
+Per subject: Run proposes, for each enrolled student, the best matched course from the six features plus two alternatives, with a confidence (0-100: 60% data completeness, 40% the margin over the second-best course; not a probability). Running again supersedes open proposals (kept as history), skips students who accepted, and never proposes again a course the student asked to change away from or that faculty declined.
+
+| Method | Path | Access / notes |
+|---|---|---|
+| `POST` | `/api/v2/courses/<int:course_id>/run` | faculty (own course), admin; body `{"student_ids": [..]}` optional (must be enrolled); 409 like the features step |
+| `POST` | `/api/v2/courses/<int:course_id>/publish` | faculty (own course), admin; `{"ids": [..]}` or `{"all": true}`; 409 if a chosen id is no longer proposed (nothing is published) |
+| `POST` | `/api/v2/recommendations/<int:rec_id>/decline` | faculty (own course), admin; `{"reason": "..."}` optional (max 1000); only proposed or published rows |
+| `GET` | `/api/v2/recommendations` | faculty (own courses only), admin; `?course_id=&faculty=&student=&usn=&status=&history=1`; returns `items`, `total`, `by_status` |
+| `GET` | `/api/v2/recommendations/<int:rec_id>/events` | faculty (own course), admin; the recommendation's history (proposed, published, declined, superseded, ...) |
+
 ## Multimodal AI (introduction-video evidence)
 
 Intro video, audio, picture or transcript per NPTEL / free course. Sources: NPTEL's own site (robots.txt checked, only
