@@ -1,4 +1,4 @@
-// Student page: one page in sections (Overview, Record, Topics, Courses, Path, Honours).
+// Student page: one page in sections (Overview, Subjects, Record, Topics, Courses, Path, Honours).
 // Phones get a fixed bottom tab bar; wider screens a tab strip. Each section loads when first opened,
 // and the open section is kept in the URL hash (#courses) so reloads and links land on it.
 DLE.initShell("student").then(() => {
@@ -18,6 +18,9 @@ DLE.initShell("student").then(() => {
   const SECTIONS = [
     { id: "overview", label: "Overview", icon: "house", title: "Overview",
       render: (box) => DLE.renderStudentOverview(box, (id) => tabsApi.select(id)) },
+    { id: "subjects", label: "Subjects", icon: "badge-check", title: "Courses chosen for your subjects",
+      desc: "Your faculty choose one course per subject from your topic results. Accept it, or ask for a different one with a reason.",
+      render: (box) => DLE.renderStudentSubjects(box) },
     { id: "record", label: "Record", icon: "book-marked", title: "Academic record",
       render: (box) => loader(box, "/api/student/me/record", (d) => DLE.renderRecord(box, d))() },
     { id: "competency", label: "Topics", icon: "clipboard-list", title: "Topic competency",
@@ -73,5 +76,6 @@ DLE.initShell("student").then(() => {
   page.append(tabsApi.node);
   document.body.append(bottom);
   document.body.classList.add("has-bottom-nav");
+  DLE.promptNewRecommendation();
   window.addEventListener("hashchange", () => { const id = location.hash.slice(1); if (SECTIONS.some((s) => s.id === id)) tabsApi.select(id); });
 });

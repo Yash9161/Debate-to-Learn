@@ -289,6 +289,15 @@ Per subject: Run proposes, for each enrolled student, the best matched course fr
 | `POST` | `/api/v2/recommendations/<int:rec_id>/decline` | faculty (own course), admin; `{"reason": "..."}` optional (max 1000); only proposed or published rows |
 | `GET` | `/api/v2/recommendations` | faculty (own courses only), admin; `?course_id=&faculty=&student=&usn=&status=&history=1`; returns `items`, `total`, `by_status` |
 | `GET` | `/api/v2/recommendations/<int:rec_id>/events` | faculty (own course), admin; the recommendation's history (proposed, published, declined, superseded, ...) |
+| `GET` | `/api/v2/recommendations?requests=1` | faculty (own courses), admin; the Requests tab: change requests that no newer round has answered |
+| `GET` | `/api/v2/recommendations/<int:rec_id>/detail` | student (own, once published), faculty (own course), admin; the course detail page: external course, weekly outline, runs, intro videos, subject picture flag |
+| `GET` | `/api/v2/recommendations/<int:rec_id>/image` | same access as detail; the subject's picture, 404 when there is none |
+| `POST` | `/api/v2/recommendations/<int:rec_id>/admin-change` | admin only; `{"nptel_course_id": n, "reason": "..."}` (reason required, course must be a kept or suggested match); replaces an accepted course with a new accepted one; 409 if the row is not accepted |
+| `GET` | `/api/v2/student/me/recommendations` | student; own published, accepted (`locked`) and open change-requested rows; `pending` = rows waiting for an answer |
+| `POST` | `/api/v2/student/me/recommendations/<int:rec_id>/accept` | student (own published row); the course is then locked |
+| `POST` | `/api/v2/student/me/recommendations/<int:rec_id>/request-change` | student (own published row); `{"reason": "..."}` required (3-1000 characters); the course is never proposed again for that subject |
+
+The lock is also a database rule (migration 024): an accepted row can only be changed in the same statement that records an administrator in `unlocked_by`, and only an administrator can insert a row that is already accepted.
 
 ## Multimodal AI (introduction-video evidence)
 
