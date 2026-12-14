@@ -8,7 +8,7 @@ Each assumption here is used until you override it. The related open question is
 | A-02 | Competency = approved syllabus topic. COs are linked to topics | Q-09 |
 | A-03 | Academic period = curriculum version (regulation + effective academic year) | Q-10 |
 | A-04 | "Confidence score" is shown as a heuristic 0–100 value, explicitly labelled "not a probability" | Q-11 |
-| A-05 | "Multimodal" = structured records + syllabus text/PDF + graph; no image, audio or video | Q-14 |
+| A-05 | "Multimodal" = structured records + syllabus text/PDF + graph. **Extended by the user on 2026-12-14:** also each course's introduction video (speech → text, key frames / thumbnail → image vectors), uploaded audio, pictures and transcripts, and the student's dated score history. Only the first minutes of an intro video are read; YouTube is used only for title, description and thumbnail through its official API. Picture-match scores use uncalibrated floor/ceiling settings until faculty-labelled examples exist | Q-14 |
 | A-06 | Admin role scope as listed in FEATURE_CHECKLIST | Q-19 |
 | A-07 | Supported runtime is Python 3.10–3.13 x64 on Windows 10/11. The dev PC has 3.13.7, which is what the tests run on. (Revised in P1 from "3.11 only", because the dev PC has 3.13) | Q-07 |
 | A-08 | CSRF and login rate limiting are hand-rolled (no Flask-WTF or Flask-Limiter). Extra dependencies limited to openpyxl, python-dotenv and pytest, pending approval | Q-16 |

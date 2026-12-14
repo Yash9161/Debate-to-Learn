@@ -85,6 +85,8 @@ def explanation(conn, rec_id: int, *, viewer: sqlite3.Row) -> dict:
         "confidence": confidence_for(conn, item, r["threshold_id"]),
         "data_freshness": _freshness(conn, run, snap, item),
         "formula": snap.get("formula"),
+        "modalities": item.get("modalities") or [],
+        "multimodal_notes": (snap.get("multimodal") or {}).get("notes", []),
     }
 
 
