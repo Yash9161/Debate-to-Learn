@@ -1,4 +1,4 @@
-// Renders an Honours eligibility result: DLE.renderHonours(container, data)
+// Renders a Minor Degree eligibility result: DLE.renderMinorDegree(container, data)
 (function () {
   const { el } = DLE;
   const STATUS = {
@@ -7,7 +7,7 @@
     not_configured: ["text-bg-secondary", "Not configured"],
   };
   const OUT = { pass: ["text-bg-success", "met"], fail: ["text-bg-danger", "not met"], unknown: ["text-bg-warning", "unknown"] };
-  DLE.renderHonours = function (container, d) {
+  DLE.renderMinorDegree = function (container, d) {
     const [cls, label] = STATUS[d.status];
     container.replaceChildren(
       el("div", { class: "d-flex flex-wrap align-items-center gap-2 mb-2" },
@@ -23,7 +23,7 @@
           el("td", {}, r.label), el("td", {}, `${r.operator} ${r.required}`), el("td", {}, r.actual === null ? "—" : String(r.actual)),
           el("td", {}, el("span", { class: `badge badge-status ${oc}` }, ol))); })));
       DLE.labelCells(t);
-      container.append(DLE.scrollRegion(t, "Honours criteria"));
+      container.append(DLE.scrollRegion(t, "Minor Degree criteria"));
     }
     (d.notes || []).forEach((n) => container.append(el("p", { class: "small text-secondary mb-1" }, n)));
     container.append(el("p", { class: "small text-secondary mb-0" }, d.advisory));

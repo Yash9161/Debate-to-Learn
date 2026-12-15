@@ -28,7 +28,7 @@ Boundary rules:
 | Package | Modules (planned) |
 |---|---|
 | `backend/routes` | `auth.py`, `admin.py`, `faculty.py`, `student.py`, `syllabus.py`, `nptel.py`, `alignment.py`, `recommendations.py`, `feedback.py`, `kg.py`, `config_api.py`, `evaluation.py` |
-| `backend/services` | `auth_service`, `user_service`, `academic_service`, `syllabus_service`, `pdf_service`, `nptel_import_service`, `alignment_service`, `competency_service`, `recommendation_service`, `path_service`, `honours_service`, `feedback_service`, `curriculum_compare_service`, `evaluation_service`, `audit_service`, `config_service` |
+| `backend/services` | `auth_service`, `user_service`, `academic_service`, `syllabus_service`, `pdf_service`, `nptel_import_service`, `alignment_service`, `competency_service`, `recommendation_service`, `path_service`, `minor_degree_service`, `feedback_service`, `curriculum_compare_service`, `evaluation_service`, `audit_service`, `config_service` |
 | `backend/ai` | `embedder.py` (model load, offline fallback, cache), `similarity.py`, `competency.py`, `ranking.py`, `confidence.py`, `explainer.py`, `kg_builder.py`, `paths.py`, `feedback_learning.py`, `metrics.py` |
 | `backend/utils` | `security.py` (decorators, CSRF, rate limit), `validation.py`, `files.py` (magic bytes, safe names), `errors.py`, `logging_setup.py` |
 
@@ -69,7 +69,7 @@ flowchart LR
   RR --> EXP[Explainer + confidence]
   RR --> PATH[Path builder topo-sort]
   KG --> PATH
-  S --> H[Honours rules engine]
+  S --> H[Minor Degree rules engine]
   EXP --> UI[Dashboards]
   PATH --> UI
   H --> UI
@@ -112,13 +112,13 @@ flowchart LR
 | GET | `/recommendations/<id>/explanation` | S (self), F, A | Factor breakdown |
 | GET | `/students/<id>/why-not/<nptel_id>` | S (self), F, A | "Not recommended" explanation |
 | GET | `/students/<id>/path` | S (self), F, A | Learning path |
-| GET | `/students/<id>/honours` | S (self), F, A | Rule-by-rule eligibility |
+| GET | `/students/<id>/minor-degree` | S (self), F, A | Rule-by-rule eligibility |
 | POST | `/recommendations/<id>/feedback` | F | Accept / reject / correct |
 | GET/POST | `/prerequisites` · DELETE `/prerequisites/<id>` | F/A | Edges + validation report |
 | GET | `/kg/graph?scope=` | F/A | Nodes and edges for visualization |
 | GET | `/kg/issues` | F/A | Cycles, missing prerequisites |
 | GET | `/curriculum/compare?from=&to=` | F/A | Version diff |
-| GET/PUT | `/config/{thresholds,weights,honours-rules,feedback}` | A (write), F (read) | Configuration |
+| GET/PUT | `/config/{thresholds,weights,minor-degree-rules,feedback}` | A (write), F (read) | Configuration |
 | GET | `/evaluation/report` | F/A | Metrics with sample sizes |
 | GET | `/admin/audit-log` | A | Activity log |
 | GET | `/system/model-status` | A | Embedding model state |
@@ -175,7 +175,7 @@ flowchart LR
 | `config_settings(key, value_json, value_type, description, updated_by, updated_at)` | Scalars: K, min evidence count, feedback min sample, freshness max age, model path |
 | `similarity_thresholds(id, strong, partial, weak, active, created_by, created_at, eval_f1)` | Versioned. One active row. The evaluation result is stored with it |
 | `weight_sets(id, name, coverage, prereq_fit, redundancy_penalty, availability, freshness, faculty_priority, source ['manual'|'feedback'], parent_id, active, created_at)` | Versioned. Feedback learning creates a new row and never edits an old one |
-| `honours_rule_sets(id, name, status ['awaiting_confirmation'|'confirmed'], source_document, effective_from)` + `honours_rules(id, rule_set_id, criterion, operator, value, description)` | The placeholder set has status `awaiting_confirmation` and no invented values |
+| `minor_degree_rule_sets(id, name, status ['awaiting_confirmation'|'confirmed'], source_document, effective_from)` + `minor_degree_rules(id, rule_set_id, criterion, operator, value, description)` | The placeholder set has status `awaiting_confirmation` and no invented values |
 | `grade_points(scale_id, grade, points)` | Q-03 |
 
 Every config change writes `activity_log` with the old and new values. Recommendation runs store the `weight_set_id` and `threshold_id` they used, so results can be reproduced and explained.

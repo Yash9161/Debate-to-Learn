@@ -2,7 +2,7 @@
 
 Explainable, competency-based academic recommendation platform (final-year project).
 
-Status: **all 14 planned phases complete, plus Phase 15 (course catalogue collection)** (academic records, PDF syllabus extraction with faculty review, NPTEL data, semantic matching, topic-level competency, heuristic recommendations with explanations and confidence, learning paths, knowledge graph, configurable Honours rules, role dashboards, faculty feedback with gated weight updates, syllabus version comparison, an evaluation report, one-click Windows setup, and automatic collection of NPTEL and MIT OpenCourseWare courses for recommendations). What is implemented and tested, requirement by requirement: `docs/STATUS.md`.
+Status: **all 14 planned phases complete, plus Phase 15 (course catalogue collection)** (academic records, PDF syllabus extraction with faculty review, NPTEL data, semantic matching, topic-level competency, heuristic recommendations with explanations and confidence, learning paths, knowledge graph, configurable Minor Degree rules, role dashboards, faculty feedback with gated weight updates, syllabus version comparison, an evaluation report, one-click Windows setup, and automatic collection of NPTEL and MIT OpenCourseWare courses for recommendations). What is implemented and tested, requirement by requirement: `docs/STATUS.md`.
 
 | Document | For |
 |---|---|
