@@ -39,7 +39,7 @@ def test_student_dashboard_matches_detail_services(env):
     for k in ("met", "gap", "insufficient", "topics"):
         assert d["competency"][k] == comp["totals"][k]
     assert d["recommendations"] == {"accepted": 0, "waiting": 0, "top": None}
-    assert "path" not in d and d["minor_degree"]["status"] == "cannot_determine"
+    assert "path" not in d and d["minor_degree"]["status"] == "does_not_meet"   # VTU rules: fixture students are in semester 3
 
     # v2: faculty auto-match, run and publish; the student sees the published course, then accepts it
     c201 = q(env["db"], "SELECT id FROM courses WHERE code = 'FX201'")
@@ -94,7 +94,7 @@ def test_admin_dashboard_counts_match_database(env):
     assert "paths" not in d
     assert d["recommendations"]["total"] == q(db, "SELECT COUNT(*) FROM recommendations_v2") == 0
     assert d["matching"]["thresholds"]["calibration"] == "uncalibrated" and d["matching"]["model"]["state"] == "ready"
-    assert d["minor_degree"]["status"] == "awaiting_confirmation" and d["minor_degree"]["rules"] == 0
+    assert d["minor_degree"]["status"] == "confirmed" and d["minor_degree"]["rules"] == 3
 
 
 def test_dashboards_on_empty_database(app3, admin):

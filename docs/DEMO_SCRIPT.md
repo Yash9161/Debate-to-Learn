@@ -1,5 +1,7 @@
 # Demo script (about 15 minutes)
 
+> **For a full demo with data on every screen, use `docs/DEMO_GUIDE.md`** (a separate demo database built with `database/demo/build_demo_db.py`). This script is for a demo on your own real data.
+
 A walk-through for the project review. The app holds no built-in demo records: show it with your own real data (the collected NPTEL / MIT OCW catalogue, plus the syllabi, students and assessments you have entered or imported). Screens for data you have not entered yet show an empty state with the step that fills it; say so rather than filling them with made-up records.
 
 ## Before the demo (once, the day before)

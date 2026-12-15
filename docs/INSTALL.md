@@ -136,6 +136,18 @@ The backup goes to `database\backups\` (never committed). Faculty sign in as `fi
 
 To take exactly these rows out again (and what was recorded about these people and subjects since), run `database\seed_college.py --remove` and type `REMOVE`. Your other data is not touched; a backup is made first.
 
+### Optional: the demo database (for presentations)
+
+A complete, consistent data set that shows every feature, in a **separate file** `database\demo\deeplearnedu-demo.db` (git-ignored, like its uploads and backups). Your real database is never written. With the app stopped and the embedding model installed:
+
+```powershell
+.venv\Scripts\python database\demo\build_demo_db.py build     # a few minutes; asks for one password for every demo account
+run.bat demo                                                     # starts the app on it at http://127.0.0.1:5080
+.venv\Scripts\python database\demo\build_demo_db.py remove    # afterwards: deletes it (backup first; type REMOVE)
+```
+
+`build --from-real` starts from a read-only copy of your real database instead of an empty one. Logins, the demo script and what is real or synthetic: `docs\DEMO_GUIDE.md`.
+
 ## 6. Moving your existing data to the new PC
 
 **On the old PC** (stop the app first, or run this while it is stopped; this makes a consistent copy even though the database uses WAL mode):

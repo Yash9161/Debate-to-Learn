@@ -1,6 +1,8 @@
 // Generic list + add/edit/delete section backed by a JSON API.
 // DLE.crud({ mount, title, listUrl, createUrl, itemUrl(row), columns, fields, canEdit, canDelete,
 //            bulkDelete: {url, plural, message(rows)}  (adds row checkboxes, select all and "Delete selected/all"),
+//            bulkActions: [{label, url, body, title(rows), message(rows), confirmLabel, danger, done(data)}]
+//                         (row checkboxes and select all with other actions on the selection, e.g. deactivate),
 //            actions: [{label, onClick(row, reload), visible(row)}], onCreated(data, reload), emptyText, intro })
 // Lists show loading rows, an error state with retry and an empty state; on phones rows stack as labelled cards.
 // Forms validate inline before sending and show server field errors next to the field.
@@ -49,25 +51,28 @@
     const status = el("div");
     const tbody = el("tbody");
     const bulk = cfg.bulkDelete || null;
-    const cols = cfg.columns.length + 1 + (bulk ? 1 : 0);
+    const bulkActions = cfg.bulkActions || [];
+    const selecting = !!bulk || bulkActions.length > 0;     // rows get checkboxes and a master "Select all"
+    const cols = cfg.columns.length + 1 + (selecting ? 1 : 0);
     const singular = cfg.singular || "item";
     const addBtn = cfg.createUrl ? el("button", { class: "btn btn-primary btn-sm", type: "button" }, icon("plus"), "Add " + singular) : null;
     const count = el("span", { class: "small text-secondary", "data-count": "", "aria-live": "polite" });
     const selected = new Set();
-    const pluralName = bulk ? (bulk.plural || cfg.title.toLowerCase()) : "";
-    const selectAll = bulk ? el("input", { class: "form-check-input", type: "checkbox", "data-select-all": "", id: DLE.nextId("select-all") }) : null;
-    const selectAllWrap = bulk ? el("div", { class: "form-check mb-0" }, selectAll,
+    const pluralName = selecting ? ((bulk && bulk.plural) || cfg.plural || cfg.title.toLowerCase()) : "";
+    const selectAll = selecting ? el("input", { class: "form-check-input", type: "checkbox", "data-select-all": "", id: DLE.nextId("select-all") }) : null;
+    const selectAllWrap = selecting ? el("div", { class: "form-check mb-0" }, selectAll,
       el("label", { class: "form-check-label small", for: selectAll.id }, `Select all ${pluralName}`)) : null;
     const bulkBtn = bulk ? el("button", { class: "btn btn-outline-danger btn-sm", type: "button", disabled: true, "data-bulk-delete": "" }) : null;
+    const actionBtns = bulkActions.map((a) => el("button", { class: `btn btn-sm ${a.danger ? "btn-outline-danger" : "btn-outline-secondary"}`, type: "button", disabled: true, "data-bulk-action": "" }));
     const table = el("table", { class: "table table-hover align-middle table-stack" },
-      el("thead", {}, el("tr", {}, bulk ? el("th", { scope: "col", class: "col-select" }, DLE.visuallyHidden("Select")) : null,
+      el("thead", {}, el("tr", {}, selecting ? el("th", { scope: "col", class: "col-select" }, DLE.visuallyHidden("Select")) : null,
         cfg.columns.map((c) => el("th", { scope: "col" }, c.label)),
         el("th", { scope: "col", class: "text-end" }, DLE.visuallyHidden("Actions")))),
       tbody);
     const section = el("section", { class: "card mb-4" },
       el("div", { class: "card-body" },
         el("div", { class: "d-flex align-items-center flex-wrap gap-2 mb-2" },
-          el("h2", { class: "h5 mb-0 me-2" }, cfg.title), count, el("div", { class: "ms-auto d-flex flex-wrap align-items-center gap-2" }, selectAllWrap, bulkBtn, addBtn)),
+          el("h2", { class: "h5 mb-0 me-2" }, cfg.title), count, el("div", { class: "ms-auto d-flex flex-wrap align-items-center gap-2" }, selectAllWrap, actionBtns, bulkBtn, addBtn)),
         cfg.intro ? el("p", { class: "text-secondary small" }, cfg.intro) : null,
         status,
         DLE.scrollRegion(table, cfg.title)));
@@ -77,23 +82,27 @@
     const rowBoxes = new Map();   // row id -> checkbox
 
     function syncSelection() {
-      if (!bulk) return;
+      if (!selecting) return;
       const n = selected.size, total = rowsCache.length;
       selectAll.checked = total > 0 && n === total;
       selectAll.indeterminate = n > 0 && n < total;
       selectAll.disabled = total === 0;
-      bulkBtn.disabled = n === 0;
-      bulkBtn.replaceChildren(icon("trash-2"), n > 0 && n === total ? `Delete all ${plural(n, singular)}` : `Delete selected (${n})`);
+      if (bulkBtn) {
+        bulkBtn.disabled = n === 0;
+        bulkBtn.replaceChildren(icon("trash-2"), n > 0 && n === total ? `Delete all ${plural(n, singular)}` : `Delete selected (${n})`);
+      }
+      bulkActions.forEach((a, i) => { actionBtns[i].disabled = n === 0; actionBtns[i].textContent = `${a.label} (${n})`; });
     }
 
-    if (bulk) {
+    if (selecting) {
       selectAll.addEventListener("change", () => {
         selected.clear();
         if (selectAll.checked) rowsCache.forEach((r) => selected.add(r.id));
         rowBoxes.forEach((box, id) => { box.checked = selected.has(id); });
         syncSelection();
       });
-      bulkBtn.addEventListener("click", () => bulkRemove());
+      if (bulkBtn) bulkBtn.addEventListener("click", () => bulkRemove());
+      bulkActions.forEach((a, i) => actionBtns[i].addEventListener("click", () => bulkAct(a, actionBtns[i])));
       syncSelection();
     }
 
@@ -145,7 +154,7 @@
             icon("trash-2"), "Delete"));
         }
         let pick = null;
-        if (bulk) {
+        if (selecting) {
           const box = el("input", { class: "form-check-input", type: "checkbox", "aria-label": `Select ${name}` });
           box.checked = selected.has(row.id);
           box.addEventListener("change", () => { box.checked ? selected.add(row.id) : selected.delete(row.id); syncSelection(); });
@@ -218,6 +227,26 @@
       selected.clear();
       syncSelection();
       DLE.toast(`Deleted ${plural(res.data.deleted, singular)}.`);
+      reload();
+    }
+
+    // Other actions on the selection (for example deactivate): a confirm dialog, then one all-or-nothing request.
+    async function bulkAct(a, btn) {
+      const rows = rowsCache.filter((r) => selected.has(r.id));
+      if (!rows.length) return;
+      const ok = await DLE.confirmDialog({ title: a.title ? a.title(rows) : `${a.label}: ${plural(rows.length, singular)}?`,
+        danger: !!a.danger, confirmLabel: a.confirmLabel || a.label, message: a.message ? a.message(rows) : "" });
+      if (!ok) return;
+      const res = await DLE.busy(btn, () => DLE.api(a.url, { method: "POST", body: { ids: rows.map((r) => r.id), ...(a.body || {}) } }));
+      if (!res.ok) {
+        syncSelection();
+        DLE.toast(res.data.error || "The action failed. Nothing was changed.", "danger");
+        if (res.status === 404) reload();
+        return;
+      }
+      selected.clear();
+      syncSelection();
+      DLE.toast(a.done ? a.done(res.data) : "Done.");
       reload();
     }
 

@@ -89,7 +89,8 @@ def for_student(conn, student_id: int) -> dict:
                     elif st == "insufficient_evidence":
                         unknowns.append(f"no evidence yet for {labels.get(p, p)}.")
             courses[cid] = {**info, "runs": [dict(r) for r in runs.get(cid, [])], "external_blockers": blockers,
-                            "external_unknowns": unknowns}
+                            "external_unknowns": unknowns,
+                            "self_paced": bool((nptel_model.get_course(conn, cid) or {"self_paced": 0})["self_paced"])}
         # Order edges: p before c whenever p is an ancestor of c in the prerequisite graph.
         edges = []
         for c in courses:

@@ -100,9 +100,12 @@ def test_demo_flow(db_path, world):
     assert len(why["axes"]) == 6 and why["contribution_unit"] == "points"
     assert stu.post(f"/api/v2/student/me/recommendations/{rec['id']}/accept", {}).status_code == 200
 
-    # 7. Minor Degree (placeholder rules -> not determined, never invented)
+    # 7. learning path (worked out live from the accepted course) and Minor Degree (VTU's published rules)
+    path = stu.get("/api/v2/student/me/path").get_json()["path"]
+    assert path["status"] in ("feasible", "feasible_with_unknowns", "infeasible")
     hon = stu.get("/api/student/me/minor-degree").get_json()
-    assert "Awaiting institutional confirmation" in str(hon)
+    assert hon["rule_set"]["name"] == "VTU Minor Degree eligibility (automatic)" and hon["provisional"] is False
+    assert {r["criterion"] for r in hon["rules"]} == {"current_semester", "cgpa", "backlogs"}
 
     # 8. curriculum comparison between the fixture version and the new one (read-only)
     d = fac.get(f"/api/curriculum/compare?a={v1}&b={vid}").get_json()

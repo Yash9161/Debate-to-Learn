@@ -155,3 +155,124 @@ def test_only_an_admin_can_bulk_delete(env):
     anon = Api(env["app"].test_client())
     assert anon.post("/api/students/bulk-delete", {"ids": ids}).status_code == 401
     assert _q(env["db"], "SELECT COUNT(*) FROM students") == 3
+
+
+# ---------------------------------------------------------------- faculty: select all / delete selected
+def _new_faculty(db, username):
+    c = connect(db)
+    uid = create_user(c, username=username, password="Strong-faculty-pw1", role="faculty", full_name=username.title())
+    uid = uid if isinstance(uid, int) else (uid["id"] if isinstance(uid, dict) else uid)
+    fid = c.execute("INSERT INTO faculty (user_id) VALUES (?)", (uid,)).lastrowid
+    c.commit()
+    c.close()
+    return fid
+
+
+def _faculty_id(db, username):
+    return _q(db, "SELECT f.id FROM faculty f JOIN users u ON u.id = f.user_id WHERE u.username = ?", username)
+
+
+def test_faculty_bulk_delete_removes_only_the_selected(env):
+    db = env["db"]
+    a, b = _new_faculty(db, "bulkfac_a"), _new_faculty(db, "bulkfac_b")
+    before = _q(db, "SELECT COUNT(*) FROM faculty")
+    res = env["admin"].post("/api/faculty/bulk-delete", {"ids": [a, b, a]})                 # duplicate ignored
+    assert res.status_code == 200, res.get_json()
+    assert res.get_json()["deleted"] == 2
+    assert _q(db, "SELECT COUNT(*) FROM faculty") == before - 2
+    assert _q(db, "SELECT COUNT(*) FROM users WHERE username IN ('bulkfac_a', 'bulkfac_b')") == 0
+    assert _q(db, "SELECT COUNT(*) FROM activity_log WHERE action = 'faculty_deleted'") == 2
+    d = json.loads(_q(db, "SELECT details_json FROM activity_log WHERE action = 'faculty_bulk_deleted'"))
+    assert d["count"] == 2 and set(d["usernames"]) == {"bulkfac_a", "bulkfac_b"}
+
+
+def test_faculty_bulk_delete_is_all_or_nothing_when_one_has_history(env):
+    db = env["db"]
+    free, busy = _new_faculty(db, "bulkfac_c"), _faculty_id(db, "fx_faculty1")              # fx_faculty1 authored a syllabus
+    res = env["admin"].post("/api/faculty/bulk-delete", {"ids": [free, busy]})
+    body = res.get_json()
+    assert res.status_code == 409 and body["code"] == "has_history" and "Nothing was deleted" in body["error"]
+    assert "Fixture Faculty One" in body["error"] and body["blocked"] == [busy]
+    assert _q(db, "SELECT COUNT(*) FROM faculty WHERE id IN (?, ?)", free, busy) == 2
+
+
+def test_faculty_bulk_delete_unknown_id_and_invalid_input(env):
+    db = env["db"]
+    free = _new_faculty(db, "bulkfac_d")
+    res = env["admin"].post("/api/faculty/bulk-delete", {"ids": [free, 999999]})
+    assert res.status_code == 404 and "nothing was deleted" in res.get_json()["error"]
+    assert _q(db, "SELECT COUNT(*) FROM faculty WHERE id = ?", free) == 1
+    for body in ({}, {"ids": []}, {"ids": ["x"]}, {"ids": [0]}, {"ids": [True]}, [free]):
+        assert env["admin"].post("/api/faculty/bulk-delete", body).status_code == 400, body
+
+
+def test_only_an_admin_can_bulk_delete_faculty(env):
+    free = _new_faculty(env["db"], "bulkfac_e")
+    for who in ("f1", "stu"):
+        assert env[who].post("/api/faculty/bulk-delete", {"ids": [free]}).status_code == 403
+    assert Api(env["app"].test_client()).post("/api/faculty/bulk-delete", {"ids": [free]}).status_code == 401
+    assert _q(env["db"], "SELECT COUNT(*) FROM faculty WHERE id = ?", free) == 1
+
+
+# ---------------------------------------------------------------- users: select all / deactivate or reactivate selected
+def _uid(db, username):
+    return _q(db, "SELECT id FROM users WHERE username = ?", username)
+
+
+def test_users_bulk_deactivate_and_reactivate(env):
+    db = env["db"]
+    ids = [_uid(db, "fx_faculty2"), _uid(db, "fx_student2")]
+    stu2 = Api(sign_in(env["app"], "fx_student2", SPW))
+    assert stu2.get("/api/auth/me").get_json()["authenticated"] is True
+    res = env["admin"].post("/api/admin/users/bulk-status", {"ids": ids, "is_active": False})
+    assert res.status_code == 200 and res.get_json() == {"selected": 2, "changed": 2, "is_active": False}
+    assert _q(db, "SELECT COUNT(*) FROM users WHERE id IN (?, ?) AND is_active = 0", *ids) == 2
+    assert _q(db, "SELECT COUNT(*) FROM activity_log WHERE action = 'users_bulk_deactivated'") == 1
+    assert stu2.get("/api/auth/me").get_json()["authenticated"] is False                    # signed out everywhere
+    assert env["stu"].get("/api/auth/me").get_json()["authenticated"] is True               # unselected users untouched
+    res = env["admin"].post("/api/admin/users/bulk-status", {"ids": ids + [_uid(db, "fx_faculty1")], "is_active": True})
+    assert res.status_code == 200 and res.get_json()["changed"] == 2                       # fx_faculty1 was already active
+    assert _q(db, "SELECT COUNT(*) FROM users WHERE id IN (?, ?) AND is_active = 1", *ids) == 2
+
+
+def test_users_bulk_status_safeguards(env):
+    db = env["db"]
+    me, other = _uid(db, "fx_admin"), _uid(db, "fx_student2")
+    res = env["admin"].post("/api/admin/users/bulk-status", {"ids": [other, me], "is_active": False})
+    assert res.status_code == 400 and "own account" in res.get_json()["error"]
+    assert _q(db, "SELECT is_active FROM users WHERE id = ?", other) == 1                    # nothing changed
+    res = env["admin"].post("/api/admin/users/bulk-status", {"ids": [other, 999999], "is_active": False})
+    assert res.status_code == 404 and "nothing was changed" in res.get_json()["error"]
+    for body in ({"ids": [other]}, {"ids": [other], "is_active": "no"}, {"ids": [], "is_active": False},
+                 {"ids": ["x"], "is_active": False}, [other]):
+        assert env["admin"].post("/api/admin/users/bulk-status", body).status_code == 400, body
+    assert _q(db, "SELECT is_active FROM users WHERE id = ?", other) == 1
+
+
+def test_users_bulk_status_keeps_one_active_admin(env):
+    db = env["db"]
+    c = connect(db)
+    second = create_user(c, username="second_admin", password="Strong-admin-pw1", role="admin", full_name="Second Admin")
+    second = second if isinstance(second, int) else second["id"]
+    c.commit()
+    c.close()
+    a2 = Api(sign_in(env["app"], "second_admin", "Strong-admin-pw1"))
+    # second admin deactivates the first: allowed, one active admin (itself) remains
+    assert a2.post("/api/admin/users/bulk-status", {"ids": [_uid(db, "fx_admin")], "is_active": False}).status_code == 200
+    assert _q(db, "SELECT COUNT(*) FROM users WHERE role = 'admin' AND is_active = 1") == 1
+
+
+def test_only_an_admin_can_change_users_in_bulk(env):
+    other = _uid(env["db"], "fx_student2")
+    for who in ("f1", "stu"):
+        assert env[who].post("/api/admin/users/bulk-status", {"ids": [other], "is_active": False}).status_code == 403
+    assert Api(env["app"].test_client()).post("/api/admin/users/bulk-status", {"ids": [other], "is_active": False}).status_code == 401
+    assert _q(env["db"], "SELECT is_active FROM users WHERE id = ?", other) == 1
+
+
+def test_bulk_limit_messages_keep_their_wording(env):
+    big = list(range(1, 5003))
+    assert "At most 5000 students can be deleted at once." in env["admin"].post("/api/students/bulk-delete", {"ids": big}).get_json()["error"]
+    assert "faculty members can be deleted at once." in env["admin"].post("/api/faculty/bulk-delete", {"ids": big}).get_json()["error"]
+    assert "users can be changed at once." in env["admin"].post("/api/admin/users/bulk-status", {"ids": big, "is_active": True}).get_json()["error"]
+    assert env["admin"].post("/api/students/bulk-delete", {"ids": []}).get_json()["error"].startswith("Select at least one student")

@@ -59,6 +59,13 @@ def faculty_delete(faculty_id: int):
     return jsonify(academic_service.delete_faculty(get_db(), faculty_id, admin_id=g.user["id"]))
 
 
+@bp.post("/faculty/bulk-delete")
+@role_required("admin")
+def faculty_bulk_delete():
+    """Permanently delete the selected faculty members (all-or-nothing). Body: {"ids": [...]}."""
+    return jsonify(academic_service.delete_faculty_many(get_db(), json_body(), admin_id=g.user["id"]))
+
+
 @bp.post("/faculty/<int:faculty_id>/courses")
 @role_required("admin")
 def faculty_assign(faculty_id: int):

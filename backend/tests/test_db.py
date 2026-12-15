@@ -265,11 +265,13 @@ def test_default_config_is_honest(conn):
     ws = conn.execute("SELECT * FROM legacy_weight_sets WHERE active = 1").fetchall()
     assert len(ws) == 1 and ws[0]["source"] == "default"
 
+    # Minor Degree: VTU's published rules are active (migration 026); every rule cites its clause
     hrs = conn.execute("SELECT * FROM minor_degree_rule_sets WHERE active = 1").fetchall()
-    assert len(hrs) == 1
-    assert hrs[0]["status"] == "awaiting_confirmation"
-    assert "Awaiting institutional confirmation" in hrs[0]["note"]
-    assert conn.execute("SELECT COUNT(*) FROM minor_degree_rules").fetchone()[0] == 0  # no invented thresholds
+    assert len(hrs) == 1 and hrs[0]["status"] == "confirmed" and "vtu.ac.in" in hrs[0]["note"]
+    rules = conn.execute("SELECT * FROM minor_degree_rules WHERE rule_set_id = ?", (hrs[0]["id"],)).fetchall()
+    assert len(rules) == 3 and all("VTU Minor regulations" in r["description"] for r in rules)
+    placeholder = conn.execute("SELECT * FROM minor_degree_rule_sets WHERE active = 0").fetchone()
+    assert "Awaiting institutional confirmation" in placeholder["note"]
 
     keys = {r[0] for r in conn.execute("SELECT key FROM config_settings")}
     assert {"competency.min_assessments_per_topic", "v2.weight.gap_coverage"} <= keys

@@ -2,7 +2,7 @@
 // DLE.renderStudentOverview(container, go) — go(sectionId) switches to another section of the page.
 (function () {
   const { el, icon, statCard, chartCard, colors: C, plural } = DLE;
-  const HON = { meets: "Meets criteria", does_not_meet: "Does not meet", insufficient_data: "Insufficient data",
+  const HON = { meets: "Recommended", does_not_meet: "Does not meet", insufficient_data: "Insufficient data",
     cannot_determine: "Not determined", not_configured: "Not configured" };
   const pct = (x) => (x === null || x === undefined ? "—" : Math.round(x * 100) + "%");
   const link = (label, go, id) => el("button", { class: "btn btn-link btn-sm p-0 mt-1", type: "button", onclick: () => go(id) }, label,

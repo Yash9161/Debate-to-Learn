@@ -22,7 +22,7 @@ Things to know before you start:
 | Courses (NPTEL & free) | All courses: entered by hand, imported, or collected automatically. Filter by provider or status, add weekly modules and run dates, mark a course verified with the date you checked its official page, or hide a course so it is never recommended. |
 | Course catalogue | Collects courses automatically from NPTEL and MIT OpenCourseWare (the sites whose rules allow it; the page lists the others and why they are not used). Collection runs on a schedule while the app is open and with **Collect now**; it reads about one page per second, so a first full collection takes one to two hours in the background. **Stop** pauses it; the rest is collected next time. |
 | Matching & model | Embedding model status (and the offline install path if it is missing), similarity thresholds and threshold evaluation against faculty labels. The ranking weights of the six reasons are under **Advanced → Settings**. |
-| Minor Degree rules | Enter the institution's Minor Degree criteria from the official document and confirm the set. Until then, students see "Awaiting institutional confirmation". |
+| Minor Degree rules | Read-only. VTU's published Minor Degree criteria (from the 4th semester, CGPA at least 5.0, no backlogs) are applied automatically, with links to the VTU documents. There is nothing to fill in. Students who meet every rule are shown as recommended for a Minor Degree. |
 | Evaluation | The evaluation report (see below). |
 | Activity log | On the dashboard page: every sign-in and data change, with user, time and IP. |
 

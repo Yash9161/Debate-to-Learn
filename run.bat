@@ -3,13 +3,14 @@ rem DeepLearnEdu: one-click setup and start for Windows.
 rem   run.bat         set up if needed, then start the app and open the browser
 rem   run.bat setup   set up only (no admin prompt, no server)
 rem   run.bat test    set up, then run the installation smoke test on a temporary database
+rem   run.bat demo    start the app on the demo database (database\demo\deeplearnedu-demo.db) at port 5080
 rem Needs only Python 3.12 or 3.13 (64-bit) from python.org. Safe to run again: data is kept.
 setlocal EnableExtensions
 cd /d "%~dp0"
 set "MODE=%~1"
 if /i "%MODE%"=="help" goto :usage
 if /i "%MODE%"=="/?" goto :usage
-if not "%MODE%"=="" if /i not "%MODE%"=="setup" if /i not "%MODE%"=="test" goto :usage
+if not "%MODE%"=="" if /i not "%MODE%"=="setup" if /i not "%MODE%"=="test" if /i not "%MODE%"=="demo" goto :usage
 
 echo.
 echo === DeepLearnEdu ===
@@ -74,6 +75,7 @@ if errorlevel 1 goto :fail
 
 if /i "%MODE%"=="setup" goto :setup_done
 if /i "%MODE%"=="test" goto :smoke
+if /i "%MODE%"=="demo" goto :demo
 
 rem ---------------------------------------------------------------- 5. first admin, then start
 "%VPY%" -m backend.utils.setup_helper has-admin
@@ -101,6 +103,23 @@ if "%ERRORLEVEL%"=="3" (
 )
 goto :end
 
+:demo
+rem The demo database is a separate file built by database\demo\build_demo_db.py; the real database is not opened.
+if not exist "database\demo\deeplearnedu-demo.db" (
+  echo The demo database does not exist yet. Build it first ^(a few minutes^):
+  echo   .venv\Scripts\python.exe database\demo\build_demo_db.py build
+  goto :fail
+)
+set "DATABASE_PATH=database/demo/deeplearnedu-demo.db"
+set "UPLOAD_DIR=database/demo/uploads"
+set "CATALOG_SCHEDULER=0"
+set "ALLOW_MODEL_DOWNLOAD=0"
+set "PORT=5080"
+set "DEMO_NOTICE=Demo database: people, marks and decisions are synthetic. The course catalogue is real (NPTEL, MIT OCW)."
+"%VPY%" database\init_db.py --db database\demo\deeplearnedu-demo.db
+if errorlevel 1 goto :fail
+goto :start
+
 :smoke
 echo [5/5] Installation smoke test ...
 "%VPY%" -m backend.smoke_test
@@ -112,10 +131,11 @@ echo Setup complete. Start the app with run.bat
 goto :end
 
 :usage
-echo Usage: run.bat [setup^|test]
+echo Usage: run.bat [setup^|test^|demo]
 echo   run.bat         set up if needed, then start the app
 echo   run.bat setup   set up only
 echo   run.bat test    set up, then run the installation smoke test
+echo   run.bat demo    start the app on the demo database ^(see docs\DEMO_GUIDE.md^)
 goto :end
 
 :fail
