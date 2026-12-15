@@ -1,0 +1,17 @@
+department_code,code,title,credits,semester,course_type
+CSE,BCS301,Mathematics for Computer Science,4,3,core
+CSE,BCS302,Digital Design & Computer Organization,4,3,core
+CSE,BCS303,Operating Systems,4,3,core
+CSE,BCS304,Data Structures and Applications,3,3,core
+CSE,BCSL305,Data Structures Lab,1,3,lab
+CSE,BCS401,Analysis & Design of Algorithms,3,4,core
+CSE,BCS402,Microcontrollers,4,4,core
+CSE,BCS403,Database Management Systems,4,4,core
+CSE,BCSL404,Analysis & Design of Algorithms Lab,1,4,lab
+CSE,BCS501,Software Engineering & Project Management,4,5,core
+CSE,BCS502,Computer Networks,4,5,core
+CSE,BCS503,Theory of Computation,4,5,core
+CSE,BCSL504,Web Technology Lab,1,5,lab
+CSE,BCS601,Cloud Computing,4,6,core
+CSE,BCS602,Machine Learning,4,6,core
+CSE,BCSL606,Machine Learning lab,1,6,lab
