@@ -1,5 +1,7 @@
 # DeepLearnEdu demo guide
 
+> **Since 2026-12-15 this data set is the app's main data** (decided by the user, `docs/ASSUMPTIONS.md` A-99). Start it with plain `run.bat` at http://127.0.0.1:5000; the logins below are the same. `run.bat demo` and the separate demo file are still there for rebuilding a fresh copy.
+
 How the application works, what every screen does, and a step-by-step script for presenting it on the demo database.
 
 - Part 1 explains the idea and the data flow.
