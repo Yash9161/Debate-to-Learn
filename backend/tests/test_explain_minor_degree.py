@@ -191,7 +191,7 @@ def test_migration_026_adds_vtu_rules_and_keeps_existing_data(tmp_path):
                               (u, prog, f"R{i}", sc)).lastrowid)
     c.commit()
     c.close()
-    assert apply_migrations(path) == ["026_vtu_minor_degree_rules", "027_retire_v1_engine"]
+    assert apply_migrations(path) == ["026_vtu_minor_degree_rules", "027_retire_v1_engine", "028_notifications"]
     c = connect(path)
     sets = {r["name"]: (r["status"], r["active"]) for r in c.execute("SELECT * FROM minor_degree_rule_sets")}
     assert sets == {"Minor Degree eligibility (placeholder)": ("awaiting_confirmation", 0), "Our draft": ("awaiting_confirmation", 0),

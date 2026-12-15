@@ -709,3 +709,8 @@ body.has-bottom-nav .app-content > main.container { padding-bottom: calc(var(--b
 /* ---- v2 home: three big cards */
 .home-card-figure { font-size: var(--fs-h4, 1.25rem); font-weight: var(--fw-semibold); color: var(--color-text-primary); min-height: 1.5em; }
 a.home-card:hover, a.home-card:focus-visible { border-color: var(--color-action); }
+
+/* ---------------------------------------------------------------- notifications bell and message text */
+.app-bell { color: inherit; }
+.app-bell-count { position: absolute; top: 2px; right: 0; font-size: 0.65rem; line-height: 1; padding: 0.2rem 0.35rem; }
+.text-prewrap { white-space: pre-wrap; }

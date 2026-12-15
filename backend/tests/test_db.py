@@ -314,7 +314,7 @@ def test_retiring_v1_keeps_every_record(tmp_path, world):
               "n_groups) VALUES ('lightgbm', '[]', 'model', 0, 0, 0, 0)")
     c.commit()
     c.close()
-    assert apply_migrations(path) == ["027_retire_v1_engine"]
+    assert apply_migrations(path) == ["027_retire_v1_engine", "028_notifications"]
     c = connect(path)
     names = {r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
     for old in ("recommendation_runs", "recommendations", "recommendation_feedback", "explanation_ratings",
