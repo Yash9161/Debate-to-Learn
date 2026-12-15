@@ -10,6 +10,7 @@
   const STEP = {
     scheduled: ["text-bg-success", "scheduled"], date_unknown: ["text-bg-warning", "date unknown"],
     no_run: ["text-bg-danger", "no usable run"], blocked: ["text-bg-danger", "blocked"], unordered: ["text-bg-secondary", "unordered"],
+    self_paced: ["text-bg-info", "self-paced"],
   };
 
   DLE.renderPath = function (container, d, opts = {}) {
@@ -34,7 +35,8 @@
     for (const s of p.steps) {
       const [scls, slabel] = STEP[s.state] || ["text-bg-secondary", s.state];
       const d0 = (x) => (x ? DLE.when(x, { time: false }) : "date not recorded");
-      const run = s.run ? `${s.run.run_period}: ${d0(s.run.start_date)} to ${d0(s.run.end_date)}${s.run.exam_date ? " · exam " + d0(s.run.exam_date) : ""}` : "No run assigned";
+      const run = s.run ? `${s.run.run_period}: ${d0(s.run.start_date)} to ${d0(s.run.end_date)}${s.run.exam_date ? " · exam " + d0(s.run.exam_date) : ""}`
+        : s.state === "self_paced" ? "Self-paced: start any time" : "No run assigned";
       list.append(el("li", { class: "path-step" },
         el("div", { class: "path-step-no" }, s.order ? String(s.order) : "–"),
         el("div", { class: "flex-grow-1" },

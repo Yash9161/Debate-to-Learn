@@ -63,6 +63,25 @@ def test_missing_dates_are_unknown_not_assumed():
     assert "cannot be confirmed" in r["steps"][1]["notes"][0]
 
 
+def test_self_paced_course_can_start_any_time_and_does_not_block_its_dependents():
+    sp = {**course("OCW", 1), "self_paced": True}
+    r = plan({1: sp}, [], today=TODAY)
+    assert r["status"] == "feasible" and r["steps"][0]["state"] == "self_paced" and r["steps"][0]["run"] is None
+    c = {1: sp, 2: course("B", 2, [run("B1", d(10), d(40))])}
+    r = plan(c, [(1, 2)], today=TODAY)
+    assert r["status"] == "feasible"
+    b = r["steps"][1]
+    assert b["state"] == "scheduled" and b["run"]["run_period"] == "B1" and "self-paced prerequisite first" in b["notes"][0]
+
+
+def test_undated_runs_are_unknown_unless_the_course_is_self_paced():
+    r = plan({1: {**course("X", 1, [run("R")]), "self_paced": True}}, [], today=TODAY)
+    assert r["steps"][0]["state"] == "self_paced"   # undated runs: treated as self-paced, no date invented
+    assert r["steps"][0]["run"] is None
+    r = plan({1: course("Y", 1, [run("R")])}, [], today=TODAY)
+    assert r["status"] == "feasible_with_unknowns" and r["steps"][0]["state"] == "date_unknown"
+
+
 def test_cycle_is_reported_not_broken():
     c = {1: course("A", 1), 2: course("B", 2)}
     r = plan(c, [(1, 2), (2, 1)], today=TODAY)
