@@ -268,6 +268,16 @@ A course's description and picture, and **Auto match** against stored NPTEL / MI
 | `PATCH` | `/api/courses/<int:course_id>/profile` | faculty (own course), admin; body `{"description"}` (max 4000) |
 | `POST` | `/api/faculty/me/courses` | faculty; body `{"code", "title", "credits", "period_id", "description"?}`: creates the course in the faculty member's department and assigns it to them |
 
+## Knowledge base and the six features (v2)
+
+For one subject (our course): rebuilds its knowledge-base edges (`kb_edges`: course–topic, student–weak topic, topic–week, week–external course, course–external course) and, for every enrolled student and every matched external course that was not removed, six features from 0 to 1: topic match, gap coverage, prerequisite readiness, intro-video match, score-trend urgency and faculty priority. A feature is `null` when its data does not exist (never guessed). The day-one fit score is the weighted mean of the features present (`v2.weight.*`), with `completeness` = share present; neither is a probability. Faculty reach only courses they are assigned to; admins reach every course.
+
+| Method | Path | Access |
+|---|---|---|
+| `GET` | `/api/v2/courses/<int:course_id>/features` | faculty (own course), admin |
+| `POST` | `/api/v2/courses/<int:course_id>/features` | faculty (own course), admin; 409 without an approved syllabus, matched courses or enrolled students |
+| `GET` | `/api/v2/courses/<int:course_id>/paths` | faculty (own course and student), admin; `?student_id=&nptel_course_id=`: 2-hop paths student → weak topic → week |
+
 ## Multimodal AI (introduction-video evidence)
 
 Intro video, audio, picture or transcript per NPTEL / free course. Sources: NPTEL's own site (robots.txt checked, only

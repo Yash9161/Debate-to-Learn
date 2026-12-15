@@ -54,7 +54,8 @@
       body.replaceChildren(
         el("div", { class: "row g-3" },
           el("div", { class: "col-xl-4" }, aboutCard(c)),
-          el("div", { class: "col-xl-8" }, matchCard(c))));
+          el("div", { class: "col-xl-8" }, matchCard(c)),
+          el("div", { class: "col-12" }, fitCard(c))));
     }
 
     function aboutCard(c) {
@@ -147,6 +148,56 @@
           el("h2", { class: "h5 mb-0", id: "match-h" }, "Matching NPTEL and MIT courses"), run),
         el("p", { class: "small text-secondary" }, "Auto match compares this course's syllabus topics with each external course's weekly outline, its description with theirs, and its picture when there is one. The percentage is similarity evidence, not proof that the courses are the same. Keep the ones that fit."),
         notes, table, el("hr"), picker.node, addMsg, add));
+    }
+
+    // ---------------------------------------------------------------- students x matched courses (six features)
+    function fitCard(c) {
+      const box = el("div", { "aria-live": "polite" });
+      const msg = el("div", { "aria-live": "assertive" });
+      const run = el("button", { class: "btn btn-outline-primary", type: "button" }, icon("rotate-cw"), "Compute features");
+      const load = async () => {
+        box.replaceChildren(DLE.skeleton(3));
+        const r = await DLE.api(`/api/v2/courses/${c.id}/features`);
+        if (!r.ok) { box.replaceChildren(DLE.errorState(r.data.error, load)); return; }
+        drawFit(box, r.data);
+      };
+      run.addEventListener("click", async () => {
+        DLE.setAlert(msg, null);
+        const r = await DLE.busy(run, () => DLE.api(`/api/v2/courses/${c.id}/features`, { method: "POST", body: {} }), "Computing…");
+        if (!r.ok) { DLE.setAlert(msg, "danger", r.data.error); return; }
+        DLE.toast(`Features computed for ${DLE.plural(r.data.students, "student")} and ${DLE.plural(r.data.candidates, "matched course")}.`);
+        load();
+      });
+      load();
+      return el("section", { class: "card", "aria-labelledby": "fit-h" }, el("div", { class: "card-body" },
+        el("div", { class: "d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2" },
+          el("h2", { class: "h5 mb-0", id: "fit-h" }, "Students and their best-fitting course"), run),
+        el("p", { class: "small text-secondary" }, "For each enrolled student and each matched course (not removed): six reasons from 0 to 100 (topic match, gap coverage, prerequisite readiness, intro-video match, score-trend urgency, faculty priority). A dash means the data for that reason does not exist yet; it is left out, not guessed. The fit score is a weighted average of the reasons that exist, not a probability."),
+        msg, box));
+    }
+
+    const SHORT = { topic_match: "Topic", gap_coverage: "Gaps", prereq_readiness: "Prereq.", video_match: "Video",
+      trend_urgency: "Trend", faculty_priority: "Faculty" };
+
+    function drawFit(box, d) {
+      if (!d.students.length) { box.replaceChildren(DLE.emptyState("Not computed yet", "Keep at least one matched course, then press Compute features.", null, "chart-column")); return; }
+      const head = el("tr", {}, el("th", { scope: "col" }, "Student"), el("th", { scope: "col" }, "Best course"),
+        el("th", { scope: "col", class: "text-end" }, "Fit"), ...d.features.map((k) => el("th", { scope: "col", class: "text-end small", title: d.labels[k] },
+          el("span", { "aria-hidden": "true" }, SHORT[k]), el("span", { class: "visually-hidden" }, d.labels[k]))),
+        el("th", { scope: "col", class: "text-end" }, "Data"));
+      const rows = d.students.map((s) => {
+        const o = s.options[0];
+        return el("tr", {}, el("td", {}, el("div", {}, s.full_name), el("div", { class: "small text-secondary" }, s.roll_no)),
+          el("td", {}, el("div", {}, o.external_title), el("div", { class: "small text-secondary" }, `${o.provider} · ${o.external_id}`),
+            s.options.length > 1 ? el("div", { class: "small text-secondary" }, `${s.options.length - 1} more option${s.options.length > 2 ? "s" : ""}`) : null),
+          el("td", { class: "text-end" }, el("strong", {}, pct(o.score))),
+          ...d.features.map((k) => el("td", { class: "text-end" }, pct(o.features[k]))),
+          el("td", { class: "text-end small text-secondary" }, pct(o.completeness)));
+      });
+      const t = el("table", { class: "table table-sm align-middle" }, el("caption", { class: "visually-hidden" }, "Best-fitting matched course per student"),
+        el("thead", {}, head), el("tbody", {}, rows));
+      box.replaceChildren(el("p", { class: "small text-secondary mb-1" }, `Computed ${DLE.when(d.computed_at)}.`),
+        DLE.scrollRegion(t, "Students and their best-fitting course"));
     }
 
     function drawMatches(box, items) {
