@@ -19,7 +19,7 @@ EXPECTED_TABLES = {
     "students", "enrolments", "syllabus_versions", "topics", "learning_outcomes", "topic_outcomes",
     "faculty_needs", "nptel_courses", "nptel_runs", "nptel_modules", "topic_evidence",
     "prerequisite_edges", "config_settings", "similarity_thresholds", "weight_sets",
-    "honours_rule_sets", "honours_rules", "embeddings", "alignment_runs", "alignments",
+    "minor_degree_rule_sets", "minor_degree_rules", "embeddings", "alignment_runs", "alignments",
     "alignment_labels", "recommendation_runs", "recommendations", "recommendation_feedback",
     "explanation_ratings",
 }
@@ -155,7 +155,7 @@ def test_nested_transaction_savepoint(conn):
     ("INSERT INTO weight_sets (name, coverage, prereq_fit, redundancy_penalty, availability, freshness, "
      "faculty_priority, source) VALUES (?, 0, 0, 0, 0, 0, 0, 'manual')", ("all zero",)),
     ("INSERT INTO nptel_courses (title, source, is_verified) VALUES (?, 'manual', 1)", ("verified needs date",)),
-    ("INSERT INTO honours_rule_sets (name, status) VALUES (?, 'confirmed')", ("confirmed needs source doc",)),
+    ("INSERT INTO minor_degree_rule_sets (name, status) VALUES (?, 'confirmed')", ("confirmed needs source doc",)),
     ("INSERT INTO config_settings (key, value_json, value_type, description) VALUES (?, 'not json', 'str', 'd')",
      ("bad.json",)),
 ])
@@ -265,11 +265,11 @@ def test_default_config_is_honest(conn):
     ws = conn.execute("SELECT * FROM weight_sets WHERE active = 1").fetchall()
     assert len(ws) == 1 and ws[0]["source"] == "default"
 
-    hrs = conn.execute("SELECT * FROM honours_rule_sets WHERE active = 1").fetchall()
+    hrs = conn.execute("SELECT * FROM minor_degree_rule_sets WHERE active = 1").fetchall()
     assert len(hrs) == 1
     assert hrs[0]["status"] == "awaiting_confirmation"
     assert "Awaiting institutional confirmation" in hrs[0]["note"]
-    assert conn.execute("SELECT COUNT(*) FROM honours_rules").fetchone()[0] == 0  # no invented thresholds
+    assert conn.execute("SELECT COUNT(*) FROM minor_degree_rules").fetchone()[0] == 0  # no invented thresholds
 
     keys = {r[0] for r in conn.execute("SELECT key FROM config_settings")}
     assert {"recommendation.top_k", "feedback.min_sample_size", "competency.min_assessments_per_topic"} <= keys

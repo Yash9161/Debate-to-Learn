@@ -14,8 +14,8 @@ Nothing is ticked yet. An item is ticked only when it meets the Definition of Do
 - [x] View the explanation for each recommendation: factors, weight breakdown, data freshness, uncertainty (SYN-19, SYN-20, BRF-13) — P10
 - [x] View the "why not recommended" explanation for any other NPTEL course (SYN-19) — P10
 - [x] View a learning path in prerequisite order (SYN-17) — P9
-- [x] View the Honours eligibility recommendation, rule by rule, with an "Awaiting institutional confirmation" note while the rules are placeholders (SYN-11, BRF-14) — P10
-- [x] View a dashboard: CGPA, gaps, recommendations, Honours and path at a glance, with charts (SYN-10) — P11
+- [x] View the Minor Degree eligibility recommendation, rule by rule, with an "Awaiting institutional confirmation" note while the rules are placeholders (SYN-11, BRF-14) — P10
+- [x] View a dashboard: CGPA, gaps, recommendations, Minor Degree and path at a glance, with charts (SYN-10) — P11
 - [x] (I) Rate explanation quality (1–5), used for the SYN-27 metric — P13
 
 ## Faculty
@@ -44,10 +44,10 @@ Nothing is ticked yet. An item is ticked only when it meets the Definition of Do
 - [x] Import students, courses and grades from CSV (SYN-05) (I) — P3
 - [x] Configure similarity thresholds (BRF-10) — P6
 - [x] Configure recommendation weights (BRF-12) — P8
-- [x] Configure Honours rules, with a status per rule (BRF-14) — P10
+- [x] Configure Minor Degree rules, with a status per rule (BRF-14) — P10
 - [x] Configure the feedback-learning switch and minimum sample size (BRF-15) — P12
 - [x] View the activity/audit log (BRF-06) — P2
-- [x] View a system dashboard: users, data, freshness, evidence, runs, paths, matching, Honours, 14-day activity (BRF-19, I) — P11
+- [x] View a system dashboard: users, data, freshness, evidence, runs, paths, matching, Minor Degree, 14-day activity (BRF-19, I) — P11
 - [x] Check model status: loaded, missing, offline-install instructions (BRF-18) — P6
 - [x] Run the evaluation report: P/R/F1, P@K, NDCG@K, path feasibility, agreement (SYN-24…28) — P13
 
