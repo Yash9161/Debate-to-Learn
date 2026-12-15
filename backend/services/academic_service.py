@@ -446,7 +446,7 @@ def set_users_active(conn, data: Any, *, admin_id: int) -> dict:
 
     Body: {"ids": [user ids], "is_active": true|false}. All-or-nothing, with the same safeguards as
     update_user_account: unknown ids, your own account, or leaving no active admin refuse the whole request."""
-    ids = _bulk_ids(data, "user", "users")
+    ids = _bulk_ids(data, "user", "users", verb="changed")
     active = data.get("is_active")
     if not isinstance(active, bool):
         raise FieldError("is_active", "'is_active' must be true or false.")
@@ -530,15 +530,18 @@ def delete_student(conn, student_id: int, *, admin_id: int) -> dict:
 BULK_DELETE_MAX = 5000
 
 
-def _bulk_ids(data: Any, noun: str, nouns: str) -> list[int]:
-    """The {"ids": [...]} body of a bulk action: a non-empty list of positive whole numbers, duplicates dropped."""
+def _bulk_ids(data: Any, noun: str, nouns: str, verb: str = "deleted") -> list[int]:
+    """The {"ids": [...]} body of a bulk action: a non-empty list of positive whole numbers, duplicates dropped.
+
+    Shared by the three bulk endpoints (students, faculty, users), so the record name and the verb are parameters;
+    the students' messages are exactly what they were before ("student", "students", "deleted")."""
     if not isinstance(data, dict):
         raise ServiceError("invalid_request", "Request body must be a JSON object.")
     ids = data.get("ids")
     if not isinstance(ids, list) or not ids:
         raise FieldError("ids", f"Select at least one {noun}.")
     if len(ids) > BULK_DELETE_MAX:
-        raise FieldError("ids", f"At most {BULK_DELETE_MAX} {nouns} can be changed at once.")
+        raise FieldError("ids", f"At most {BULK_DELETE_MAX} {nouns} can be {verb} at once.")
     if any(isinstance(i, bool) or not isinstance(i, int) or i < 1 for i in ids):
         raise FieldError("ids", f"{noun[0].upper() + noun[1:]} ids must be positive whole numbers.")
     return list(dict.fromkeys(ids))                                               # drop duplicates, keep order

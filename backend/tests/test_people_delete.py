@@ -268,3 +268,11 @@ def test_only_an_admin_can_change_users_in_bulk(env):
         assert env[who].post("/api/admin/users/bulk-status", {"ids": [other], "is_active": False}).status_code == 403
     assert Api(env["app"].test_client()).post("/api/admin/users/bulk-status", {"ids": [other], "is_active": False}).status_code == 401
     assert _q(env["db"], "SELECT is_active FROM users WHERE id = ?", other) == 1
+
+
+def test_bulk_limit_messages_keep_their_wording(env):
+    big = list(range(1, 5003))
+    assert "At most 5000 students can be deleted at once." in env["admin"].post("/api/students/bulk-delete", {"ids": big}).get_json()["error"]
+    assert "faculty members can be deleted at once." in env["admin"].post("/api/faculty/bulk-delete", {"ids": big}).get_json()["error"]
+    assert "users can be changed at once." in env["admin"].post("/api/admin/users/bulk-status", {"ids": big, "is_active": True}).get_json()["error"]
+    assert env["admin"].post("/api/students/bulk-delete", {"ids": []}).get_json()["error"].startswith("Select at least one student")
