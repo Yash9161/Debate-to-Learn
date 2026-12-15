@@ -86,10 +86,13 @@ def test_period_dates_validated(admin):
 
 
 def test_empty_database_lists(admin):
-    for path in ["/api/departments", "/api/programs", "/api/periods", "/api/courses", "/api/grade-scales",
+    for path in ["/api/departments", "/api/programs", "/api/periods", "/api/courses",
                  "/api/faculty", "/api/students"]:
         res = admin.get(path)
         assert res.status_code == 200 and res.get_json()["items"] == [], path
+    # the only grade scale is VTU's official one (migration 026)
+    assert [s["name"] for s in admin.get("/api/grade-scales").get_json()["items"]] == [
+        "VTU 10-point grade scale (B.E./B.Tech. 2022 scheme)"]
 
 
 # ---------------------------------------------------------------- grade scales

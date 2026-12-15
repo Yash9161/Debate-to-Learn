@@ -50,6 +50,8 @@ DLE.initShell("admin").then(() => {
   DLE.crud({
     mount: document.getElementById("page"), title: "Faculty members", singular: "faculty member",
     listUrl: "/api/faculty", createUrl: "/api/faculty", itemUrl: (r) => `/api/faculty/${r.id}`, canDelete: true,
+    bulkDelete: { url: "/api/faculty/bulk-delete", plural: "faculty",
+      message: (rows) => `This permanently deletes ${rows.length === 1 ? "this faculty member" : `these ${rows.length} faculty members`}: their profiles, login accounts, teaching assignments and teaching needs. It cannot be undone. If any of them has authored syllabi or given labels, feedback or ratings, nothing is deleted; deactivate those accounts on the Users page instead.` },
     deleteMessage: (r) => `This permanently deletes ${r.full_name}: the faculty profile, the login account, teaching assignments and teaching needs. It cannot be undone. A faculty member who has authored syllabi or given labels or feedback cannot be deleted; deactivate the account on the Users page instead.`,
     columns: [{ key: "full_name", label: "Name" }, { key: "username", label: "Username" },
               { key: "department_code", label: "Department" }, { key: "employee_code", label: "Employee code" },

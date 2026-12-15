@@ -1,5 +1,7 @@
 # Client demo: running DeepLearnEdu on the fictional demo copy
 
+> **Superseded by `docs/DEMO_GUIDE.md`**, which uses a complete demo database (10 faculty, 100 students, every feature) built by `database/demo/build_demo_db.py` and started with `run.bat demo`. This page describes the older one-student copy.
+
 The real database holds no student, course or syllabus yet (only the real course catalogue and the administrator accounts), so a live demo on it would show empty screens. For the client demo, run the app on the **separate demo copy** `tools\demo_video\demo.db`: one **fictional** student, course, syllabus and marks, plus the **real** catalogue of 6,067 NPTEL and MIT OpenCourseWare courses. Every page then carries a label saying so. The real database is never opened by this setup.
 
 ## 1. Start the demo (about 10 seconds)
