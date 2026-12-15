@@ -8,6 +8,7 @@ Status: **all 14 planned phases complete, plus Phase 15 (course catalogue collec
 |---|---|
 | `docs/INSTALL.md` | installing on a new PC, offline install, troubleshooting |
 | `docs/USER_GUIDE.md` | what each role does on each page |
+| `docs/DEMO_GUIDE.md` | **how the app works, every screen, and the demo on the demo database** (logins, script, what is real) |
 | `docs/DEMO_SCRIPT.md` | a 15-minute walk-through for the review |
 | `docs/OFFLINE_MODEL.md` | the embedding model, with and without internet |
 | `docs/API.md` | every API endpoint and who may call it |
