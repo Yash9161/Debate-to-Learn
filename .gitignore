@@ -4,6 +4,7 @@
 venv/
 
 # Database files
+database/backups/
 *.db
 *.db-wal
 *.db-shm

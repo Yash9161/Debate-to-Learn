@@ -123,6 +123,19 @@ Not supported and **not tested**. The lock file and `run.bat` are for Windows x6
 
 The NPTEL / MIT OpenCourseWare catalogue starts empty too. While the app runs, the background collector fills it (it can take a while the first time), and an administrator can start it from **Course catalogue** with **Collect now**. Collecting needs internet access; turn it off with `CATALOG_SCHEDULER=0`.
 
+### Optional: add the college data (10 faculty, 100 students, 10 subjects)
+
+Decided on 2026-12-14: the college's elective subjects and their faculty and students can be added in one step and are then kept as real data. Collect the NPTEL catalogue first (the subjects' syllabi are copied from the NPTEL weekly outlines it stores), stop the app, then:
+
+```powershell
+.venv\Scripts\python database\seed_college.py --check     # shows what would be added; changes nothing
+.venv\Scripts\python database\seed_college.py --apply     # backs up the database, then adds; asks for one password for all new accounts
+```
+
+The backup goes to `database\backups\` (never committed). Faculty sign in as `first.last` (listed on **Faculty**), students with their USN in lower case (e.g. `1dl23cs001`). The subject list and other settings are in `database\seed\college_v2.json`.
+
+To take exactly these rows out again (and what was recorded about these people and subjects since), run `database\seed_college.py --remove` and type `REMOVE`. Your other data is not touched; a backup is made first.
+
 ## 6. Moving your existing data to the new PC
 
 **On the old PC** (stop the app first, or run this while it is stopped; this makes a consistent copy even though the database uses WAL mode):
