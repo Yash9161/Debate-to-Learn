@@ -30,7 +30,7 @@ from backend.ai.multimodal import clip_scale
 from backend.database.db import transaction
 from backend.models import academic, settings
 from backend.models import syllabus as syllabus_model
-from backend.services import embedding_service, media_service, multimodal_service, syllabus_service
+from backend.services import embedding_service, media_service, multimodal_service, nptel_service, syllabus_service
 from backend.services.alignment_service import _unavailable, module_text
 from backend.services.audit_service import log_event
 from backend.services.errors import ServiceError, not_found
@@ -338,8 +338,38 @@ def decide(conn, match_id: int, data: dict, *, user) -> dict:
     return next(x for x in list_matches(conn, m["course_id"]) if x["id"] == match_id)
 
 
+def _new_external(conn, data, *, user) -> int:
+    """Manual entry of an online course that is not in the list yet (title required). It is stored as a hand-entered,
+    not-yet-verified course; an existing course with the same NPTEL ID is reused instead of duplicated."""
+    if not isinstance(data, dict):
+        raise ServiceError("validation", "Give the online course's details.", 400, "new_course")
+    ext_id = data.get("external_id")
+    if isinstance(ext_id, str) and ext_id.strip():
+        row = conn.execute("SELECT id FROM nptel_courses WHERE external_id = ?", (ext_id.strip(),)).fetchone()
+        if row:
+            return row["id"]
+    desc = data.get("description")
+    if desc is not None and (not isinstance(desc, str) or len(desc) > 4000):
+        raise ServiceError("validation", "Description must be text of at most 4000 characters.", 400, "description")
+    fields = {k: v for k, v in data.items() if k in nptel_service.COURSE_FIELDS}
+    with transaction(conn):
+        nid = nptel_service.create_course(conn, fields, user_id=user["id"], source="manual")
+        if desc and desc.strip():
+            conn.execute("UPDATE nptel_courses SET description = ? WHERE id = ?", (desc.strip(), nid))
+    return nid
+
+
 def add_manual(conn, course_id: int, data: dict, *, user) -> int:
     require_course(conn, user, course_id)
+    data = data if isinstance(data, dict) else {}
+    if "new_course" in data:
+        with transaction(conn):
+            data = {"nptel_course_id": _new_external(conn, data["new_course"], user=user)}
+            return _keep(conn, course_id, data, user=user)
+    return _keep(conn, course_id, data, user=user)
+
+
+def _keep(conn, course_id: int, data: dict, *, user) -> int:
     ext = data.get("nptel_course_id") if isinstance(data, dict) else None
     if isinstance(ext, bool) or not isinstance(ext, int) or \
             conn.execute("SELECT 1 FROM nptel_courses WHERE id = ?", (ext,)).fetchone() is None:
