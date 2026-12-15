@@ -31,6 +31,7 @@ from backend.routes.recommendations import bp as recommendations_bp
 from backend.routes.reference import bp as reference_bp
 from backend.routes.self_service import bp as self_service_bp
 from backend.routes.syllabus import bp as syllabus_bp
+from backend.routes.v2_run import bp as v2_run_bp
 from backend.utils.errors import register_error_handlers
 from backend.utils.security import init_security
 
@@ -71,6 +72,7 @@ def create_app(config: Config | None = None) -> Flask:
     app.register_blueprint(media_bp)
     app.register_blueprint(course_match_bp)
     app.register_blueprint(kb_bp)
+    app.register_blueprint(v2_run_bp)
 
     frontend_dir = Path(app.config["FRONTEND_DIR"])
 
