@@ -19,8 +19,7 @@ import sqlite3
 from backend.database.db import transaction
 from backend.models import syllabus as syllabus_model
 from backend.ai import features as feat
-from backend.ai import ranker
-from backend.services import course_match_service, kb_service, ranker_service
+from backend.services import course_match_service, kb_service
 from backend.services.audit_service import log_event
 from backend.services.errors import ServiceError, not_found
 
@@ -81,8 +80,7 @@ def run(conn, course_id: int, data: dict, *, user, embedder, vision=None) -> dic
             (course_id,)):
         options.setdefault(r["student_id"], []).append(dict(r))
 
-    model = ranker_service.active_model(conn)
-    method = {"method": "learned", "model_id": model[0]} if model else {"method": "fixed_weights"}
+    method = {"method": "fixed_weights"}
 
     counts = {"proposed": 0, "locked": 0, "no_option": 0, "superseded": 0}
     with transaction(conn):
@@ -99,11 +97,6 @@ def run(conn, course_id: int, data: dict, *, user, embedder, vision=None) -> dic
             if not opts:
                 counts["no_option"] += 1
                 continue
-            if model:
-                learned = ranker.predict(model[1], [json.loads(o["features_json"]) for o in opts])
-                for o, v in zip(opts, learned):
-                    o["learned"] = v
-                opts.sort(key=lambda o: -o["learned"])
             for r in open_rows:
                 conn.execute("UPDATE recommendations_v2 SET status = 'superseded', decided_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now') "
                              "WHERE id = ?", (r["id"],))
@@ -114,12 +107,7 @@ def run(conn, course_id: int, data: dict, *, user, embedder, vision=None) -> dic
             best, rest = opts[0], opts[1:]
             alts = [{"nptel_course_id": o["nptel_course_id"], "title": o["title"], "external_id": o["external_id"],
                      "provider": o["provider"], "score": o["score"]} for o in rest[:2]]
-            if model:
-                conf = int(round(100 * (0.6 * float(best["completeness"] or 0)
-                                        + 0.4 * ranker.margin(best["learned"], rest[0]["learned"] if rest else None))))
-                ranked = {**method, "learned_score": round(best["learned"], 6)}
-            else:
-                conf, ranked = confidence(best, rest[0] if rest else None), method
+            conf, ranked = confidence(best, rest[0] if rest else None), method
             rid = conn.execute(
                 "INSERT INTO recommendations_v2 (student_id, course_id, nptel_course_id, round, score, confidence, "
                 "features_json, evidence_json, alternatives_json, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -468,14 +456,9 @@ def why(conn, rec_id: int, *, user) -> dict:
     rec = item(conn, rec_id)
     f, ev = rec["features"], rec["evidence"]
     ranked = ev.get("ranked_by") or {"method": "fixed_weights"}
-    contrib, note = None, None
-    if ranked.get("method") == "learned":
-        booster = ranker_service.model_by_id(conn, ranked.get("model_id"))
-        if booster is not None:
-            contrib = ranker.contributions(booster, f)
-            note = "Ranked by the learned model; contributions are SHAP values (how much each reason moved the score)."
-        else:
-            note = "Ranked by a learned model that is no longer available; showing the fixed-weight breakdown instead."
+    note = None
+    if ranked.get("method") == "learned":   # rows ranked by the retired LightGBM model (removed in migration 026)
+        note = "Ranked by a learned model that has been retired; showing the fixed-weight breakdown instead."
     w = kb_service.weights(conn)
     present = [k for k in feat.FEATURES if f.get(k) is not None]
     total = sum(w[k] for k in present) or 1.0
@@ -484,15 +467,13 @@ def why(conn, rec_id: int, *, user) -> dict:
         v = f.get(k)
         axes.append({"key": k, "label": feat.LABELS[k], "value": None if v is None else round(v * 100),
                      "weight": w[k],
-                     "contribution": (round(contrib[k], 4) if contrib is not None
-                                      else (None if v is None else round(100 * w[k] * v / total, 1))),
+                     "contribution": None if v is None else round(100 * w[k] * v / total, 1),
                      "sentence": _sentence(k, v, ev, rec, user["role"] == "student")})
     paths = [[{"type": "student", "label": "You"},
               {"type": "topic", "label": p["topic"], "detail": f"need {round(p['need'] * 100)}%"},
               {"type": "week", "label": (f"Week {p['week_no']}: " if p.get("week_no") else "") + p["week"],
                "detail": f"similarity {round(p['similarity'] * 100)}%"}] for p in ev.get("paths", [])[:3]]
-    return {"recommendation_id": rec_id, "method": "learned" if contrib is not None else "fixed_weights",
-            "contribution_unit": "shap" if contrib is not None else "points",
+    return {"recommendation_id": rec_id, "method": "fixed_weights", "contribution_unit": "points",
             "note": note or "Ranked with fixed weights; each contribution is the points that reason added to the 0-100 fit score.",
             "score": rec["score"], "completeness": ev.get("completeness"), "missing": ev.get("missing", []),
             "axes": axes, "paths": paths, "excluded": ev.get("excluded", [])}

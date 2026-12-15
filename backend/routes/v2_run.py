@@ -11,8 +11,10 @@ from flask import Blueprint, current_app, g, jsonify, request, send_file
 from backend.ai.embedder import get_embedder
 from backend.ai.media_models import get_vision_model
 from backend.database.db import get_db
-from backend.services import ranker_service
+from backend.models import academic
+from backend.services import access, path_service
 from backend.services import v2_recommendation_service as svc
+from backend.services.errors import not_found
 from backend.utils.security import role_required
 from backend.utils.validation import json_body, query_int
 
@@ -92,26 +94,27 @@ def student_request_change(rec_id: int):
     return jsonify({"item": svc.request_change(get_db(), rec_id, json_body(), user=g.user)})
 
 
-# ---------------------------------------------------------------- why this course and the learned ranker
+# ---------------------------------------------------------------- why this course
 @bp.get("/recommendations/<int:rec_id>/why")
 @role_required("student", "faculty", "admin")
 def why(rec_id: int):
     return jsonify(svc.why(get_db(), rec_id, user=g.user))
 
 
-@bp.get("/ranker")
+# ---------------------------------------------------------------- learning path (worked out live from v2 courses)
+@bp.get("/student/me/path")
+@role_required("student")
+def my_path():
+    conn = get_db()
+    sid = academic.student_id_for_user(conn, g.user["id"])
+    if sid is None:
+        raise not_found("Student profile (ask an admin to create it)")
+    return jsonify(path_service.for_student(conn, sid))
+
+
+@bp.get("/students/<int:student_id>/path")
 @role_required("faculty", "admin")
-def ranker_status():
-    return jsonify(ranker_service.status(get_db()))
-
-
-@bp.post("/ranker/train")
-@role_required("admin")
-def ranker_train():
-    return jsonify(ranker_service.train(get_db(), user=g.user)), 201
-
-
-@bp.post("/ranker/retire")
-@role_required("admin")
-def ranker_retire():
-    return jsonify(ranker_service.retire(get_db(), user=g.user))
+def student_path(student_id: int):
+    conn = get_db()
+    access.require_student(conn, g.user, student_id)
+    return jsonify(path_service.for_student(conn, student_id))

@@ -1,22 +1,22 @@
-"""Learning paths built from a student's latest recommendation run.
+"""Learning path (SYN-17), worked out from the student's v2 recommendations every time it is asked for.
 
-Steps: the recommended NPTEL courses plus their NPTEL prerequisites (ancestors in the
-prerequisite graph). Institutional-course and topic prerequisites cannot be steps of an
-NPTEL path; they become blockers (not completed / topic is a gap) or unknowns (no evidence).
+Steps: the external courses the student accepted or still has to answer (published), one per subject, plus their
+NPTEL prerequisites (ancestors in the prerequisite graph, entered by people and never guessed). Institutional-course
+and topic prerequisites cannot be steps of an NPTEL path; they become blockers (course not completed / topic is a gap)
+or unknowns (no evidence). Nothing is stored: the path always matches the current recommendations, so it can never be
+out of date. The v1 stored paths are kept untouched in legacy_learning_paths (migration 026).
 """
 from __future__ import annotations
-
-import json
 
 import networkx as nx
 
 from backend.ai import paths, prereq_graph
-from backend.database.db import transaction
-from backend.models import academic, rows
+from backend.ai.competency import topic_mastery
+from backend.models import academic
 from backend.models import nptel as nptel_model
-from backend.services import competency_service, prerequisite_service, recommendation_service
-from backend.services.audit_service import log_event
-from backend.services.errors import ServiceError, not_found
+from backend.models import settings
+from backend.services import prerequisite_service
+from backend.services.errors import not_found
 
 STATUS_TEXT = {
     "feasible": "Every step can be taken in this order with the recorded run dates.",
@@ -26,33 +26,43 @@ STATUS_TEXT = {
 }
 
 
-def build_for_student(conn, student_id: int, *, user_id: int) -> int:
+def _topic_status(conn, student_id: int):
+    min_n = int(settings.get(conn, "competency.min_assessments_per_topic"))
+    thr = float(settings.get(conn, "competency.mastery_threshold"))
+    cache: dict[int, str] = {}
+
+    def status(topic_id: int) -> str:
+        if topic_id not in cache:
+            recs = [dict(r) for r in conn.execute(
+                "SELECT score, max_score FROM topic_evidence WHERE student_id = ? AND topic_id = ?", (student_id, topic_id))]
+            cache[topic_id] = topic_mastery(recs, min_assessments=min_n, threshold=thr)["status"]
+        return cache[topic_id]
+    return status
+
+
+def for_student(conn, student_id: int) -> dict:
     if academic.get_student(conn, student_id) is None:
         raise not_found("Student")
-    run = conn.execute("SELECT * FROM recommendation_runs WHERE student_id = ? ORDER BY id DESC LIMIT 1",
-                       (student_id,)).fetchone()
-    if run is None:
-        raise ServiceError("no_recommendations", "Generate recommendations first; the path is built from them.", 409)
-    snap = json.loads(run["data_snapshot_json"] or "{}")
-    recs = conn.execute("""SELECT r.nptel_course_id, r.rank, n.title FROM recommendations r
-                           JOIN nptel_courses n ON n.id = r.nptel_course_id
-                           WHERE r.run_id = ? AND r.recommended = 1 ORDER BY r.rank""", (run["id"],)).fetchall()
-
-    issues: list[dict] = []
+    recs = conn.execute(
+        """SELECT r.nptel_course_id, r.status, c.code AS course_code, n.title FROM recommendations_v2 r
+           JOIN courses c ON c.id = r.course_id JOIN nptel_courses n ON n.id = r.nptel_course_id
+           WHERE r.student_id = ? AND r.status IN ('accepted', 'published') ORDER BY c.code""", (student_id,)).fetchall()
     if not recs:
-        reason = recommendation_service.REASONS.get(snap.get("reason"), "No course was recommended.")
-        result = {"status": "empty", "steps": [], "issues": [{"code": "no_recommendations", "severity": "info",
-                                                               "message": reason}]}
+        result = {"status": "empty", "steps": [], "issues": [{
+            "code": "no_recommendations", "severity": "info",
+            "message": "No course has been published to you yet. The path is built from the courses your faculty "
+                       "publish for your subjects."}]}
     else:
         g = prerequisite_service.graph(conn)
         labels = prerequisite_service.labels(conn)
-        comp = competency_service.student_competency(conn, student_id)
-        status_of = recommendation_service._topic_status_lookup(conn, student_id, comp["settings"]["min_assessments"],
-                                                                comp["settings"]["mastery_threshold"])
+        status_of = _topic_status(conn, student_id)
         completed = {r[0] for r in conn.execute(
             "SELECT course_id FROM enrolments WHERE student_id = ? AND status = 'completed'", (student_id,))}
 
-        course_ids = {r["nptel_course_id"]: {"title": r["title"], "rank": r["rank"]} for r in recs}
+        course_ids: dict[int, dict] = {}
+        for rank, r in enumerate(recs, 1):
+            course_ids.setdefault(r["nptel_course_id"], {"title": r["title"], "rank": rank, "subject": r["course_code"],
+                                                         "recommendation_status": r["status"]})
         for cid in list(course_ids):
             node = prereq_graph.node("nptel_course", cid)
             if g.has_node(node):
@@ -73,7 +83,7 @@ def build_for_student(conn, student_id: int, *, user_id: int) -> int:
                 if kind == "course" and pid not in completed:
                     blockers.append(f"complete {labels.get(p, p)} first.")
                 elif kind == "topic":
-                    st = status_of(pid)["status"]
+                    st = status_of(pid)
                     if st == "gap":
                         blockers.append(f"{labels.get(p, p)} is still a gap.")
                     elif st == "insufficient_evidence":
@@ -88,34 +98,13 @@ def build_for_student(conn, student_id: int, *, user_id: int) -> int:
                 anc = nx.ancestors(g, node)
                 edges += [(p, c) for p in courses if p != c and prereq_graph.node("nptel_course", p) in anc]
         result = paths.plan(courses, edges)
-        issues = result["issues"]
-        if any(s["role"] == "prerequisite" for s in result["steps"] if "role" in s):
-            issues.append({"code": "added_prerequisites", "severity": "info",
-                           "message": "Some steps are NPTEL prerequisites of the recommended courses. Completion of NPTEL "
-                                      "courses is not recorded, so skip any you have already done."})
-
-    with transaction(conn):
-        pid = rows.insert(conn, "learning_paths", {
-            "student_id": student_id, "recommendation_run_id": run["id"], "status": result["status"],
-            "steps_json": json.dumps(result["steps"]), "issues_json": json.dumps(result["issues"] if recs else result["issues"]),
-            "created_by": user_id})
-        log_event(conn, "learning_path_built", user_id=user_id, entity_type="student", entity_id=student_id,
-                  details={"path_id": pid, "status": result["status"], "steps": len(result["steps"]),
-                           "recommendation_run_id": run["id"]})
-    return pid
-
-
-def latest(conn, student_id: int) -> dict:
-    if academic.get_student(conn, student_id) is None:
-        raise not_found("Student")
-    p = conn.execute("""SELECT p.*, u.full_name AS created_by_name FROM learning_paths p
-                        LEFT JOIN users u ON u.id = p.created_by WHERE p.student_id = ? ORDER BY p.id DESC LIMIT 1""",
-                     (student_id,)).fetchone()
-    if p is None:
-        return {"path": None}
-    latest_run = conn.execute("SELECT MAX(id) FROM recommendation_runs WHERE student_id = ?", (student_id,)).fetchone()[0]
-    return {"path": {"id": p["id"], "status": p["status"], "status_text": STATUS_TEXT[p["status"]],
-                     "steps": json.loads(p["steps_json"]), "issues": json.loads(p["issues_json"]),
-                     "created_at": p["created_at"], "created_by_name": p["created_by_name"],
-                     "recommendation_run_id": p["recommendation_run_id"],
-                     "outdated": latest_run is not None and p["recommendation_run_id"] != latest_run}}
+        for s in result["steps"]:
+            info = course_ids.get(s.get("nptel_course_id")) or {}
+            s["subject"] = info.get("subject")
+            s["recommendation_status"] = info.get("recommendation_status")
+        if any(s.get("role") == "prerequisite" for s in result["steps"]):
+            result["issues"].append({"code": "added_prerequisites", "severity": "info",
+                                     "message": "Some steps are NPTEL prerequisites of your courses. Completion of NPTEL "
+                                                "courses is not recorded, so skip any you have already done."})
+    return {"path": {"status": result["status"], "status_text": STATUS_TEXT[result["status"]], "steps": result["steps"],
+                     "issues": result["issues"]}}

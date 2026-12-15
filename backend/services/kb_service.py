@@ -29,7 +29,6 @@ from backend.ai import multimodal as mm
 from backend.ai import prereq_graph
 from backend.ai.competency import topic_mastery
 from backend.ai.embedder import EmbeddingUnavailable
-from backend.ai.ranking import coverage
 from backend.database.db import transaction
 from backend.models import settings
 from backend.services import course_match_service, embedding_service, multimodal_service, prerequisite_service
@@ -43,6 +42,14 @@ def _trend(points: list[dict], min_points: int) -> dict | None:
     if len({p.get("assessed_on") for p in points if p.get("assessed_on")}) < 2:
         return None
     return mm.score_trend(points, min_points=min_points)
+
+
+def coverage(gaps: list[dict], sims: dict[int, float]) -> float:
+    """gaps: [{'topic_id', 'need'}] with need = 1 - mastery; sims: topic_id -> similarity (0 if unmatched)."""
+    total = sum(g["need"] for g in gaps)
+    if total <= 0:
+        return 0.0
+    return sum(g["need"] * max(0.0, sims.get(g["topic_id"], 0.0)) for g in gaps) / total
 
 
 def weights(conn) -> dict[str, float]:

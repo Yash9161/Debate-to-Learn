@@ -10,7 +10,6 @@ import pytest
 
 from backend.ai import multimodal as mm
 from backend.ai.media_models import ModelUnavailable
-from backend.ai.ranking import weighted_score
 from backend.database.db import connect
 from backend.services import media_service
 from backend.tests.conftest import Api, FakeEmbedder, make_app, sign_in
@@ -168,17 +167,6 @@ def test_clip_scale_and_labels_and_text_helpers():
     assert "graph" in " ".join(mm.key_terms(["graph traversal with BFS", "graph traversal with DFS"]))
     terms = mm.key_terms(["Welcome to this course. Today we cover heaps and hashing.", "This lecture covers heaps."])
     assert "heaps" in terms and not {"course", "cover", "welcome", "lecture", "today"} & set(terms)
-
-
-def test_weighted_score_without_video_is_unchanged():
-    w = {"coverage": 0.4, "prereq_fit": 0.2, "redundancy_penalty": 0.15, "availability": 0.15, "freshness": 0.1,
-         "faculty_priority": 0.0, "multimodal": 0.15}
-    f = {"coverage": 0.5, "prereq_fit": 1.0, "availability": 1.0, "freshness": 0.3, "faculty_priority": 0.0, "redundancy": 0.2}
-    base = weighted_score(f, {k: v for k, v in w.items() if k != "multimodal"})
-    assert weighted_score(f, w) == base and "multimodal" not in base["contributions"]
-    with_video = weighted_score({**f, "multimodal": 1.0}, w)
-    assert with_video["raw"] == pytest.approx((0.55 + 0.15) / 1.0)
-    assert weighted_score({**f, "multimodal": 1.0}, {**w, "multimodal": 0}) == base   # weight 0 = off
 
 
 # ---------------------------------------------------------------- API fixture
@@ -476,96 +464,6 @@ def test_find_on_nptel_refusals(env, db_path):
     c = connect(db_path)
     assert c.execute("SELECT COUNT(*) FROM course_media").fetchone()[0] == 0
     c.close()
-
-
-# ---------------------------------------------------------------- recommendations
-def _match_and_run(env, who="f1"):
-    assert env["f1"].post("/api/alignment/run", {"version_id": env["v201"]}).status_code == 201
-    r = env[who].post(f"/api/students/{env['s1']}/recommendations/run") if who != "stu1" else \
-        env["stu1"].post("/api/student/me/recommendations/run")
-    assert r.status_code == 201, r.get_json()
-    return r.get_json()
-
-
-def test_recommendations_without_media_are_unchanged(env):
-    d = _match_and_run(env)
-    items = d["recommended"] + d["other_candidates"]
-    assert d["run"]["multimodal"]["courses_with_media"] == 0 and d["run"]["multimodal"]["weight"] == 0.15
-    for it in items:
-        assert "multimodal" not in it["factors"] and "multimodal" not in it["contributions"]
-        assert weighted_score(it["factors"], d["run"]["weights"])["score"] == pytest.approx(it["score"], abs=1e-6)
-        keys = [m["key"] for m in it["modalities"]]
-        assert keys == ["text", "speech", "visual", "history", "records", "faculty"]
-        by = {m["key"]: m for m in it["modalities"]}
-        assert by["speech"]["status"] == "no_data" and by["visual"]["status"] == "no_data"
-        assert by["history"]["status"] == "no_data"          # fixture: one dated assessment per topic
-
-
-def test_video_evidence_changes_ranking_and_is_explained(env):
-    a = env["admin"]
-    env["models"]["vision"] = FakeVision("heaps and priority queues diagram")
-    before = _match_and_run(env)
-    old = {i["nptel_course_id"]: i["score"] for i in before["recommended"] + before["other_candidates"]}
-    # n1 (data structures) gets an analysed transcript and picture about the student's weak topics
-    mid = upload(a, env["n1"], b"Welcome. We study stacks and queues, then heaps and priority queues.", "t.txt", "transcript").get_json()["id"]
-    assert a.post(f"/api/media/{mid}/analyse").get_json()["item"]["status"] == "analysed"
-    pid = upload(a, env["n1"], png_bytes(), "slide.png", "image").get_json()["id"]
-    assert a.post(f"/api/media/{pid}/analyse").get_json()["item"]["status"] == "analysed"
-    d = env["f1"].post(f"/api/students/{env['s1']}/recommendations/run").get_json()
-    items = {i["nptel_course_id"]: i for i in d["recommended"] + d["other_candidates"]}
-    assert d["run"]["multimodal"]["courses_with_media"] == 1
-    it = items[env["n1"]]
-    assert "multimodal" in it["factors"] and 0 <= it["factors"]["multimodal"] <= 1
-    assert it["multimodal"]["used"] and it["multimodal"]["speech_used"] and it["multimodal"]["visual_used"]
-    w = {**d["run"]["weights"], "multimodal": d["run"]["multimodal"]["weight"]}
-    assert weighted_score(it["factors"], w)["score"] == pytest.approx(it["score"], abs=1e-6)
-    by = {m["key"]: m for m in it["modalities"]}
-    assert by["speech"]["status"] == "used" and by["speech"]["moment"]["text"]
-    assert by["visual"]["status"] == "used" and "rough" in by["visual"]["summary"]
-    # courses without media keep exactly their old score
-    for cid, s in old.items():
-        if cid != env["n1"] and cid in items:
-            assert items[cid]["score"] == pytest.approx(s, abs=1e-6)
-    # the explanation names the video factor in the breakdown
-    x = env["f1"].get(f"/api/recommendations/{it['id']}/explanation").get_json()
-    assert any(b["factor"] == "multimodal" for b in x["explanation"]["breakdown"])
-    assert any("introduction video was analysed" in s for s in x["explanation"]["sentences"])
-    assert [m["key"] for m in x["modalities"]][:3] == ["text", "speech", "visual"]
-
-
-def test_student_sees_modalities_and_falling_trend(env, db_path):
-    # three dated assessments in the first gap topic, falling over time
-    c = connect(db_path)
-    gap_topic = env["topics"][3]           # fixture score 3/10 on 2026-02-15
-    for d_, s in [("2026-01-10", 8), ("2026-01-30", 6)]:
-        c.execute("INSERT INTO topic_evidence (student_id, topic_id, assessment_name, score, max_score, assessed_on, source) "
-                  "VALUES (?, ?, ?, ?, 10, ?, 'manual')", (env["s1"], gap_topic, f"Quiz {d_}", s, d_))
-    c.commit()
-    c.close()
-    d = _match_and_run(env, who="stu1")
-    trends = d["run"]["multimodal"]["trends"]
-    assert str(gap_topic) in trends and trends[str(gap_topic)]["direction"] == "falling"
-    any_hist = [m for it in d["recommended"] for m in it["modalities"] if m["key"] == "history" and m["status"] == "used"]
-    assert any_hist and "falling" in any_hist[0]["summary"]
-    gap = next(g for g in d["run"]["gaps"] if g["topic_id"] == gap_topic)
-    assert gap["boost"] > 0
-
-
-def test_recommendations_survive_missing_models(env):
-    a = env["admin"]
-    mid = upload(a, env["n1"], b"Stacks and queues, heaps and priority queues.", "t.txt", "transcript").get_json()["id"]
-    a.post(f"/api/media/{mid}/analyse")
-    env["models"]["vision"] = MissingVision()
-    from backend.tests.conftest import UnavailableEmbedder
-    # matching needs the text model, so it runs first; then the text model "goes missing"
-    assert env["f1"].post("/api/alignment/run", {"version_id": env["v201"]}).status_code == 201
-    env["app"].config["EMBEDDER"] = UnavailableEmbedder()
-    r = env["f1"].post(f"/api/students/{env['s1']}/recommendations/run")
-    assert r.status_code == 201
-    d = r.get_json()
-    assert any("text model is not available" in n for n in d["run"]["multimodal"]["notes"])
-    it = next(i for i in d["recommended"] + d["other_candidates"] if i["nptel_course_id"] == env["n1"])
-    assert "multimodal" not in it["factors"] and "video_not_used" in {f["code"] for f in it["flags"]}
 
 
 def test_media_rows_removed_with_course(env, db_path):

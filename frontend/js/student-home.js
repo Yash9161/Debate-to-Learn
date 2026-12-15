@@ -1,6 +1,6 @@
-// Student page: one page in sections (Overview, Subjects, Record, Topics, Courses, Path, Minor Degree).
+// Student page: one page in sections (Overview, Subjects, Record, Topics, Path, Minor Degree).
 // Phones get a fixed bottom tab bar; wider screens a tab strip. Each section loads when first opened,
-// and the open section is kept in the URL hash (#courses) so reloads and links land on it.
+// and the open section is kept in the URL hash (#subjects) so reloads and links land on it.
 DLE.initShell("student").then(() => {
   const { el, icon } = DLE;
   const page = document.getElementById("page");
@@ -14,7 +14,6 @@ DLE.initShell("student").then(() => {
     };
   }
 
-  let pathReload = null;
   const SECTIONS = [
     { id: "overview", label: "Overview", icon: "house", title: "Overview",
       render: (box) => DLE.renderStudentOverview(box, (id) => tabsApi.select(id)) },
@@ -26,29 +25,9 @@ DLE.initShell("student").then(() => {
     { id: "competency", label: "Topics", icon: "clipboard-list", title: "Topic competency",
       desc: "Based only on topic-level assessments recorded by your faculty; grades and CGPA are never used as evidence.",
       render: (box) => loader(box, "/api/student/me/competency", (d) => DLE.renderCompetency(box, d))() },
-    { id: "courses", label: "Courses", icon: "lightbulb", title: "Recommended NPTEL courses",
-      render: (box) => {
-        const show = (data) => DLE.renderRecommendations(box, data, { whyNotUrl: (id) => `/api/student/me/why-not/${id}`, onRun: async () => {
-          const r = await DLE.api("/api/student/me/recommendations/run", { method: "POST" });
-          if (!r.ok) { DLE.toast(r.data.error, "danger"); return; }
-          DLE.toast("Recommendations updated.");
-          show(r.data);
-          if (pathReload) pathReload();
-        } });
-        return loader(box, "/api/student/me/recommendations", show)();
-      } },
     { id: "path", label: "Path", icon: "signpost", title: "Learning path",
-      desc: "Your recommended courses in prerequisite order, placed on their recorded runs.",
-      render: (box) => {
-        const show = (data) => DLE.renderPath(box, data, { onBuild: async () => {
-          const r = await DLE.api("/api/student/me/path/build", { method: "POST" });
-          if (!r.ok) { DLE.toast(r.data.error, "danger"); return; }
-          DLE.toast("Learning path built.");
-          show(r.data);
-        } });
-        pathReload = loader(box, "/api/student/me/path", show);
-        return pathReload();
-      } },
+      desc: "The courses published to you (accepted or waiting for your answer) and their prerequisites, in order, placed on their recorded runs.",
+      render: (box) => loader(box, "/api/v2/student/me/path", (d) => DLE.renderPath(box, d))() },
     { id: "minor-degree", label: "Minor Degree", icon: "graduation-cap", title: "Minor Degree eligibility",
       render: (box) => loader(box, "/api/student/me/minor-degree", (d) => DLE.renderMinorDegree(box, d))() },
   ];

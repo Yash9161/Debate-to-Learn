@@ -15,10 +15,7 @@ SPW = "fixture-pass-123"
 STUDENT_ROUTES = [
     "/api/students/{sid}/record",
     "/api/students/{sid}/competency",
-    "/api/students/{sid}/recommendations",
-    "/api/students/{sid}/recommendations/feedback",
     "/api/students/{sid}/minor-degree",
-    "/api/students/{sid}/path",
 ]
 
 
@@ -94,16 +91,14 @@ def test_faculty_gains_access_once_student_enrols(env, route):
     assert env["f2"].get(route.format(sid=env["s2"])).status_code == 403
 
 
-@pytest.mark.parametrize("route", ["/api/students/{sid}/recommendations/run", "/api/students/{sid}/path/build"])
-def test_actions_on_a_student_are_blocked_for_other_faculty(env, route):
-    r = env["f2"].post(route.format(sid=env["s1"]), {})
-    assert r.status_code == 403
-    assert env["f2"].post(route.format(sid=999999), {}).status_code == 404
-
-
-def test_why_not_blocked_for_other_faculty(env):
-    assert env["f2"].get(f"/api/students/{env['s1']}/why-not/999999").status_code == 403   # checked before the course
-    assert env["f1"].get(f"/api/students/{env['s1']}/why-not/999999").status_code == 404
+@pytest.mark.parametrize("route", ["/api/students/{sid}/recommendations", "/api/students/{sid}/recommendations/run",
+                                   "/api/students/{sid}/path", "/api/students/{sid}/path/build",
+                                   "/api/students/{sid}/why-not/1", "/api/student/me/recommendations"])
+def test_v1_student_routes_are_gone(env, route):
+    """The v1 engine was removed (migration 026); v2 lives under /api/v2."""
+    for who in ("f1", "f2"):
+        assert env[who].get(route.format(sid=env["s1"])).status_code in (404, 405)
+        assert env[who].post(route.format(sid=env["s1"]), {}).status_code in (404, 405)
 
 
 # ---------------------------------------------------------------- knowledge graph

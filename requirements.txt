@@ -19,8 +19,6 @@ numpy==2.5.5
 scikit-learn==1.9.1
 # Prerequisite graph (Phase 8). License: BSD-3-Clause.
 networkx==3.7
-# v2 learned ranker (LambdaRank), used only after enough real student decisions. License: MIT. Wheel for win_amd64.
-lightgbm==4.7.0
 
 # Development / testing
 pytest==9.2.0

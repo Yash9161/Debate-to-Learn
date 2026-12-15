@@ -462,15 +462,15 @@ def _student_removal_counts(conn, student_id: int) -> dict:
     return {
         "enrolments": _count(conn, "SELECT COUNT(*) FROM enrolments WHERE student_id = ?", student_id),
         "topic_marks": _count(conn, "SELECT COUNT(*) FROM topic_evidence WHERE student_id = ?", student_id),
-        "recommendation_runs": _count(conn, "SELECT COUNT(*) FROM recommendation_runs WHERE student_id = ?", student_id),
-        "learning_paths": _count(conn, "SELECT COUNT(*) FROM learning_paths WHERE student_id = ?", student_id),
+        "recommendation_runs": _count(conn, "SELECT COUNT(*) FROM legacy_recommendation_runs WHERE student_id = ?", student_id),
+        "learning_paths": _count(conn, "SELECT COUNT(*) FROM legacy_learning_paths WHERE student_id = ?", student_id),
     }
 
 
 def _delete_student_rows(conn, s, removed: dict, *, admin_id: int, bulk: bool = False) -> None:
     """Delete one student inside the caller's transaction and log it."""
     uid = s["user_id"]
-    conn.execute("DELETE FROM explanation_ratings WHERE rated_by = ?", (uid,))   # the student's own ratings
+    conn.execute("DELETE FROM legacy_explanation_ratings WHERE rated_by = ?", (uid,))   # the student's own (v1) ratings
     conn.execute("DELETE FROM students WHERE id = ?", (s["id"],))                 # cascades the rows counted in `removed`
     conn.execute("DELETE FROM users WHERE id = ?", (uid,))
     details = {"roll_no": s["roll_no"], "username": s["username"], **removed}
@@ -539,8 +539,8 @@ def delete_faculty(conn, faculty_id: int, *, admin_id: int) -> dict:
     history = {
         "syllabus versions": _count(conn, "SELECT COUNT(*) FROM syllabus_versions WHERE created_by = ? OR approved_by = ?", uid, uid),
         "match labels": _count(conn, "SELECT COUNT(*) FROM alignment_labels WHERE labelled_by = ?", uid),
-        "recommendation feedback": _count(conn, "SELECT COUNT(*) FROM recommendation_feedback WHERE faculty_user_id = ?", uid),
-        "explanation ratings": _count(conn, "SELECT COUNT(*) FROM explanation_ratings WHERE rated_by = ?", uid),
+        "recommendation feedback": _count(conn, "SELECT COUNT(*) FROM legacy_recommendation_feedback WHERE faculty_user_id = ?", uid),
+        "explanation ratings": _count(conn, "SELECT COUNT(*) FROM legacy_explanation_ratings WHERE rated_by = ?", uid),
     }
     blockers = {k: v for k, v in history.items() if v}
     if blockers:

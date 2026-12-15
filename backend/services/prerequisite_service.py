@@ -104,30 +104,3 @@ def delete_edge(conn, edge_id: int, *, user_id: int) -> None:
         rows.delete(conn, "prerequisite_edges", edge_id)
         log_event(conn, "prerequisite_removed", user_id=user_id, entity_type="prerequisite_edge", entity_id=edge_id,
                   details={"src": f"{e['src_type']}:{e['src_id']}", "dst": f"{e['dst_type']}:{e['dst_id']}"})
-
-
-# ---------------------------------------------------------------- weight sets
-WEIGHT_FIELDS = {k: Field("float", required=True, minimum=0, maximum=10, label=k.replace("_", " "))
-                 for k in ("coverage", "prereq_fit", "redundancy_penalty", "availability", "freshness", "faculty_priority")}
-
-
-def list_weights(conn) -> list[dict]:
-    return [dict(r) for r in conn.execute(
-        "SELECT w.*, u.full_name AS created_by_name FROM weight_sets w LEFT JOIN users u ON u.id = w.created_by ORDER BY w.id DESC")]
-
-
-def set_weights(conn, data: dict, *, user_id: int) -> int:
-    payload = {k: v for k, v in (data or {}).items() if k not in ("name", "note")}
-    v = clean(WEIGHT_FIELDS, payload)
-    if v["coverage"] + v["prereq_fit"] + v["availability"] + v["freshness"] + v["faculty_priority"] <= 0:
-        raise FieldError("coverage", "At least one of the positive weights must be greater than zero.")
-    extra = clean({"name": Field("str", max_length=100, label="Name"), "note": Field("str", max_length=500, label="Note")},
-                  {k: data.get(k) for k in ("name", "note") if k in data})
-    with transaction(conn):
-        parent = conn.execute("SELECT id FROM weight_sets WHERE active = 1").fetchone()
-        conn.execute("UPDATE weight_sets SET active = 0 WHERE active = 1")
-        wid = rows.insert(conn, "weight_sets", {**v, "name": extra.get("name") or "Manual weights", "note": extra.get("note"),
-                                                "source": "manual", "parent_id": parent[0] if parent else None,
-                                                "active": 1, "created_by": user_id})
-        log_event(conn, "weights_changed", user_id=user_id, entity_type="weight_set", entity_id=wid, details=v)
-    return wid

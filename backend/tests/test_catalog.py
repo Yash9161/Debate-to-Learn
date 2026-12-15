@@ -346,18 +346,24 @@ def test_collected_course_is_recommended_with_provider_and_hidden_ones_are_not(e
         for n in range(3):
             assert f1.post("/api/evidence", {"student_id": sid, "topic_id": topics[text], "assessment_name": f"Q{n}",
                                              "score": score, "max_score": 10}).status_code == 201
-    recs = f1.post(f"/api/students/{sid}/recommendations/run").get_json()
-    allrecs = recs["recommended"] + recs["other_candidates"]
-    titles = {r["title"]: r for r in allrecs}
+    # Auto match (v2) compares the subject with the collected catalogue and names the provider
+    m = f1.post(f"/api/courses/{course}/auto-match", {})
+    assert m.status_code == 201, m.get_json()
+    titles = {x["external_title"]: x for x in m.get_json()["matches"]}
     assert "Data Structures and Algorithms" in titles, list(titles)
     dsa = titles["Data Structures and Algorithms"]
-    assert dsa["provider"] == "NPTEL" and dsa["freshness"]["status"] == "collected"
-    assert any("NPTEL data: Collected from nptel.ac.in" in f["message"] for f in dsa["flags"])
-    # hide it: the next matching run and recommendations leave it out
+    assert dsa["provider"] == "NPTEL"
+    # the v2 run recommends a collected course to the student with real weak topics
+    assert f1.post(f"/api/v2/courses/{course}/run", {"student_ids": [sid]}).status_code == 201
+    c = connect(db_path)
+    prov = c.execute("SELECT n.provider FROM recommendations_v2 r JOIN nptel_courses n ON n.id = r.nptel_course_id "
+                     "WHERE r.student_id = ? AND r.status = 'proposed'", (sid,)).fetchone()
+    c.close()
+    assert prov is not None and prov[0] in ("NPTEL", "MIT OpenCourseWare")
+    # hide it: the next Auto match leaves it out
     assert env["admin"].post(f"/api/catalog/courses/{dsa['nptel_course_id']}/hidden", {"hidden": True}).status_code == 200
-    f1.post("/api/alignment/run", {"version_id": vid})
-    again = f1.post(f"/api/students/{sid}/recommendations/run").get_json()
-    assert "Data Structures and Algorithms" not in {r["title"] for r in again["recommended"] + again["other_candidates"]}
+    again = f1.post(f"/api/courses/{course}/auto-match", {}).get_json()
+    assert "Data Structures and Algorithms" not in {x["external_title"] for x in again["matches"] if x["status"] != "removed"}
 
 
 def test_course_list_is_light_and_can_be_capped(env):

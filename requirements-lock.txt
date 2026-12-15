@@ -24,7 +24,6 @@ iniconfig==2.3.1
 itsdangerous==2.2.0
 Jinja2==3.1.6
 joblib==1.6.0
-lightgbm==4.7.0
 kernels==0.19.1
 markdown-it-py==4.3.0
 MarkupSafe==3.0.4

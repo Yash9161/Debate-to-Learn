@@ -1,71 +1,11 @@
-import json
-import re
 import sqlite3
 
 import pytest
 
-from backend.ai import confidence, explainer
 from backend.database.db import connect
 from backend.tests.conftest import Api, FakeEmbedder, make_app, sign_in
 
 SPW = "fixture-pass-123"
-
-
-# ---------------------------------------------------------------- pure
-def details(**kw):
-    base = {"matched_gaps": [{"assessments": 3, "band": "strong"}], "prerequisites": [{"state": "completed"}],
-            "availability": {"status": "upcoming"}, "freshness": {"status": "verified"}}
-    return {**base, **kw}
-
-
-def test_confidence_full_and_weak_data():
-    hi = confidence.compute(details(), thresholds_calibrated=True)
-    assert hi["value"] == 1.0 and hi["level"] == "high" and hi["to_raise"] == []
-    lo = confidence.compute(details(matched_gaps=[{"assessments": 1, "band": "weak"}], prerequisites=[],
-                                    availability={"status": "unknown"}, freshness={"status": "unverified"}),
-                            thresholds_calibrated=False)
-    # (1/3 + 0.4 + 0.3 + 0.3 + 0.4 + 0.6) / 6
-    assert lo["value"] == pytest.approx((1 / 3 + 0.4 + 0.3 + 0.3 + 0.4 + 0.6) / 6, abs=1e-4)
-    assert lo["level"] == "low" and len(lo["to_raise"]) == 3 and "not a probability" in lo["note"]
-
-
-def test_confidence_unknown_prerequisite_states():
-    c = confidence.compute(details(prerequisites=[{"state": "completed"}, {"state": "no evidence"}]), thresholds_calibrated=True)
-    assert next(x for x in c["components"] if x["key"] == "prerequisites")["value"] == 0.5
-
-
-ITEM = {"title": "Course X", "score": 0.6123, "factors": {"coverage": 0.8, "prereq_fit": 0.5, "availability": 0.5,
-        "freshness": 0.3, "faculty_priority": 0.0, "redundancy": 0.25},
-        "contributions": {"coverage": 0.3765, "prereq_fit": 0.1176, "availability": 0.0882, "freshness": 0.0353,
-                          "faculty_priority": 0.0, "redundancy": -0.0441},
-        "matched_gaps": [{"topic_id": 1, "text": "Stacks", "course_code": "C1", "mastery": 0.4, "assessments": 1,
-                          "similarity": 0.9012, "band": "strong", "module_title": "Stacks and queues", "week_no": 2}],
-        "unmatched_gaps": [{"topic_id": 2, "text": "Heaps", "course_code": "C1"}], "prerequisites": [],
-        "availability": {"status": "unknown", "label": "No run data"}, "freshness": {"status": "unverified", "label": "Not verified"},
-        "flags": [{"code": "availability_unknown", "message": "No run dates are recorded."}]}
-WEIGHTS = {"coverage": 0.4, "prereq_fit": 0.2, "redundancy_penalty": 0.15, "availability": 0.15, "freshness": 0.1, "faculty_priority": 0.0}
-
-
-def test_explanation_uses_only_stored_numbers():
-    x = explainer.recommendation(ITEM, WEIGHTS, rank=1, recommended=True, top_k=5)
-    text = " ".join(x["sentences"])
-    assert "0.61" in text and "0.90" in text and "40%" in text and "1 of your 2" in text and "Heaps" in text
-    assert "25%" in text and "neutral value 0.50" in text and "not a probability" in text
-    numbers = set(re.findall(r"\d+\.\d+", text))
-    stored = {f"{v:.2f}" for v in ITEM["factors"].values()} | {f"{ITEM['score']:.2f}", f"{0.9012:.2f}"}
-    assert numbers <= stored, numbers - stored
-    by = {b["factor"]: b for b in x["breakdown"]}
-    assert by["coverage"]["value"] == 0.8 and by["redundancy"]["contribution"] == -0.0441 and by["redundancy"]["share"] is None
-    assert x["uncertainty"] == ["No run dates are recorded."]
-
-
-def test_why_not_ranked_names_weaker_factors():
-    cutoff = {**ITEM, "title": "Course Y", "score": 0.7,
-              "factors": {**ITEM["factors"], "coverage": 0.9, "redundancy": 0.0},
-              "contributions": {**ITEM["contributions"], "coverage": 0.42, "redundancy": 0.0}}
-    out = explainer.why_not_ranked(ITEM, cutoff, rank=6, top_k=5)
-    assert "#6" in out[0] and "Course Y" in out[0]
-    assert "gap coverage (0.80 vs 0.90)" in out[1] and "redundancy" in out[1]
 
 
 # ---------------------------------------------------------------- API
@@ -85,71 +25,6 @@ def env(db_path, world):
          "stu1": Api(sign_in(app, "fx_student1", SPW)), "stu2": Api(sign_in(app, "fx_student2", SPW))}
     assert e["f1"].post("/api/alignment/run", {"version_id": e["v201"]}).status_code == 201
     return e
-
-
-def recs(env, sid):
-    return env["f1"].post(f"/api/students/{sid}/recommendations/run").get_json()
-
-
-def test_explanation_endpoint_consistent_with_stored_values(env, db_path):
-    d = recs(env, env["s1"])
-    top = d["recommended"][0]
-    x = env["f1"].get(f"/api/recommendations/{top['id']}/explanation").get_json()
-    c = connect(db_path)
-    row = c.execute("SELECT * FROM recommendations WHERE id = ?", (top["id"],)).fetchone()
-    c.close()
-    stored = json.loads(row["factors_json"])
-    assert x["recommendation"]["score"] == row["score"] and x["confidence"]["value"] == pytest.approx(row["confidence"])
-    by = {b["factor"]: b for b in x["explanation"]["breakdown"]}
-    for k, v in stored["factors"].items():
-        assert by[k]["value"] == v and by[k]["contribution"] == stored["contributions"][k]
-    text = " ".join(x["explanation"]["sentences"])
-    for m in stored["matched_gaps"]:
-        assert f"{m['similarity']:.2f}" in text and m["text"] in text
-    assert x["data_freshness"]["matching_run_at"] and x["data_freshness"]["recommendation_generated_at"]
-    assert top["confidence"] == pytest.approx(row["confidence"]) and top["confidence_level"] in ("low", "medium", "high")
-
-
-def test_explanation_access(env):
-    top = recs(env, env["s1"])["recommended"][0]
-    assert env["stu1"].get(f"/api/recommendations/{top['id']}/explanation").status_code == 200
-    assert env["stu2"].get(f"/api/recommendations/{top['id']}/explanation").status_code == 403
-    assert env["admin"].get(f"/api/recommendations/{top['id']}/explanation").status_code == 200
-    assert env["f1"].get("/api/recommendations/999999/explanation").status_code == 404
-
-
-def test_calibration_raises_confidence(env, db_path):
-    before = recs(env, env["s1"])["recommended"][0]
-    c = connect(db_path)
-    c.execute("UPDATE similarity_thresholds SET calibration = 'evaluated' WHERE active = 1")
-    c.close()
-    after = recs(env, env["s1"])["recommended"][0]
-    assert after["confidence"] == pytest.approx(before["confidence"] + 0.4 / 6, abs=1e-4)
-
-
-def test_why_not_cases(env, db_path):
-    assert env["f1"].get(f"/api/students/{env['s1']}/why-not/1").status_code == 409     # no run yet
-    d = recs(env, env["s1"])
-    rec_id = d["recommended"][0]["nptel_course_id"]
-    w = env["f1"].get(f"/api/students/{env['s1']}/why-not/{rec_id}").get_json()
-    assert w["status"] == "recommended"
-    new = env["admin"].post("/api/nptel/courses", {"title": "Unrelated course"}).get_json()["id"]
-    w = env["stu1"].get(f"/api/student/me/why-not/{new}").get_json()
-    assert w["status"] == "not_candidate" and "weak" in w["reasons"][0]
-    assert env["stu2"].get(f"/api/students/{env['s1']}/why-not/{new}").status_code == 403
-    assert env["f1"].get(f"/api/students/{env['s1']}/why-not/99999").status_code == 404
-    # only the top 1 is recommended -> the others are 'ranked lower'
-    c = connect(db_path)
-    c.execute("UPDATE config_settings SET value_json = '1' WHERE key = 'recommendation.top_k'")
-    c.close()
-    d = recs(env, env["s1"])
-    if d["other_candidates"]:
-        other = d["other_candidates"][0]
-        w = env["f1"].get(f"/api/students/{env['s1']}/why-not/{other['nptel_course_id']}").get_json()
-        assert w["status"] == "ranked_lower" and "#1" in w["reasons"][0] and w["confidence"]["value"] > 0
-    recs(env, env["s2"])
-    w = env["f1"].get(f"/api/students/{env['s2']}/why-not/{rec_id}").get_json()
-    assert w["status"] == "nothing_recommended" and "No topic-level" in w["reasons"][0]
 
 
 # ---------------------------------------------------------------- Honours
