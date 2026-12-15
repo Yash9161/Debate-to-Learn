@@ -296,6 +296,10 @@ Per subject: Run proposes, for each enrolled student, the best matched course fr
 | `GET` | `/api/v2/student/me/recommendations` | student; own published, accepted (`locked`) and open change-requested rows; `pending` = rows waiting for an answer |
 | `POST` | `/api/v2/student/me/recommendations/<int:rec_id>/accept` | student (own published row); the course is then locked |
 | `POST` | `/api/v2/student/me/recommendations/<int:rec_id>/request-change` | student (own published row); `{"reason": "..."}` required (3-1000 characters); the course is never proposed again for that subject |
+| `GET` | `/api/v2/recommendations/<int:rec_id>/why` | student (own, once published), faculty (own course), admin; the six reasons (0-100, `null` = no data), what each added (`points` with fixed weights, `shap` with the learned ranker), one sentence each, up to three 2-hop paths you → weak topic → week |
+| `GET` | `/api/v2/ranker` | faculty, admin; ranking method (`fixed_weights` or `learned`), real decisions so far, what is still needed, active model and its training-fit metrics |
+| `POST` | `/api/v2/ranker/train` | admin; trains the LightGBM LambdaRank ranker on real student decisions; 409 with the reason until `v2.ranker.min_decisions` (30) decisions with both accepts and change requests and `v2.ranker.min_groups` (5) students with more than one decided course exist |
+| `POST` | `/api/v2/ranker/retire` | admin; switch the learned ranker off (back to fixed weights; the model is kept as history) |
 
 The lock is also a database rule (migration 024): an accepted row can only be changed in the same statement that records an administrator in `unlocked_by`, and only an administrator can insert a row that is already accepted.
 

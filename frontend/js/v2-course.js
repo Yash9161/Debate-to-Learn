@@ -1,5 +1,5 @@
 // Student course detail: everything recorded about the course chosen for a subject (description, weekly outline,
-// runs, introduction video, official link), with Accept / Request change while it waits for an answer.
+// runs, introduction video, official link), why it fits (six reasons and 2-hop paths), and Accept while it waits.
 DLE.initShell("student").then(async () => {
   const { el, icon } = DLE;
   const page = document.getElementById("page");
@@ -68,8 +68,19 @@ DLE.initShell("student").then(async () => {
         el("a", { href: v.url, target: "_blank", rel: "noopener noreferrer" }, v.title, " ", icon("external-link")))))
         : el("p", { class: "text-secondary mb-0" }, "No introduction video recorded.")));
 
+    const whyBox = el("div", {}, DLE.skeleton(3));
+    const why = el("section", { class: "card", "aria-labelledby": "why-h" }, el("div", { class: "card-body" },
+      el("h2", { class: "h5", id: "why-h" }, "Why this course fits me"), whyBox));
     page.replaceChildren(back, el("div", { class: "row g-3" },
+      el("div", { class: "col-12" }, why),
       el("div", { class: "col-lg-7" }, about), el("div", { class: "col-lg-5 d-flex flex-column gap-3" }, runs, weeks)));
+    loadWhy(whyBox);
+  }
+
+  async function loadWhy(box) {
+    const r = await DLE.api(`/api/v2/recommendations/${id}/why`);
+    if (!r.ok) { box.replaceChildren(DLE.errorState(r.data.error, () => loadWhy(box))); return; }
+    DLE.renderWhy(box, r.data);
   }
 
   load();
