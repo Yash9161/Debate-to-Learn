@@ -249,7 +249,7 @@ A course's description and picture, and **Auto match** against stored NPTEL / MI
 | `GET` | `/api/courses/<int:course_id>/image` | faculty (own course), admin |
 | `POST` | `/api/courses/<int:course_id>/image` | faculty (own course), admin; multipart `file` (PNG/JPG/WebP, magic bytes checked, `course_match.max_image_mb`) |
 | `GET` | `/api/courses/<int:course_id>/matches` | faculty (own course), admin |
-| `POST` | `/api/courses/<int:course_id>/matches` | faculty (own course), admin; body `{"nptel_course_id"}`: add by hand as kept |
+| `POST` | `/api/courses/<int:course_id>/matches` | faculty (own course), admin; body `{"nptel_course_id"}`: add a listed online course as kept; or `{"new_course": {"title", "external_id"?, "institute"?, "duration_weeks"?, "url"?, "description"?}}`: manual entry of a course not in the list (saved as `source = manual`, not verified; an existing NPTEL ID is reused) and kept |
 | `GET` | `/api/courses/<int:course_id>/profile` | faculty (own course), admin |
 | `PATCH` | `/api/courses/<int:course_id>/profile` | faculty (own course), admin; body `{"description"}` (max 4000) |
 | `POST` | `/api/faculty/me/courses` | faculty; body `{"code", "title", "credits", "period_id", "description"?}`: creates the course in the faculty member's department and assigns it to them |
@@ -288,7 +288,39 @@ Per subject: Run proposes, for each enrolled student, the best matched course fr
 | `GET` | `/api/admin/advanced-settings` | admin; the v2 tuning values (ranking weights, coverage threshold, Auto match) with their group, range and description |
 | `PATCH` | `/api/admin/advanced-settings` | admin; `{"values": {"v2.weight.gap_coverage": 0.35, ...}}`; each value checked by type and range, at least one ranking weight above 0; changes logged with old and new values |
 
+### One student by USN, or a whole class
+
+The admin Recommendations page's **Single student** and **Class** tabs. Both call the per-subject Run and Publish above, so the same rules apply. "Year" is the year of study worked out from the current semester (1-2 = year 1, 3-4 = year 2, ...); "branch" is the student's department. Faculty see only students enrolled in a subject they teach, and only those subjects.
+
+| Method | Path | Access / notes |
+|---|---|---|
+| `GET` | `/api/v2/students/lookup` | faculty, admin; `?usn=` (exact, any case): the student's name, branch, semester, year, the faculty of their subjects, and each subject's current recommendation; 404 for an unknown USN |
+| `GET` | `/api/v2/cohort/options` | faculty, admin; the branches, semesters and years that have students |
+| `GET` | `/api/v2/cohort/students` | faculty, admin; `?year=&semester=&branch=` (branch = department id); 400 when the semester is not in that year |
+| `POST` | `/api/v2/cohort/run` | faculty, admin; `{"student_ids": [..], "course_id"?: n}`: runs every subject the ticked students take (or one subject). A subject that cannot run (no approved syllabus, no kept online course) is listed in `skipped` with the reason and the others still run; with `course_id` the error is returned. Returns counts and one row per student and subject |
+| `GET` | `/api/v2/cohort/results` | faculty, admin; `?student_ids=1,2,3&course_id=`: the same rows, for reloading after a publish |
+| `POST` | `/api/v2/cohort/publish` | faculty (own subjects), admin; `{"ids": [..]}` across subjects; all or nothing (409 if one is no longer proposed) |
+
+Publishing sends the student a notice in their Notifications tab, and a student's change request becomes a ticket to the subject's faculty (see Notifications).
+
 The lock is also a database rule (migration 024): an accepted row can only be changed in the same statement that records an administrator in `unlocked_by`, and only an administrator can insert a row that is already accepted.
+
+## Notifications, messages and tickets
+
+Every signed-in role has a Notifications tab (migration 028, table `messages`). A **message** may go from anyone to any other active account. A **ticket** is a change request with a status (`open` / `resolved`): students raise tickets to **faculty only** (never to an administrator), faculty raise them to administrators or other faculty, administrators do not raise tickets. A **notice** is written by the app (a published recommendation, a Minor Degree qualification, a ticket being resolved). Only the two people in a conversation can read it or reply (404 for anyone else); only the person a ticket was sent to can resolve or reopen it.
+
+| Method | Path | Access / notes |
+|---|---|---|
+| `GET` | `/api/notifications` | any signed-in user; `?kind=message\|ticket\|notice`; own conversations, newest activity first, with `unread`. For a student, first sends their Minor Degree notice if they now qualify (once per rule set) |
+| `GET` | `/api/notifications/unread-count` | any signed-in user; `{"unread": n}` for the header bell (same student check) |
+| `GET` | `/api/notifications/recipients` | any signed-in user; `?q=` (at least 2 letters of a name, username, USN or staff code); up to 20 people with `can_ticket` |
+| `POST` | `/api/notifications` | any signed-in user; `{"recipient_id", "kind": "message"\|"ticket", "subject" (max 200), "body" (max 4000)}`; 403 for a ticket the rules above do not allow |
+| `POST` | `/api/notifications/read-all` | any signed-in user |
+| `GET` | `/api/notifications/<int:message_id>` | the two people in the conversation; all its messages, `can_reply`, `can_set_status` |
+| `POST` | `/api/notifications/<int:message_id>/read` | the two people in the conversation; marks what was sent to you as read |
+| `POST` | `/api/notifications/<int:message_id>/reply` | the two people in the conversation; `{"body"}`; 409 for app notices |
+| `POST` | `/api/notifications/<int:message_id>/status` | the person the ticket was sent to; `{"status": "open"\|"resolved"}`; the sender gets a notice |
+| `POST` | `/api/minor-degree/notify` | admin; checks every active student against the active Minor Degree rule set and notifies those who meet every rule and were not told yet; returns `checked`, `qualify`, `sent` |
 
 ## Multimodal AI (introduction-video evidence)
 
