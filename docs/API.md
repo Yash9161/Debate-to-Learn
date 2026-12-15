@@ -314,8 +314,10 @@ YouTube Data API (`YOUTUBE_API_KEY`; nothing is downloaded from YouTube). `uploa
 `multimodal.max_upload_mb` (this route only). `analyse` runs the speech model (faster-whisper) and the image model
 (CLIP) where they are available and records why any step was skipped; it returns the item with `status` `analysed` or
 `failed`. `youtube` without a key returns `409 not_configured`; `find-on-nptel` returns `400` for a course without an
-nptel.ac.in link, `404` when NPTEL publishes no video file, `409` when robots.txt forbids it, `502` when NPTEL cannot be
-read or its layout changed.
+nptel.ac.in link, `404` when NPTEL publishes no video at all, `409` when robots.txt forbids it, `502` when NPTEL cannot be
+read or its layout changed. When NPTEL publishes the introduction only on YouTube (no MP4), `find-on-nptel` links the
+YouTube id named on the course page through the YouTube Data API instead (item `kind: "youtube"`, `source: "youtube_api"`),
+or returns `409 not_configured` when `YOUTUBE_API_KEY` is not set.
 
 | Method | Path | Access |
 |---|---|---|
