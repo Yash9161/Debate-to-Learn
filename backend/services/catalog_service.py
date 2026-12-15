@@ -99,8 +99,9 @@ def upsert_course(conn: sqlite3.Connection, data: dict, *, source: str, now: str
     return "updated" if change else "unchanged"
 
 
-def replace_outline(conn: sqlite3.Connection, course_id: int, modules: list[dict], run: dict | None) -> None:
-    """Weekly outline and current run of a collector-owned course, as read from its page."""
+def replace_outline(conn: sqlite3.Connection, course_id: int, modules: list[dict], run: dict | None,
+                    next_run: dict | None = None) -> None:
+    """Weekly outline, current run and announced upcoming run of a collector-owned course, as read from its page."""
     if modules:
         keep = []
         for m in modules:
@@ -115,11 +116,12 @@ def replace_outline(conn: sqlite3.Connection, course_id: int, modules: list[dict
                     conn.execute("UPDATE nptel_modules SET topics_text = ? WHERE id = ?", (m["topics_text"], cur["id"]))
         conn.execute(f"DELETE FROM nptel_modules WHERE course_id = ? AND id NOT IN ({','.join('?' for _ in keep)})",
                      (course_id, *keep))
-    if run:
-        conn.execute("""INSERT INTO nptel_runs (course_id, run_period, start_date, end_date, exam_date) VALUES (?, ?, ?, ?, ?)
-                        ON CONFLICT (course_id, run_period) DO UPDATE SET start_date = excluded.start_date,
-                        end_date = excluded.end_date, exam_date = COALESCE(excluded.exam_date, nptel_runs.exam_date)""",
-                     (course_id, run["run_period"], run["start_date"], run["end_date"], run["exam_date"]))
+    for r in (run, next_run):
+        if r:
+            conn.execute("""INSERT INTO nptel_runs (course_id, run_period, start_date, end_date, exam_date) VALUES (?, ?, ?, ?, ?)
+                            ON CONFLICT (course_id, run_period) DO UPDATE SET start_date = excluded.start_date,
+                            end_date = excluded.end_date, exam_date = excluded.exam_date""",
+                         (course_id, r["run_period"], r["start_date"], r["end_date"], r["exam_date"]))
 
 
 # ---------------------------------------------------------------- runs
@@ -152,12 +154,18 @@ def _count(run: Run, outcome: str) -> None:
         run.counts["courses_updated"] += 1
 
 
+# Only these pages have a course page the parsers can read (an NPTEL course that is new next semester links to its
+# enrolment page on another site until it gets a course number; it has no page to read yet).
+DETAIL_PAGE_PREFIX = {"nptel": cp.NPTEL_BASE + "/courses/", "ocw": cp.OCW_BASE + "/courses/"}
+
+
 def _due_for_details(conn, source: str, max_age_days: int, now: datetime) -> list[sqlite3.Row]:
     cutoff = (now - timedelta(days=max_age_days)).strftime("%Y-%m-%dT%H:%M:%SZ")
     return conn.execute(
         """SELECT id, external_id, url FROM nptel_courses WHERE collector = ? AND hidden = 0
-             AND (details_collected_at IS NULL OR details_collected_at < ?)
-           ORDER BY details_collected_at IS NOT NULL, details_collected_at, id""", (SOURCES[source]["site"], cutoff)).fetchall()
+             AND (details_collected_at IS NULL OR details_collected_at < ?) AND substr(url, 1, ?) = ?
+           ORDER BY details_collected_at IS NOT NULL, details_collected_at, id""",
+        (SOURCES[source]["site"], cutoff, len(DETAIL_PAGE_PREFIX[source]), DETAIL_PAGE_PREFIX[source])).fetchall()
 
 
 def _collect_nptel(conn, fetcher: PoliteFetcher, run: Run, *, max_details: int, max_age_days: int) -> None:
@@ -208,7 +216,7 @@ def _collect_details(conn, fetcher, run: Run, source: str, *, max_details: int, 
         with transaction(conn):
             fields = {k: d[k] for k in ("description", "prerequisites_text", "level", "language", "duration_weeks") if d.get(k)}
             upsert_course(conn, {"external_id": row["external_id"], **fields}, source=source, now=_now(), details=True)
-            replace_outline(conn, row["id"], d["modules"], d["run"])
+            replace_outline(conn, row["id"], d["modules"], d["run"], d.get("next_run"))
     _walk(conn, fetcher, run, list(by_url), store)
 
 
