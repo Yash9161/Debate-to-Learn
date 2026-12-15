@@ -169,7 +169,9 @@ def run(conn, data: dict, *, user, embedder, vision=None) -> dict:
             if course_id is None or s["course_id"] == course_id:
                 by_course.setdefault(s["course_id"], []).append(sid)
     if not by_course:
-        raise ServiceError("validation", "None of the ticked students takes a subject to recommend for.", 400, "student_ids")
+        raise ServiceError("validation", "None of the ticked students takes " + ("this subject." if course_id else
+                           "a subject to recommend for."), 400, "student_ids")
+    not_taking = len(ids) - len({sid for sids in by_course.values() for sid in sids})
     totals = {"proposed": 0, "locked": 0, "no_option": 0, "superseded": 0, "subjects": 0}
     per_course, skipped = [], []
     codes = {r["id"]: r["code"] for r in conn.execute(f"SELECT id, code FROM courses WHERE id IN ({_in(list(by_course))})",
@@ -188,7 +190,7 @@ def run(conn, data: dict, *, user, embedder, vision=None) -> dict:
         totals["subjects"] += 1
         for k in ("proposed", "locked", "no_option", "superseded"):
             totals[k] += out[k]
-    return {**totals, "per_subject": per_course, "skipped": skipped, **results(conn, user=user, student_ids=ids, course_id=course_id)}
+    return {**totals, "not_taking": not_taking, "per_subject": per_course, "skipped": skipped, **results(conn, user=user, student_ids=ids, course_id=course_id)}
 
 
 def results(conn, *, user, student_ids: list[int], course_id: int | None = None) -> dict:

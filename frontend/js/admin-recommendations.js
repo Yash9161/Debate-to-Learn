@@ -73,6 +73,7 @@
     function runSummary(d) {
       return `${d.proposed} proposed` + (d.locked ? `, ${d.locked} already accepted (left alone)` : "") +
         (d.no_option ? `, ${d.no_option} with no kept online course to suggest` : "") + ` across ${DLE.plural(d.subjects, "subject")}.` +
+        (d.not_taking ? ` ${DLE.plural(d.not_taking, "ticked student does", "ticked students do")} not take this subject.` : "") +
         (d.skipped && d.skipped.length ? " Not run: " + d.skipped.map((x) => `${x.code} (${x.reason})`).join("; ") : "");
     }
 

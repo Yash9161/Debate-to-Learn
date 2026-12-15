@@ -102,6 +102,7 @@ def test_run_for_ticked_students_then_publish_one_and_all(env):
 def test_run_for_one_subject_only(env):
     d = env["admin"].post("/api/v2/cohort/run", {"student_ids": [env["s"][0]], "course_id": env["c201"]}).get_json()
     assert d["subjects"] == 1 and d["proposed"] == 1 and [i["subject"]["code"] for i in d["items"]] == ["FX201"]
+    assert d["not_taking"] == 0
 
 
 def test_one_subject_that_cannot_run_is_an_error(env):
