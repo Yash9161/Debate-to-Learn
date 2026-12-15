@@ -73,7 +73,7 @@ def _count(c, table):
 def test_removes_sample_data_and_everything_built_from_it(tmp_path, world):
     path = _old_database(tmp_path, world)
     assert apply_migrations(path) == ["015_remove_sample_data", "016_drop_is_sample", "017_drop_sample_freshness_score",
-                                      "018_multimodal", "019_seed_batches", "021_course_matches", "022_kb_features", "023_v2_recommendations", "024_v2_accept_lock"]
+                                      "018_multimodal", "019_seed_batches", "020_minor_degree", "021_course_matches", "022_kb_features", "023_v2_recommendations", "024_v2_accept_lock"]
     c = connect(path)
     # only the real admin is left, and it is untouched
     assert [r["username"] for r in c.execute("SELECT username FROM users")] == ["VASANT"]
@@ -97,7 +97,7 @@ def test_keeps_real_data_and_history(tmp_path, world):
     run = c.execute("SELECT status, started_by FROM catalog_runs").fetchone()
     assert run["status"] == "completed" and run["started_by"] is None
     # the Honours placeholder rule set, settings and thresholds are not sample data
-    assert _count(c, "honours_rule_sets") == 1 and _count(c, "config_settings") > 0 and _count(c, "similarity_thresholds") == 1
+    assert _count(c, "minor_degree_rule_sets") == 1 and _count(c, "config_settings") > 0 and _count(c, "similarity_thresholds") == 1
     # log rows of the sample users and their sign-in attempts are gone; others stay, plus one audit entry
     actions = sorted(r["action"] for r in c.execute("SELECT action FROM activity_log"))
     assert actions == ["catalog_collection_finished", "login_success", "sample_data_removed"]
