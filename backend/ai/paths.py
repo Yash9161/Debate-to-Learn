@@ -82,7 +82,6 @@ def plan(courses: dict[int, dict], edges: list[tuple[int, int]], *, today: date 
 
         if run is None and c.get("self_paced") and not any(r.get("start_date") or r.get("end_date") for r in c["runs"]):
             state = "self_paced"
-            notes.append("Self-paced: no fixed dates, it can be started any time.")
         elif run is None:
             dated = [r for r in c["runs"] if r.get("start_date") or r.get("end_date")]
             if not c["runs"] or not dated:
