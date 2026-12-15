@@ -24,6 +24,7 @@ from backend.routes.media import bp as media_bp
 from backend.routes.course_match import bp as course_match_bp
 from backend.routes.kb import bp as kb_bp
 from backend.routes.nptel import bp as nptel_bp
+from backend.routes.notifications import bp as notifications_bp
 from backend.routes.people import bp as people_bp
 from backend.routes.public import bp as public_bp
 from backend.routes.prerequisites import bp as prerequisites_bp
@@ -40,7 +41,12 @@ ROLE_PAGE_DIRS = {"student", "faculty", "admin"}
 
 
 # Old page -> the page that replaced it (bookmarks keep working).
-RETIRED_PAGES = {"faculty/recommendations.html": "/faculty/run.html"}
+RETIRED_PAGES = {"faculty/recommendations.html": "/faculty/run.html",
+                 # admin pages folded away when the admin side was simplified (Yash, 2026-12-15); the APIs remain
+                 "admin/course-matches.html": "/admin/courses.html#matching", "admin/nptel.html": "/admin/courses.html#matching",
+                 "admin/catalog.html": "/admin/courses.html#matching", "admin/advanced.html": "/admin/index.html",
+                 "admin/ai.html": "/admin/index.html", "admin/evaluation.html": "/admin/index.html",
+                 "faculty/evaluation.html": "/faculty/index.html"}
 
 
 def create_app(config: Config | None = None) -> Flask:
@@ -75,6 +81,7 @@ def create_app(config: Config | None = None) -> Flask:
     app.register_blueprint(course_match_bp)
     app.register_blueprint(kb_bp)
     app.register_blueprint(v2_run_bp)
+    app.register_blueprint(notifications_bp)
 
     frontend_dir = Path(app.config["FRONTEND_DIR"])
 
@@ -89,7 +96,7 @@ def create_app(config: Config | None = None) -> Flask:
         normalized = posixpath.normpath(filename).lower()
         if normalized.startswith(("api/", "..")) or normalized == "api":
             abort(404)
-        if normalized in RETIRED_PAGES:                 # pages of the removed v1 engine (migration 027)
+        if normalized in RETIRED_PAGES:                 # removed pages: old bookmarks land somewhere useful
             return redirect(RETIRED_PAGES[normalized])
         top = normalized.split("/", 1)[0]
         if top in ROLE_PAGE_DIRS:
