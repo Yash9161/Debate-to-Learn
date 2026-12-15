@@ -95,11 +95,12 @@ def test_demo_flow(db_path, world):
     assert x["explanation"]["sentences"] and x["confidence"]["note"] and x["can_rate"] is True
     assert stu.put(f"/api/recommendations/{top['id']}/explanation-rating", {"rating": 4}).status_code == 201
 
-    # 7. learning path and Honours (placeholder rules -> not determined, never invented)
+    # 7. learning path and Minor Degree (VTU's published rules, applied automatically)
     path = stu.post("/api/student/me/path/build").get_json()["path"]
     assert path["status"] in ("feasible", "feasible_with_unknowns", "infeasible")
     hon = stu.get("/api/student/me/minor-degree").get_json()
-    assert "Awaiting institutional confirmation" in str(hon)
+    assert hon["rule_set"]["name"] == "VTU Minor Degree eligibility (automatic)" and hon["provisional"] is False
+    assert {r["criterion"] for r in hon["rules"]} == {"current_semester", "cgpa", "backlogs"}
 
     # 8. faculty feedback; with the default settings it is stored for evaluation only
     assert fac.put(f"/api/recommendations/{top['id']}/feedback", {"decision": "accept"}).status_code == 201

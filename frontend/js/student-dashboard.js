@@ -2,7 +2,7 @@
 // DLE.renderStudentOverview(container, go) — go(sectionId) switches to another section of the page.
 (function () {
   const { el, icon, statCard, chartCard, colors: C, plural } = DLE;
-  const HON = { meets: "Meets criteria", does_not_meet: "Does not meet", insufficient_data: "Insufficient data",
+  const HON = { meets: "Recommended", does_not_meet: "Does not meet", insufficient_data: "Insufficient data",
     cannot_determine: "Not determined", not_configured: "Not configured" };
   const PATH = { feasible: "Feasible", feasible_with_unknowns: "Feasible with unknowns", infeasible: "Not feasible", empty: "Empty" };
   const pct = (x) => (x === null || x === undefined ? "—" : Math.round(x * 100) + "%");
