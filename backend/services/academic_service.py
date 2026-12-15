@@ -441,6 +441,42 @@ def update_user_account(conn, user_id: int, data: dict, *, admin_id: int) -> Non
                   details={k: v for k, v in values.items() if v is not None})
 
 
+def set_users_active(conn, data: Any, *, admin_id: int) -> dict:
+    """Deactivate or reactivate several accounts at once (the Users page's "Deactivate selected" / "Reactivate selected").
+
+    Body: {"ids": [user ids], "is_active": true|false}. All-or-nothing, with the same safeguards as
+    update_user_account: unknown ids, your own account, or leaving no active admin refuse the whole request."""
+    ids = _bulk_ids(data, "user", "users", verb="changed")
+    active = data.get("is_active")
+    if not isinstance(active, bool):
+        raise FieldError("is_active", "'is_active' must be true or false.")
+    targets, missing = [], []
+    for uid in ids:
+        u = users.get_by_id(conn, uid)
+        (targets.append(u) if u is not None else missing.append(uid))
+    if missing:
+        raise ServiceError("not_found", f"{len(missing)} of the selected users no longer exist. "
+                           "Reload the list and try again; nothing was changed.", 404)
+    if not active:
+        if any(u["id"] == admin_id for u in targets):
+            raise ServiceError("forbidden", "You cannot deactivate your own account. Unselect it; nothing was changed.", 400)
+        losing = sum(1 for u in targets if u["role"] == "admin" and u["is_active"])
+        if losing and users.count_active_admins(conn) - losing < 1:
+            raise ServiceError("forbidden", "At least one active admin account must remain; nothing was changed.", 400)
+    changed = [u for u in targets if bool(u["is_active"]) != active]
+    with transaction(conn):
+        for u in changed:
+            users.update_profile(conn, u["id"], {"is_active": int(active)})
+            if not active:
+                auth_service.revoke_sessions(conn, u["id"])
+            log_event(conn, "user_updated", user_id=admin_id, entity_type="user", entity_id=u["id"],
+                      details={"is_active": int(active), "bulk": True})
+        log_event(conn, "users_bulk_activated" if active else "users_bulk_deactivated", user_id=admin_id,
+                  entity_type="user", entity_id=None,
+                  details={"selected": len(targets), "changed": len(changed), "usernames": [u["username"] for u in changed]})
+    return {"selected": len(targets), "changed": len(changed), "is_active": active}
+
+
 def create_admin_account(conn, data: dict, *, admin_id: int) -> dict:
     values = clean({k: ACCOUNT_FIELDS[k] for k in ("username", "full_name", "email", "password",
                                                    "generate_password")}, data)
@@ -462,15 +498,15 @@ def _student_removal_counts(conn, student_id: int) -> dict:
     return {
         "enrolments": _count(conn, "SELECT COUNT(*) FROM enrolments WHERE student_id = ?", student_id),
         "topic_marks": _count(conn, "SELECT COUNT(*) FROM topic_evidence WHERE student_id = ?", student_id),
-        "recommendation_runs": _count(conn, "SELECT COUNT(*) FROM recommendation_runs WHERE student_id = ?", student_id),
-        "learning_paths": _count(conn, "SELECT COUNT(*) FROM learning_paths WHERE student_id = ?", student_id),
+        "recommendation_runs": _count(conn, "SELECT COUNT(*) FROM legacy_recommendation_runs WHERE student_id = ?", student_id),
+        "learning_paths": _count(conn, "SELECT COUNT(*) FROM legacy_learning_paths WHERE student_id = ?", student_id),
     }
 
 
 def _delete_student_rows(conn, s, removed: dict, *, admin_id: int, bulk: bool = False) -> None:
     """Delete one student inside the caller's transaction and log it."""
     uid = s["user_id"]
-    conn.execute("DELETE FROM explanation_ratings WHERE rated_by = ?", (uid,))   # the student's own ratings
+    conn.execute("DELETE FROM legacy_explanation_ratings WHERE rated_by = ?", (uid,))   # the student's own (v1) ratings
     conn.execute("DELETE FROM students WHERE id = ?", (s["id"],))                 # cascades the rows counted in `removed`
     conn.execute("DELETE FROM users WHERE id = ?", (uid,))
     details = {"roll_no": s["roll_no"], "username": s["username"], **removed}
@@ -494,21 +530,29 @@ def delete_student(conn, student_id: int, *, admin_id: int) -> dict:
 BULK_DELETE_MAX = 5000
 
 
+def _bulk_ids(data: Any, noun: str, nouns: str, verb: str = "deleted") -> list[int]:
+    """The {"ids": [...]} body of a bulk action: a non-empty list of positive whole numbers, duplicates dropped.
+
+    Shared by the three bulk endpoints (students, faculty, users), so the record name and the verb are parameters;
+    the students' messages are exactly what they were before ("student", "students", "deleted")."""
+    if not isinstance(data, dict):
+        raise ServiceError("invalid_request", "Request body must be a JSON object.")
+    ids = data.get("ids")
+    if not isinstance(ids, list) or not ids:
+        raise FieldError("ids", f"Select at least one {noun}.")
+    if len(ids) > BULK_DELETE_MAX:
+        raise FieldError("ids", f"At most {BULK_DELETE_MAX} {nouns} can be {verb} at once.")
+    if any(isinstance(i, bool) or not isinstance(i, int) or i < 1 for i in ids):
+        raise FieldError("ids", f"{noun[0].upper() + noun[1:]} ids must be positive whole numbers.")
+    return list(dict.fromkeys(ids))                                               # drop duplicates, keep order
+
+
 def delete_students(conn, data: Any, *, admin_id: int) -> dict:
     """Permanently delete several students at once (the admin's "Delete selected" / "Delete all").
 
     Body: {"ids": [student ids]}. All-or-nothing: if any id is unknown, nothing is deleted. Each student is removed
     exactly as delete_student does and gets its own activity-log entry; one extra entry records the bulk action."""
-    if not isinstance(data, dict):
-        raise ServiceError("invalid_request", "Request body must be a JSON object.")
-    ids = data.get("ids")
-    if not isinstance(ids, list) or not ids:
-        raise FieldError("ids", "Select at least one student.")
-    if len(ids) > BULK_DELETE_MAX:
-        raise FieldError("ids", f"At most {BULK_DELETE_MAX} students can be deleted at once.")
-    if any(isinstance(i, bool) or not isinstance(i, int) or i < 1 for i in ids):
-        raise FieldError("ids", "Student ids must be positive whole numbers.")
-    ids = list(dict.fromkeys(ids))                                                # drop duplicates, keep order
+    ids = _bulk_ids(data, "student", "students")
     students, missing = [], []
     for sid in ids:
         s = academic.get_student(conn, sid)
@@ -535,26 +579,76 @@ def delete_faculty(conn, faculty_id: int, *, admin_id: int) -> dict:
     f = academic.get_faculty(conn, faculty_id)
     if f is None:
         raise not_found("Faculty member")
-    uid = f["user_id"]
+    blockers = _faculty_blockers(conn, f["user_id"])
+    if blockers:
+        raise ServiceError("has_history", f"{f['full_name']} cannot be deleted: the account has {_listed(blockers)}. "
+                           "That history must keep its author. Deactivate the account on the Users page instead.", 409,
+                           extra={"blockers": blockers})
+    removed = _faculty_removal_counts(conn, faculty_id)
+    with transaction(conn):
+        _delete_faculty_rows(conn, f, removed, admin_id=admin_id)
+    return {"deleted": True, "removed": removed}
+
+
+def _faculty_blockers(conn, uid: int) -> dict:
+    """History that must keep its author, so the faculty account cannot be deleted (only deactivated)."""
     history = {
         "syllabus versions": _count(conn, "SELECT COUNT(*) FROM syllabus_versions WHERE created_by = ? OR approved_by = ?", uid, uid),
         "match labels": _count(conn, "SELECT COUNT(*) FROM alignment_labels WHERE labelled_by = ?", uid),
-        "recommendation feedback": _count(conn, "SELECT COUNT(*) FROM recommendation_feedback WHERE faculty_user_id = ?", uid),
-        "explanation ratings": _count(conn, "SELECT COUNT(*) FROM explanation_ratings WHERE rated_by = ?", uid),
+        "recommendation feedback": _count(conn, "SELECT COUNT(*) FROM legacy_recommendation_feedback WHERE faculty_user_id = ?", uid),
+        "explanation ratings": _count(conn, "SELECT COUNT(*) FROM legacy_explanation_ratings WHERE rated_by = ?", uid),
     }
-    blockers = {k: v for k, v in history.items() if v}
-    if blockers:
-        listed = ", ".join(f"{v} {k if v != 1 else k.rstrip('s')}" for k, v in blockers.items())
-        raise ServiceError("has_history", f"{f['full_name']} cannot be deleted: the account has {listed}. "
-                           "That history must keep its author. Deactivate the account on the Users page instead.", 409,
-                           extra={"blockers": blockers})
-    removed = {
+    return {k: v for k, v in history.items() if v}
+
+
+def _listed(blockers: dict) -> str:
+    return ", ".join(f"{v} {k if v != 1 else k.rstrip('s')}" for k, v in blockers.items())
+
+
+def _faculty_removal_counts(conn, faculty_id: int) -> dict:
+    return {
         "teaching_assignments": _count(conn, "SELECT COUNT(*) FROM faculty_courses WHERE faculty_id = ?", faculty_id),
         "teaching_needs": _count(conn, "SELECT COUNT(*) FROM faculty_needs WHERE faculty_id = ?", faculty_id),
     }
+
+
+def _delete_faculty_rows(conn, f, removed: dict, *, admin_id: int, bulk: bool = False) -> None:
+    """Delete one faculty member inside the caller's transaction and log it."""
+    conn.execute("DELETE FROM faculty WHERE id = ?", (f["id"],))                      # cascades assignments and needs
+    conn.execute("DELETE FROM users WHERE id = ?", (f["user_id"],))
+    details = {"username": f["username"], "employee_code": f["employee_code"], **removed}
+    if bulk:
+        details["bulk"] = True
+    log_event(conn, "faculty_deleted", user_id=admin_id, entity_type="faculty", entity_id=f["id"], details=details)
+
+
+def delete_faculty_many(conn, data: Any, *, admin_id: int) -> dict:
+    """Permanently delete several faculty members at once (the admin's "Delete selected" / "Delete all").
+
+    Body: {"ids": [faculty ids]}. All-or-nothing: if any id is unknown, or any selected person has history that must
+    keep its author (as in delete_faculty), nothing is deleted and the reason names them."""
+    ids = _bulk_ids(data, "faculty member", "faculty members")
+    found, missing = [], []
+    for fid in ids:
+        f = academic.get_faculty(conn, fid)
+        (found.append(f) if f is not None else missing.append(fid))
+    if missing:
+        raise ServiceError("not_found", f"{len(missing)} of the selected faculty members no longer exist. "
+                           "Reload the list and try again; nothing was deleted.", 404)
+    blocked = [(f, b) for f in found if (b := _faculty_blockers(conn, f["user_id"]))]
+    if blocked:
+        names = "; ".join(f"{f['full_name']} ({_listed(b)})" for f, b in blocked[:5])
+        more = f" and {len(blocked) - 5} more" if len(blocked) > 5 else ""
+        raise ServiceError("has_history", f"Nothing was deleted: {len(blocked)} of the selected faculty members have history "
+                           f"that must keep its author: {names}{more}. Unselect them, or deactivate those accounts on the "
+                           "Users page instead.", 409, extra={"blocked": [f["id"] for f, _ in blocked]})
+    totals = {"teaching_assignments": 0, "teaching_needs": 0}
     with transaction(conn):
-        conn.execute("DELETE FROM faculty WHERE id = ?", (faculty_id,))               # cascades assignments and needs
-        conn.execute("DELETE FROM users WHERE id = ?", (uid,))
-        log_event(conn, "faculty_deleted", user_id=admin_id, entity_type="faculty", entity_id=faculty_id,
-                  details={"username": f["username"], "employee_code": f["employee_code"], **removed})
-    return {"deleted": True, "removed": removed}
+        for f in found:
+            removed = _faculty_removal_counts(conn, f["id"])
+            for k, v in removed.items():
+                totals[k] += v
+            _delete_faculty_rows(conn, f, removed, admin_id=admin_id, bulk=True)
+        log_event(conn, "faculty_bulk_deleted", user_id=admin_id, entity_type="faculty", entity_id=None,
+                  details={"count": len(found), "usernames": [f["username"] for f in found], **totals})
+    return {"deleted": len(found), "removed": totals}

@@ -1,9 +1,10 @@
 """Minor Degree eligibility from configurable rules in the database (CLAUDE.md rule 8).
 
-No thresholds are invented or pre-filled: admins enter rules from the institution's official
-document. A rule set stays 'awaiting_confirmation' (results are provisional) until it is
-confirmed with its source document, after which its rules are locked (DB triggers).
-The result is an advisory recommendation, not an official decision.
+Automatic mode (asked for by Yash, 2026-12-15): migration 026 adds VTU's published Minor Degree
+criteria (CGPA >= 5.0, no backlogs, registration from the 4th semester) as a confirmed, active rule
+set with its sources, so no admin has to type criteria in. Every threshold comes from the cited VTU
+document; nothing is invented. Confirmed rules are locked (DB triggers). A student who meets every
+rule is recommended for a Minor Degree; the result is advisory, not an official decision.
 """
 from __future__ import annotations
 
@@ -155,7 +156,7 @@ def evaluate(conn, student_id: int) -> dict:
     if any(x["outcome"] == "unknown" for x in results):
         status, headline = "insufficient_data", "Some required information is missing, so eligibility cannot be assessed."
     elif all(x["outcome"] == "pass" for x in results):
-        status, headline = "meets", "Meets every configured Minor Degree criterion."
+        status, headline = "meets", "Meets every Minor Degree criterion: recommended for a Minor Degree."
     else:
         status, headline = "does_not_meet", "Does not meet every configured Minor Degree criterion."
     provisional = s["status"] != "confirmed"

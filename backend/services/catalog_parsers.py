@@ -26,6 +26,8 @@ def _text(fragment: str) -> str:
 
 # ---------------------------------------------------------------- NPTEL catalogue (nptel.ac.in/courses)
 NPTEL_BASE = "https://nptel.ac.in"
+NPTEL_ENROL_BASE = "https://onlinecourses.nptel.ac.in/e-learning/preview"
+NOC_CODE = re.compile(r"noc\d{2}_[a-z]{2,6}\d{1,4}")
 
 
 def _astro_decode(v):
@@ -47,7 +49,9 @@ def parse_nptel_catalogue(page: str) -> list[dict]:
     the page's own filter definitions (island props) name the fields used here:
     0 course id, 1 title, 2 instructors, 3 institute id (props.instNames),
     4 discipline id (props.discNames), 6 duration in weeks (props.durations), 7 level.
-    The remaining positions are not labelled anywhere and are ignored."""
+    The remaining positions are not labelled anywhere and are ignored.
+    A course that is new in the coming semester has no course number yet: its id is its run code (e.g. noc27_ae01) and,
+    as on the site itself, its link is the run's enrolment page, because nptel.ac.in has no course page for it yet."""
     m = re.search(r'<script type="application/json" id="catalogue-data">(.*?)</script>', page, re.S)
     p = re.search(r'<astro-island[^>]*component-url="/_astro/Catalogue[^"]*"[^>]*props="([^"]*)"', page)
     if not m or not p:
@@ -63,8 +67,8 @@ def parse_nptel_catalogue(page: str) -> list[dict]:
         raise FormatChanged("NPTEL catalogue filter definitions changed")
     out = []
     for r in rows:
-        if not (isinstance(r, list) and len(r) >= 8 and isinstance(r[0], str) and r[0].isdigit()
-                and isinstance(r[1], str) and r[1].strip()):
+        if not (isinstance(r, list) and len(r) >= 8 and isinstance(r[0], str)
+                and (r[0].isdigit() or NOC_CODE.fullmatch(r[0])) and isinstance(r[1], str) and r[1].strip()):
             raise FormatChanged(f"unexpected NPTEL catalogue entry: {str(r)[:80]}")
         w = r[6] if isinstance(r[6], int) and r[6] in weeks else None
         out.append({
@@ -72,7 +76,7 @@ def parse_nptel_catalogue(page: str) -> list[dict]:
             "institute": inst.get(str(r[3])) if isinstance(r[3], int) else None,
             "discipline": disc.get(str(r[4])) if isinstance(r[4], int) else None,
             "duration_weeks": w, "level": (r[7] or "").strip() or None if isinstance(r[7], str) else None,
-            "url": f"{NPTEL_BASE}/courses/{r[0]}",
+            "url": f"{NPTEL_BASE}/courses/{r[0]}" if r[0].isdigit() else f"{NPTEL_ENROL_BASE}/{r[0]}",
         })
     if not out:
         raise FormatChanged("NPTEL catalogue is empty")
@@ -114,7 +118,7 @@ def parse_nptel_course(page: str) -> dict:
     about = re.search(r'<h2 id="about">.*?<div class="prose rich">(.*?)</div>\s*<div class="panel facts"', page, re.S)
     details = dict(re.findall(r"<dt>(.*?)</dt><dd>(.*?)</dd>", page, re.S))
     out: dict = {"description": None, "prerequisites_text": None, "level": None, "language": None,
-                 "duration_weeks": None, "run": None, "modules": [], "not_published": False}
+                 "duration_weeks": None, "run": None, "next_run": None, "modules": [], "not_published": False}
     if not about and not details:
         # NPTEL marks course pages it has not filled in yet; that is a valid page with no data, not a new layout.
         if re.search(r'<h2 id="about">.*?<span class="na"[^>]*>[^<]*not available yet', page, re.S):
@@ -143,6 +147,9 @@ def parse_nptel_course(page: str) -> dict:
             out["run"] = {"run_period": label, "start_date": start, "end_date": end,
                           "exam_date": _parse_day(_text(exam.group(1))) if exam else None,
                           "code": parts[1] if len(parts) > 1 else None}
+    out["next_run"] = _nptel_next_run(page, out["run"])
+    if out["next_run"] and out["run"]:
+        out["run"]["exam_date"] = None   # the exam window shown belongs to the upcoming run, not the past one
     for wk in re.finditer(r'<details class="wk"[^>]*>(.*?)</details>', page, re.S):
         block = wk.group(1)
         no = re.search(r'<span class="wn">(\d+)</span>', block)
@@ -153,6 +160,32 @@ def parse_nptel_course(page: str) -> dict:
             out["modules"].append({"week_no": n if 1 <= n <= 52 else None, "title": _text(title.group(1))[:300],
                                    "topics_text": "; ".join(lectures)[:4000] or None})
     return out
+
+
+def _nptel_next_run(page: str, current: dict | None) -> dict | None:
+    """The upcoming run an NPTEL course page announces in its facts panel: "Enrolment window 14 Dec 2026 - 25 Jan 2027",
+    "Exam window 16 Apr 2027" and the enrol link (.../preview/noc27_cs74).
+
+    Only a window that closes after the current run ends is an upcoming run. NPTEL states the month the run opens for
+    enrolment, not its exact first lecture day, so the run is stored at month precision (like the current run): it
+    starts on the 1st of the month the enrolment window closes in and ends on the exam day. Without an exam day the
+    end stays unknown. Returns None when the page announces no upcoming run."""
+    win = re.search(r'<span class="lbl">Enrolment window</span>\s*<b class="num">(.*?)</b>', page, re.S)
+    if not win:
+        return None
+    days = re.findall(r"\d{1,2}\s+[A-Za-z]{3}[a-z]*\s+\d{4}", _text(win.group(1)))
+    closes = _parse_day(days[-1]) if days else None
+    if not closes or (current and current.get("end_date") and closes <= current["end_date"]):
+        return None
+    exam = re.search(r'<span class="lbl">Exam window</span>\s*<b class="num">(.*?)</b>', page, re.S)
+    exam_day = _parse_day(_text(exam.group(1))) if exam else None
+    y, m = int(closes[:4]), int(closes[5:7])
+    start = date(y, m, 1).isoformat()
+    code = re.search(r"/preview/(noc\d{2}_[a-z]{2,6}\d{1,4})\b", page)
+    return {"run_period": f"{calendar.month_abbr[m]} {y}", "start_date": start,
+            "end_date": exam_day if exam_day and exam_day >= start else None,
+            "exam_date": exam_day if exam_day and exam_day >= start else None,
+            "code": code.group(1) if code else None, "enrolment_closes": closes}
 
 
 # ---------------------------------------------------------------- NPTEL introduction video (multimodal evidence)

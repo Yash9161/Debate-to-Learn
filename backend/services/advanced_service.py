@@ -1,4 +1,4 @@
-"""Admin → Advanced: the v2 tuning values (ranking weights, coverage threshold, learned-ranker minimums, Auto match).
+"""Admin → Advanced: the v2 tuning values (ranking weights, coverage threshold, Auto match).
 
 Faculty and students never see these. Every value is validated by its type and range, changed in one transaction,
 and logged with the old and new values.
@@ -16,8 +16,6 @@ RANGES: dict[str, tuple[str, float, float]] = {
     **{f"v2.weight.{k}": ("Ranking weights (fixed-weight ranking)", 0.0, 1.0) for k in
        ("topic_match", "gap_coverage", "prereq_readiness", "video_match", "trend_urgency", "faculty_priority")},
     "v2.cover_threshold": ("Gap coverage", 0.0, 1.0),
-    "v2.ranker.min_decisions": ("Learned ranker", 10, 100000),
-    "v2.ranker.min_groups": ("Learned ranker", 2, 100000),
     "course_match.weight_outline": ("Auto match", 0.0, 1.0),
     "course_match.weight_text": ("Auto match", 0.0, 1.0),
     "course_match.weight_image": ("Auto match", 0.0, 1.0),

@@ -65,6 +65,13 @@ def users_update(user_id: int):
     return jsonify({"item": _user_json(row)})
 
 
+@bp.post("/users/bulk-status")
+@role_required("admin")
+def users_bulk_status():
+    """Deactivate or reactivate the selected accounts (all-or-nothing). Body: {"ids": [...], "is_active": bool}."""
+    return jsonify(academic_service.set_users_active(get_db(), json_body(), admin_id=g.user["id"]))
+
+
 @bp.post("/users/<int:user_id>/password")
 @role_required("admin")
 def users_set_password(user_id: int):

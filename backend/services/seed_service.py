@@ -306,8 +306,8 @@ def remove(conn: sqlite3.Connection, name: str) -> dict:
         conn.execute("UPDATE seed_batches SET status = 'removing' WHERE id = ?", (batch["id"],))
         users, courses = ids["users"], ids["courses"]
         # what the seeded people did later (these rows block deleting the user)
-        for tbl, col in [("alignment_labels", "labelled_by"), ("recommendation_feedback", "faculty_user_id"),
-                         ("explanation_ratings", "rated_by")]:
+        for tbl, col in [("alignment_labels", "labelled_by"), ("legacy_recommendation_feedback", "faculty_user_id"),
+                         ("legacy_explanation_ratings", "rated_by")]:
             removed[tbl] = run(f"DELETE FROM {tbl} WHERE {col} IN ({{q}})", users)
         # anything later recorded against the seeded subjects
         removed["enrolments_other"] = run("DELETE FROM enrolments WHERE course_id IN ({q}) AND id NOT IN "

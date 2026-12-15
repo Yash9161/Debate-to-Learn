@@ -41,6 +41,7 @@ Users, CSV/Excel import (preview, then commit) and the activity log.
 | `POST` | `/api/admin/users` | admin |
 | `PATCH` | `/api/admin/users/<int:user_id>` | admin |
 | `POST` | `/api/admin/users/<int:user_id>/password` | admin |
+| `POST` | `/api/admin/users/bulk-status` | admin (body `{"ids": [...], "is_active": true\|false}`; all-or-nothing: refused if any id is unknown, if it includes your own account when deactivating, or if no active admin would remain; deactivated users are signed out; used by Select all / Deactivate selected / Reactivate selected on the Users page) |
 
 ## Institution and people
 
@@ -64,6 +65,7 @@ Reference data, faculty and student profiles, enrolments and academic records (C
 | `GET` | `/api/faculty/<int:faculty_id>` | admin, faculty |
 | `PATCH` | `/api/faculty/<int:faculty_id>` | admin |
 | `DELETE` | `/api/faculty/<int:faculty_id>` | admin (permanent; refused with 409 when the person has authored or approved syllabi, or given labels, feedback or ratings) |
+| `POST` | `/api/faculty/bulk-delete` | admin (body `{"ids": [...]}`; permanent, all-or-nothing: nothing is deleted if any id is unknown (404) or any selected person has authored or approved syllabi or given labels, feedback or ratings (409, names them); used by Select all / Delete selected on the Faculty page) |
 | `POST` | `/api/faculty/<int:faculty_id>/courses` | admin |
 | `DELETE` | `/api/faculty/<int:faculty_id>/courses/<int:course_id>/<int:period_id>` | admin |
 | `GET` | `/api/faculty/me` | faculty |
@@ -160,42 +162,26 @@ Topic-level assessment records and competency summaries ("Insufficient evidence"
 | `GET` | `/api/student/me/competency` | student |
 | `GET` | `/api/students/<int:student_id>/competency` | faculty, admin |
 
-## Recommendations, paths and explanations
+## Prerequisites
 
-Heuristic recommendations (not probabilities), explanations, why-not, learning paths, prerequisite edges and weight sets.
+Prerequisite edges between college courses, topics and external courses (entered by people, never guessed). A NetworkX
+check refuses an edge that would create a cycle.
 
-Each recommended course also carries `multimodal` (the intro-video factor, its weight and per-gap speech / picture / fused
-values) and `modalities` (one entry per kind of input: `text`, `speech`, `visual`, `history`, `records`, `faculty`, each
-with `status` = `used` | `not_available` | `no_data`, a 0–1 `value` where one exists and a plain-language `summary`).
-The run carries `run.multimodal` (weight, models used, notes on skipped steps, score-history trends per gap topic).
-A course without analysed media gets no multimodal factor, so its score is exactly the text-only score.
+The v1 recommendation engine (`/api/student/me/recommendations`, `/api/students/<id>/recommendations[/run|/feedback]`,
+`/api/recommendations/<id>/explanation|explanation-rating|feedback`, `/api/student(s)/.../why-not/<id>`,
+`/api/student(s)/.../path[/build]`, `/api/config/weights[...]`) was removed in December 2026 (master plan, phase A).
+Its records are kept in the `legacy_*` tables (migration 027). Recommendations, "why this course" and the learning path
+are now under `/api/v2` (below).
 
 | Method | Path | Access |
 |---|---|---|
-| `GET` | `/api/config/weights` | faculty, admin |
-| `POST` | `/api/config/weights` | admin |
-| `POST` | `/api/config/weights/<int:weight_set_id>/activate` | admin |
 | `GET` | `/api/prerequisites` | faculty, admin |
 | `POST` | `/api/prerequisites` | faculty, admin |
 | `DELETE` | `/api/prerequisites/<int:edge_id>` | faculty, admin |
-| `GET` | `/api/recommendations/<int:rec_id>/explanation` | any signed-in user |
-| `PUT` | `/api/recommendations/<int:rec_id>/explanation-rating` | student, faculty |
-| `PUT` | `/api/recommendations/<int:rec_id>/feedback` | faculty |
-| `GET` | `/api/student/me/path` | student |
-| `POST` | `/api/student/me/path/build` | student |
-| `GET` | `/api/student/me/recommendations` | student |
-| `POST` | `/api/student/me/recommendations/run` | student |
-| `GET` | `/api/student/me/why-not/<int:nptel_id>` | student |
-| `GET` | `/api/students/<int:student_id>/path` | faculty, admin |
-| `POST` | `/api/students/<int:student_id>/path/build` | faculty, admin |
-| `GET` | `/api/students/<int:student_id>/recommendations` | faculty, admin |
-| `GET` | `/api/students/<int:student_id>/recommendations/feedback` | faculty, admin |
-| `POST` | `/api/students/<int:student_id>/recommendations/run` | faculty, admin |
-| `GET` | `/api/students/<int:student_id>/why-not/<int:nptel_id>` | faculty, admin |
 
 ## Minor Degree
 
-Configurable Minor Degree rule sets (this module replaced B.E. Honours on 2026-12-14; the old `/api/honours` routes are gone); placeholder until institutional confirmation.
+Minor Degree rule sets (this module replaced B.E. Honours on 2026-12-14; the old `/api/honours` routes are gone). Since migration 026 (2026-12-15) the active set is **VTU's published Minor Degree criteria, applied automatically**: registration from the 4th semester, CGPA >= 5.0, no backlogs (VTU Minor regulations 3.1-3.3, 5.2; [regulation PDF](https://vtu.ac.in/wp-content/uploads/2022/07/notification-Minor-Regulations.pdf), [VTU FAQ](https://vtu.ac.in/wp-content/uploads/2023/12/FAQ-for-minor-degree-program.pdf)). It is confirmed, so its rules are locked. A student who meets every rule gets status `meets` ("recommended for a Minor Degree"). The admin page has no manual criteria form; the create/rule endpoints below remain for scripts and tests.
 
 | Method | Path | Access |
 |---|---|---|
@@ -209,16 +195,16 @@ Configurable Minor Degree rule sets (this module replaced B.E. Honours on 2026-1
 | `GET` | `/api/student/me/minor-degree` | student |
 | `GET` | `/api/students/<int:student_id>/minor-degree` | faculty, admin |
 
-## Feedback and evaluation
+## Evaluation
 
-Faculty feedback summary, gated weight updates, and the evaluation report.
+The evaluation report: matching precision / recall / F1 against faculty labels and Cohen's kappa between faculty who
+labelled the same pairs. Values below the minimum sample are withheld, never estimated. The v1 sections (ranking metrics
+from v1 feedback, learning-path feasibility, v1 explanation ratings) and v1 feedback-based weight updates were removed
+with the v1 engine; relevance labels, baselines and v2 ranking metrics are the research phase of the master plan.
 
 | Method | Path | Access |
 |---|---|---|
 | `GET` | `/api/evaluation/report` | faculty, admin |
-| `POST` | `/api/feedback/learning/apply` | admin |
-| `POST` | `/api/feedback/learning/settings` | admin |
-| `GET` | `/api/feedback/summary` | faculty, admin |
 
 ## Curriculum comparison
 
@@ -296,11 +282,10 @@ Per subject: Run proposes, for each enrolled student, the best matched course fr
 | `GET` | `/api/v2/student/me/recommendations` | student; own published, accepted (`locked`) and open change-requested rows; `pending` = rows waiting for an answer |
 | `POST` | `/api/v2/student/me/recommendations/<int:rec_id>/accept` | student (own published row); the course is then locked |
 | `POST` | `/api/v2/student/me/recommendations/<int:rec_id>/request-change` | student (own published row); `{"reason": "..."}` required (3-1000 characters); the course is never proposed again for that subject |
-| `GET` | `/api/v2/recommendations/<int:rec_id>/why` | student (own, once published), faculty (own course), admin; the six reasons (0-100, `null` = no data), what each added (`points` with fixed weights, `shap` with the learned ranker), one sentence each, up to three 2-hop paths you → weak topic → week |
-| `GET` | `/api/v2/ranker` | faculty, admin; ranking method (`fixed_weights` or `learned`), real decisions so far, what is still needed, active model and its training-fit metrics |
-| `POST` | `/api/v2/ranker/train` | admin; trains the LightGBM LambdaRank ranker on real student decisions; 409 with the reason until `v2.ranker.min_decisions` (30) decisions with both accepts and change requests and `v2.ranker.min_groups` (5) students with more than one decided course exist |
-| `POST` | `/api/v2/ranker/retire` | admin; switch the learned ranker off (back to fixed weights; the model is kept as history) |
-| `GET` | `/api/admin/advanced-settings` | admin; the v2 tuning values (ranking weights, coverage threshold, learned-ranker minimums, Auto match) with their group, range and description |
+| `GET` | `/api/v2/recommendations/<int:rec_id>/why` | student (own, once published), faculty (own course), admin; the six reasons (0-100, `null` = no data), what each added (`points`: fixed, configurable weights; rows ranked by the retired LightGBM model show the same fixed-weight breakdown with a note), one sentence each, up to three 2-hop paths you → weak topic → week |
+| `GET` | `/api/v2/student/me/path` | student; the learning path worked out live from the student's published and accepted courses plus their NPTEL prerequisites, in prerequisite order on recorded runs: `status` (`feasible`, `feasible_with_unknowns`, `infeasible`, `empty`), `steps`, `issues` |
+| `GET` | `/api/v2/students/<int:student_id>/path` | faculty (own students), admin; the same path for one student |
+| `GET` | `/api/admin/advanced-settings` | admin; the v2 tuning values (ranking weights, coverage threshold, Auto match) with their group, range and description |
 | `PATCH` | `/api/admin/advanced-settings` | admin; `{"values": {"v2.weight.gap_coverage": 0.35, ...}}`; each value checked by type and range, at least one ranking weight above 0; changes logged with old and new values |
 
 The lock is also a database rule (migration 024): an accepted row can only be changed in the same statement that records an administrator in `unlocked_by`, and only an administrator can insert a row that is already accepted.

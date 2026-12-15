@@ -5,6 +5,10 @@ venv/
 
 # Database files
 database/backups/
+# Demo database (database/demo/build_demo_db.py): the file, its uploads and backups are rebuilt, never committed
+database/demo/uploads/
+database/demo/uploads.building/
+database/demo/backups/
 *.db
 *.db-wal
 *.db-shm

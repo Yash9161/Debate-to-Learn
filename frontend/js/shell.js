@@ -14,7 +14,7 @@
     ],
     faculty: [
       ["Teaching", [["Overview", "/faculty/index.html", "layout-dashboard"], ["My courses", "/faculty/courses.html", "book-marked"], ["Run & publish", "/faculty/run.html", "target"], ["Syllabi", "/faculty/syllabi.html", "book-open"], ["NPTEL matching", "/faculty/matching.html", "arrow-left-right"], ["Compare versions", "/faculty/compare.html", "workflow"]]],
-      ["Students", [["Competency", "/faculty/competency.html", "clipboard-list"], ["Recommendations", "/faculty/recommendations.html", "lightbulb"]]],
+      ["Students", [["Competency", "/faculty/competency.html", "clipboard-list"]]],
       ["Data", [["Prerequisites", "/faculty/prerequisites.html", "signpost"], ["Knowledge graph", "/faculty/kg.html", "network"], ["Evaluation", "/faculty/evaluation.html", "chart-column"]]],
     ],
     student: [["Student", [["My progress", "/student/index.html", "house"]]]],
