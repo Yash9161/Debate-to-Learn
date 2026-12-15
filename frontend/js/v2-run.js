@@ -1,5 +1,6 @@
 // Faculty "Run & publish" and admin "Recommendations (v2)": run recommendations for a subject, see each student's
 // proposed course with its two alternatives, confidence and the gaps it closes, then publish or decline them.
+// The Requests card lists students who asked for a change; admins can also change an accepted (locked) course.
 // The page's <body data-role="faculty|admin"> decides where the subject list comes from; the server enforces access.
 (function () {
   const role = document.body.dataset.role;
@@ -8,6 +9,7 @@
     accepted: ["Accepted", "text-bg-success"], change_requested: ["Change requested", "text-bg-warning"],
     declined: ["Declined", "text-bg-danger"], superseded: ["Older round", "text-bg-dark"],
   };
+  const EVENT = { admin_changed: "Changed by an administrator", change_requested: "Student asked for a change", superseded: "Replaced by a newer round" };
   DLE.initShell(role).then(async () => {
     const { el, icon } = DLE;
     const page = document.getElementById("page");
@@ -62,6 +64,11 @@
     const pubAll = el("button", { class: "btn btn-outline-primary", type: "button" }, icon("badge-check"), "Publish all proposed");
     const summary = el("p", { class: "small text-secondary mb-2", "aria-live": "polite" });
     const box = el("div");
+    const reqBox = el("div");
+    const reqTitle = el("h2", { class: "h6", id: "req-h" }, "Requests");
+    const requests = el("section", { class: "card mb-3", "aria-labelledby": "req-h" }, el("div", { class: "card-body" }, reqTitle,
+      el("p", { class: "small text-secondary" }, "Students who asked for a different course, with their reason. Rerun for the student leaves out every course they turned down; then publish again."),
+      reqBox));
     page.replaceChildren(filters,
       el("div", { class: "card mb-3" }, el("div", { class: "card-body" },
         el("p", { class: "small text-secondary" },
@@ -69,7 +76,7 @@
           "Running again keeps decisions: accepted students are left alone, and a course the student asked to change away from or that you declined is not proposed again. ",
           "Confidence says how complete the data is and how clearly the best course beats the next one; it is not a probability."),
         el("div", { class: "d-flex flex-wrap gap-2" }, runBtn, pubSel, pubAll), msg)),
-      summary, box);
+      requests, summary, box);
 
     runBtn.addEventListener("click", async () => {
       DLE.setAlert(msg, null);
@@ -131,7 +138,7 @@
       const r = await DLE.api(`/api/v2/recommendations/${rec.id}/events`);
       if (!r.ok) { m.body.replaceChildren(DLE.alertBox("danger", r.data.error)); return; }
       m.body.replaceChildren(el("ol", { class: "list-unstyled mb-0" }, r.data.items.map((e) =>
-        el("li", { class: "mb-2" }, el("strong", {}, (STATUS[e.event] || [e.event.replace(/_/g, " ")])[0]),
+        el("li", { class: "mb-2" }, el("strong", {}, EVENT[e.event] || (STATUS[e.event] || [e.event.replace(/_/g, " ")])[0]),
           " · ", DLE.timeEl(e.created_at), e.actor_name ? ` · ${e.actor_name}` : "",
           e.reason ? el("div", { class: "small text-secondary" }, e.reason) : null))));
     }
@@ -143,7 +150,58 @@
       pubSel.lastChild.textContent = n ? `Publish selected (${n})` : "Publish selected";
     }
 
+    async function loadRequests() {
+      reqBox.replaceChildren(DLE.skeleton(2));
+      const r = await DLE.api(`/api/v2/recommendations?course_id=${course.value}&requests=1`);
+      if (!r.ok) { reqBox.replaceChildren(DLE.errorState(r.data.error, loadRequests)); return; }
+      reqTitle.textContent = `Requests (${r.data.total})`;
+      if (!r.data.items.length) { reqBox.replaceChildren(el("p", { class: "text-secondary mb-0" }, "No open change requests for this subject.")); return; }
+      reqBox.replaceChildren(el("ul", { class: "list-unstyled mb-0" }, r.data.items.map((rec) => {
+        const btn = el("button", { class: "btn btn-sm btn-primary", type: "button" }, icon("rotate-cw"), "Rerun for this student");
+        btn.addEventListener("click", async () => {
+          const x = await DLE.busy(btn, () => DLE.api(`/api/v2/courses/${course.value}/run`, { method: "POST", body: { student_ids: [rec.student_id] } }));
+          if (!x.ok) { DLE.toast(x.data.error, "danger"); return; }
+          DLE.toast(x.data.proposed ? `New course proposed for ${rec.student_name}. Publish it when ready.` : `No other matched course is left for ${rec.student_name}; add or keep more matches on My courses.`,
+            x.data.proposed ? "success" : "warning");
+          load();
+        });
+        return el("li", { class: "d-flex flex-wrap justify-content-between align-items-center gap-2 py-2 border-bottom" },
+          el("div", {}, el("strong", {}, rec.student_name), ` (${rec.roll_no}) turned down `, el("em", {}, rec.external_title),
+            el("div", { class: "small text-secondary" }, `Reason: ${rec.reason || "—"}`)), btn);
+      })));
+    }
+
+    function openAdminChange(rec) {
+      const m = DLE.modal(`Change the accepted course for ${rec.student_name}`);
+      const sel = el("select", { class: "form-select", name: "nptel_course_id", required: true }, el("option", { value: "" }, "Loading…"));
+      const reason = el("textarea", { class: "form-control", name: "reason", rows: 3, maxlength: 1000, required: true, minlength: 3 });
+      const err = el("div", { "aria-live": "assertive" });
+      const form = el("form", { novalidate: true, id: DLE.nextId("admin-change") },
+        el("p", {}, `${rec.student_name} accepted ${rec.external_title} for ${rec.course_code}. The new course is locked as accepted, and the change and your reason are logged.`),
+        DLE.field({ label: "New course", input: sel }), DLE.field({ label: "Reason", input: reason }), err);
+      const save = el("button", { class: "btn btn-danger", type: "submit", form: form.id }, "Change course");
+      m.body.append(form);
+      m.footer.append(el("button", { class: "btn btn-outline-secondary", type: "button", "data-bs-dismiss": "modal" }, "Cancel"), save);
+      DLE.api(`/api/courses/${rec.course_id}/matches`).then((r) => {
+        const items = r.ok ? r.data.items.filter((x) => x.status !== "removed" && x.nptel_course_id !== rec.nptel_course_id) : [];
+        sel.replaceChildren(el("option", { value: "" }, items.length ? "Choose a matched course" : "No other matched course"),
+          ...items.map((x) => el("option", { value: x.nptel_course_id }, `${x.external_title} (${x.external_id})`)));
+        if (!r.ok) DLE.setAlert(err, "danger", r.data.error);
+      });
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault(); DLE.setAlert(err, null);
+        if (!DLE.validateForm(form)) return;
+        const r = await DLE.busy(save, () => DLE.api(`/api/v2/recommendations/${rec.id}/admin-change`,
+          { method: "POST", body: { nptel_course_id: Number(sel.value), reason: reason.value } }));
+        if (!r.ok) { DLE.showApiError(form, r, err); return; }
+        m.hide(); DLE.toast("Accepted course changed."); load();
+      });
+      m.node.addEventListener("hidden.bs.modal", () => m.node.remove());
+      m.show();
+    }
+
     async function load() {
+      loadRequests();
       box.replaceChildren(DLE.skeleton(4));
       const p = new URLSearchParams({ course_id: course.value });
       if (student.value.trim()) p.set("student", student.value.trim());
@@ -173,6 +231,9 @@
         const decline = ["proposed", "published"].includes(rec.status)
           ? el("button", { class: "btn btn-sm btn-outline-danger", type: "button" }, icon("circle-x"), "Decline") : null;
         if (decline) decline.addEventListener("click", () => openDecline(rec));
+        const change = role === "admin" && rec.status === "accepted"
+          ? el("button", { class: "btn btn-sm btn-outline-danger", type: "button" }, icon("pencil"), "Change course") : null;
+        if (change) change.addEventListener("click", () => openAdminChange(rec));
         const hist = el("button", { class: "btn btn-sm btn-outline-secondary", type: "button" }, "History");
         hist.addEventListener("click", () => openHistory(rec));
         return el("tr", {},
@@ -187,7 +248,7 @@
           el("td", {}, rec.gaps_closed.length ? rec.gaps_closed.join(", ") : el("span", { class: "text-secondary" }, "None found")),
           el("td", {}, el("div", {}, el("span", { class: `badge ${cls}` }, label),
             rec.reason ? el("div", { class: "small text-secondary" }, rec.reason) : null,
-            el("div", { class: "d-flex flex-wrap gap-1 mt-2" }, decline, hist))));
+            el("div", { class: "d-flex flex-wrap gap-1 mt-2" }, decline, change, hist))));
       });
       const t = el("table", { class: "table table-sm align-middle table-stack" },
         el("caption", { class: "visually-hidden" }, "Recommendations for the chosen subject"),
