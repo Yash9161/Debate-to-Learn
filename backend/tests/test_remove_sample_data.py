@@ -74,13 +74,13 @@ def test_removes_sample_data_and_everything_built_from_it(tmp_path, world):
     path = _old_database(tmp_path, world)
     assert apply_migrations(path) == ["015_remove_sample_data", "016_drop_is_sample", "017_drop_sample_freshness_score",
                                       "018_multimodal", "019_seed_batches", "020_minor_degree", "021_course_matches", "022_kb_features", "023_v2_recommendations", "024_v2_accept_lock", "025_v2_ranker",
-                                      "026_vtu_minor_degree_rules"]
+                                      "026_vtu_minor_degree_rules", "027_retire_v1_engine"]
     c = connect(path)
     # only the real admin is left, and it is untouched
     assert [r["username"] for r in c.execute("SELECT username FROM users")] == ["VASANT"]
     for t in ["students", "faculty", "courses", "enrolments", "syllabus_versions", "topics", "learning_outcomes",
-              "topic_outcomes", "topic_evidence", "alignments", "alignment_runs", "recommendation_runs", "recommendations",
-              "learning_paths", "faculty_courses", "faculty_needs", "programs",
+              "topic_outcomes", "topic_evidence", "alignments", "alignment_runs", "legacy_recommendation_runs", "legacy_recommendations",
+              "legacy_learning_paths", "faculty_courses", "faculty_needs", "programs",
               "departments", "academic_periods", "prerequisite_edges"]:
         assert _count(c, t) == 0, t
     # the only grade scale left is VTU's official one, added by migration 026
@@ -113,7 +113,7 @@ def test_the_unused_sample_score_is_dropped_from_the_freshness_setting(tmp_path,
     c = connect(path)
     assert "sample" in json.loads(c.execute("SELECT value_json FROM config_settings WHERE key = 'recommendation.freshness_scores'").fetchone()[0])
     c.close()
-    apply_migrations(path)
+    apply_migrations(path, [m for m in discover() if m.version < "027"])   # 027 later removes the v1 setting itself
     c = connect(path)
     scores = json.loads(c.execute("SELECT value_json FROM config_settings WHERE key = 'recommendation.freshness_scores'").fetchone()[0])
     assert "sample" not in scores and scores["collected"] == 0.8 and scores["verified"] == 1.0

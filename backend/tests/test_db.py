@@ -18,10 +18,10 @@ EXPECTED_TABLES = {
     "academic_periods", "grade_scales", "grade_points", "courses", "faculty", "faculty_courses",
     "students", "enrolments", "syllabus_versions", "topics", "learning_outcomes", "topic_outcomes",
     "faculty_needs", "nptel_courses", "nptel_runs", "nptel_modules", "topic_evidence",
-    "prerequisite_edges", "config_settings", "similarity_thresholds", "weight_sets",
+    "prerequisite_edges", "config_settings", "similarity_thresholds", "legacy_weight_sets",
     "minor_degree_rule_sets", "minor_degree_rules", "embeddings", "alignment_runs", "alignments",
-    "alignment_labels", "recommendation_runs", "recommendations", "recommendation_feedback",
-    "explanation_ratings",
+    "alignment_labels", "legacy_recommendation_runs", "legacy_recommendations", "legacy_recommendation_feedback",
+    "legacy_explanation_ratings", "legacy_learning_paths", "legacy_ranker_models", "recommendations_v2",
 }
 
 
@@ -152,7 +152,7 @@ def test_nested_transaction_savepoint(conn):
     ("INSERT INTO users (username, role, full_name) VALUES (?, ?, ?)", ("abc", "superuser", "X")),
     ("INSERT INTO users (username, role, full_name) VALUES (?, ?, ?)", ("ab", "student", "X")),
     ("INSERT INTO similarity_thresholds (strong, partial, weak) VALUES (?, ?, ?)", (0.4, 0.6, 0.2)),
-    ("INSERT INTO weight_sets (name, coverage, prereq_fit, redundancy_penalty, availability, freshness, "
+    ("INSERT INTO legacy_weight_sets (name, coverage, prereq_fit, redundancy_penalty, availability, freshness, "
      "faculty_priority, source) VALUES (?, 0, 0, 0, 0, 0, 0, 'manual')", ("all zero",)),
     ("INSERT INTO nptel_courses (title, source, is_verified) VALUES (?, 'manual', 1)", ("verified needs date",)),
     ("INSERT INTO minor_degree_rule_sets (name, status) VALUES (?, 'confirmed')", ("confirmed needs source doc",)),
@@ -176,7 +176,7 @@ def test_topic_evidence_score_bounds(world_conn):
 
 def test_only_one_active_weight_set(conn):
     with pytest.raises(sqlite3.IntegrityError):
-        conn.execute("INSERT INTO weight_sets (name, coverage, prereq_fit, redundancy_penalty, availability, "
+        conn.execute("INSERT INTO legacy_weight_sets (name, coverage, prereq_fit, redundancy_penalty, availability, "
                      "freshness, faculty_priority, source, active) VALUES ('second', 1, 0, 0, 0, 0, 0, 'manual', 1)")
 
 
@@ -262,7 +262,7 @@ def test_default_config_is_honest(conn):
     thr = conn.execute("SELECT * FROM similarity_thresholds WHERE active = 1").fetchall()
     assert len(thr) == 1 and thr[0]["calibration"] == "uncalibrated"
 
-    ws = conn.execute("SELECT * FROM weight_sets WHERE active = 1").fetchall()
+    ws = conn.execute("SELECT * FROM legacy_weight_sets WHERE active = 1").fetchall()
     assert len(ws) == 1 and ws[0]["source"] == "default"
 
     # Minor Degree: VTU's published rules are active (migration 026); every rule cites its clause
@@ -274,13 +274,13 @@ def test_default_config_is_honest(conn):
     assert "Awaiting institutional confirmation" in placeholder["note"]
 
     keys = {r[0] for r in conn.execute("SELECT key FROM config_settings")}
-    assert {"recommendation.top_k", "feedback.min_sample_size", "competency.min_assessments_per_topic"} <= keys
-    assert conn.execute("SELECT value_json FROM config_settings WHERE key = 'feedback.learning_enabled'"
-                        ).fetchone()[0] == "false"
+    assert {"competency.min_assessments_per_topic", "v2.weight.gap_coverage"} <= keys
+    # settings of the retired v1 engine, v1 feedback learning and the LightGBM ranker are gone (migration 027)
+    assert not {k for k in keys if k.startswith(("recommendation.", "feedback.", "v2.ranker."))}
 
 
 def test_empty_database_has_no_domain_data(conn):
-    for table in ["users", "students", "courses", "nptel_courses", "topics", "topic_evidence", "recommendations"]:
+    for table in ["users", "students", "courses", "nptel_courses", "topics", "topic_evidence", "recommendations_v2"]:
         assert conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0] == 0, table
 
 
@@ -288,3 +288,43 @@ def test_discover_baseline_first():
     migrations = discover()
     assert migrations[0] == Migration("001_baseline", SCHEMA_FILE)
     assert [m.version for m in migrations] == sorted(m.version for m in migrations)
+
+
+# ---------------------------------------------------------------- 027: v1 engine retired, records kept
+def test_retiring_v1_keeps_every_record(tmp_path, world):
+    path = tmp_path / "old.db"
+    apply_migrations(path, [m for m in discover() if m.version < "027"])
+    c = connect(path)
+    world.build(c, "fixture-pass-123")
+    sid = c.execute("SELECT id FROM students LIMIT 1").fetchone()[0]
+    uid = c.execute("SELECT id FROM users WHERE role = 'faculty' LIMIT 1").fetchone()[0]
+    nid = c.execute("INSERT INTO nptel_courses (title, source) VALUES ('Fixture course', 'manual')").lastrowid
+    ws = c.execute("SELECT id FROM weight_sets WHERE active = 1").fetchone()[0]
+    thr = c.execute("SELECT id FROM similarity_thresholds WHERE active = 1").fetchone()[0]
+    run = c.execute("INSERT INTO recommendation_runs (student_id, weight_set_id, threshold_id) VALUES (?, ?, ?)",
+                    (sid, ws, thr)).lastrowid
+    rec = c.execute("INSERT INTO recommendations (run_id, nptel_course_id, rank, recommended, score, factors_json) "
+                    "VALUES (?, ?, 1, 1, 0.5, '{}')", (run, nid)).lastrowid
+    c.execute("INSERT INTO recommendation_feedback (recommendation_id, faculty_user_id, decision) VALUES (?, ?, 'accept')",
+              (rec, uid))
+    c.execute("INSERT INTO explanation_ratings (recommendation_id, rated_by, rating) VALUES (?, ?, 4)", (rec, uid))
+    c.execute("INSERT INTO learning_paths (student_id, recommendation_run_id, status, steps_json, issues_json) "
+              "VALUES (?, ?, 'empty', '[]', '[]')", (sid, run))
+    c.execute("INSERT INTO ranker_models (algorithm, features_json, model_text, n_decisions, n_accepted, n_changed, "
+              "n_groups) VALUES ('lightgbm', '[]', 'model', 0, 0, 0, 0)")
+    c.commit()
+    c.close()
+    assert apply_migrations(path) == ["027_retire_v1_engine"]
+    c = connect(path)
+    names = {r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+    for old in ("recommendation_runs", "recommendations", "recommendation_feedback", "explanation_ratings",
+                "learning_paths", "weight_sets", "ranker_models"):
+        assert old not in names and f"legacy_{old}" in names
+        assert c.execute(f"SELECT COUNT(*) FROM legacy_{old}").fetchone()[0] >= 1, old
+    assert c.execute("PRAGMA foreign_key_check").fetchall() == []
+    # foreign keys now point at the renamed tables: deleting the student still cascades through the history
+    c.execute("DELETE FROM students WHERE id = ?", (sid,))
+    assert c.execute("SELECT COUNT(*) FROM legacy_recommendations").fetchone()[0] == 0
+    assert c.execute("SELECT COUNT(*) FROM legacy_learning_paths").fetchone()[0] == 0
+    assert c.execute("SELECT COUNT(*) FROM legacy_explanation_ratings").fetchone()[0] == 0
+    c.close()

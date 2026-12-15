@@ -185,13 +185,13 @@ def test_remove_after_the_app_was_used(db, db_path):
     parent = db.execute("SELECT id FROM syllabus_versions WHERE course_id = ?", (course,)).fetchone()[0]
     db.execute("INSERT INTO syllabus_versions (course_id, version_label, status, source, parent_version_id) "
                "VALUES (?, 'v2', 'draft', 'manual', ?)", (course, parent))
-    db.execute("INSERT INTO recommendation_runs (student_id, weight_set_id, threshold_id, data_snapshot_json) "
-               "VALUES (?, (SELECT id FROM weight_sets LIMIT 1), (SELECT id FROM similarity_thresholds LIMIT 1), '{}')", (sid,))
+    db.execute("INSERT INTO legacy_recommendation_runs (student_id, weight_set_id, threshold_id, data_snapshot_json) "
+               "VALUES (?, (SELECT id FROM legacy_weight_sets LIMIT 1), (SELECT id FROM similarity_thresholds LIMIT 1), '{}')", (sid,))
     db.commit()
     out = seed_service.remove(db, SPEC["batch"])
     assert out["removed"]["enrolments_other"] == 1 and out["removed"]["syllabus_versions"] == 11
     assert out["kept"] == ["academic_periods %d (now used by other data)" % period] or out["kept"] == []
-    assert _count(db, "students") == 1 and _count(db, "courses") == 0 and _count(db, "recommendation_runs") == 0
+    assert _count(db, "students") == 1 and _count(db, "courses") == 0 and _count(db, "legacy_recommendation_runs") == 0
 
 
 def test_approved_syllabus_of_real_course_still_protected(db):

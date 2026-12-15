@@ -4,7 +4,8 @@
   const SYL = [["approved", "Approved"], ["draft", "Draft"], ["extraction_failed", "Extraction failed"], ["rejected", "Rejected"]];
   const FRESH = [["verified", "Verified", C.green], ["collected", "Collected", C.blue], ["stale", "Stale", C.amber], ["unverified", "Not verified", C.grey]];
   const AVAIL = [["running", "Running", C.green], ["upcoming", "Upcoming", C.blue], ["self_paced", "Self-paced", C.cyan], ["ended", "Ended", C.body], ["unknown", "Unknown", C.grey]];
-  const PATHS = [["feasible", "Feasible", C.green], ["feasible_with_unknowns", "With unknowns", C.amber], ["infeasible", "Not feasible", C.red], ["empty", "Empty", C.grey]];
+  const RECS = [["proposed", "Proposed", C.grey], ["published", "Waiting for the student", C.blue], ["accepted", "Accepted", C.green],
+    ["change_requested", "Change requested", C.amber], ["declined", "Declined", C.red], ["superseded", "Superseded", C.body]];
 
   DLE.renderAdminOverview = async function (box) {
     box.replaceChildren(DLE.skeleton(6));
@@ -35,15 +36,15 @@
       section("Matching and recommendations",
         el("div", { class: "row g-2 g-md-3 mb-3" },
           statCard("Matching labels", String(d.matching.labels), th ? `${plural(d.matching.runs, "run")} · thresholds ${th.calibration}${th.eval_f1 !== null ? " · F1 " + th.eval_f1 : ""}` : "No thresholds"),
-          statCard("Recommendation runs", String(d.recommendations.runs), `${plural(d.recommendations.students_with_runs, "student")} · ${d.recommendations.runs_last_30_days} in 30 days`),
-          statCard("Path feasibility", d.paths.feasible_share === null ? "No paths" : Math.round(d.paths.feasible_share * 100) + "%",
-            `feasible among ${plural(d.paths.judged, "non-empty latest path")}`, { muted: d.paths.feasible_share === null }),
+          statCard("Recommendations", String(d.recommendations.total), `${plural(d.recommendations.students, "student")} · ${d.recommendations.created_last_30_days} in 30 days`),
+          statCard("Accepted", String(d.recommendations.by_status.accepted || 0),
+            `${d.recommendations.by_status.published || 0} waiting · ${d.recommendations.by_status.change_requested || 0} change requests`),
           statCard("Embedding model", d.matching.model.state.replace("_", " "), "used for matching", { muted: true })),
         el("div", { class: "row g-3" },
           el("div", { class: "col-lg-4" }, chartCard({ title: "Syllabus versions", type: "bar", labels: SYL.map((s) => s[1]),
             datasets: [{ label: "Versions", data: SYL.map((s) => d.syllabi[s[0]] || 0), color: C.blue }], emptyText: "No syllabi yet." })),
-          el("div", { class: "col-lg-4" }, chartCard({ title: "Latest learning path per student", type: "bar", horizontal: true, labels: PATHS.map((p) => p[1]),
-            datasets: [{ label: "Students", data: PATHS.map((p) => d.paths.latest_by_status[p[0]] || 0), colors: PATHS.map((p) => p[2]) }], emptyText: "No learning paths yet." })),
+          el("div", { class: "col-lg-4" }, chartCard({ title: "Recommendations by status", type: "bar", horizontal: true, labels: RECS.map((p) => p[1]),
+            datasets: [{ label: "Recommendations", data: RECS.map((p) => d.recommendations.by_status[p[0]] || 0), colors: RECS.map((p) => p[2]) }], emptyText: "No recommendations yet." })),
           el("div", { class: "col-lg-4" }, chartCard({ title: "Activity, last 14 days", type: "line", labels: d.activity_14_days.map((a) => a.date.slice(5)),
             datasets: [{ label: "Logged events", data: d.activity_14_days.map((a) => a.events), color: C.blue }], emptyText: "No activity in the last 14 days." })))),
       "");

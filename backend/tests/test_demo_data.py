@@ -91,9 +91,8 @@ def test_build_makes_a_marked_demo_database_with_every_kind_of_data(built):
     v2 = counts["recommendations_v2"]
     for status in ("accepted", "change_requested", "published", "proposed", "declined"):
         assert v2.get(status, 0) >= 1, status
-    assert counts["classic_recommendation_runs"] == 12 and counts["faculty_feedback"] >= 10
-    assert counts["explanation_ratings"] >= 10 and counts["teaching_needs"] >= 1
-    assert sum(counts["learning_paths"].values()) == 12 and counts["prerequisite_edges"] == 5
+    assert counts["teaching_needs"] >= 1 and counts["prerequisite_edges"] == 5
+    assert "classic_recommendation_runs" not in counts   # the v1 engine was retired (migration 027)
     # no work files left behind; uploads sit next to the demo database
     assert not list(out.parent.glob("*.building*")) and (out.parent / "uploads").is_dir()
 

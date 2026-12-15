@@ -82,51 +82,50 @@ def test_demo_flow(db_path, world):
     comp = stu.get("/api/student/me/competency").get_json()
     assert comp["totals"]["gap"] >= 3
 
-    # 5. the student generates recommendations: the real course addresses their gaps
-    r = stu.post("/api/student/me/recommendations/run")
-    assert r.status_code in (200, 201), r.get_json()
-    recs = r.get_json()
-    top = next(x for x in recs["recommended"] if x["nptel_course_id"] == nid)
-    assert 0 <= top["score"] <= 1 and top["confidence_level"] in ("low", "medium", "high")
-    assert "not probabilities" in recs["run"]["score_note"]
+    # 5. Auto match the subject with the catalogue; faculty run the six-factor engine and publish
+    m = fac.post(f"/api/courses/{course}/auto-match", {})
+    assert m.status_code == 201, m.get_json()
+    assert nid in {x["nptel_course_id"] for x in m.get_json()["matches"]}
+    r = fac.post(f"/api/v2/courses/{course}/run", {"student_ids": [sid]})
+    assert r.status_code == 201, r.get_json()
+    assert r.get_json()["ranked_by"] == "fixed_weights"
+    assert fac.post(f"/api/v2/courses/{course}/publish", {"all": True}).status_code == 200
 
-    # 6. explanation from stored values, and an explanation rating
-    x = stu.get(f"/api/recommendations/{top['id']}/explanation").get_json()
-    assert x["explanation"]["sentences"] and x["confidence"]["note"] and x["can_rate"] is True
-    assert stu.put(f"/api/recommendations/{top['id']}/explanation-rating", {"rating": 4}).status_code == 201
+    # 6. the student sees the published course and why it was chosen (six reasons, never a probability)
+    mine = stu.get("/api/v2/student/me/recommendations").get_json()
+    assert mine["pending"] == 1
+    rec = mine["items"][0]
+    assert 0 <= rec["score"] <= 1
+    why = stu.get(f"/api/v2/recommendations/{rec['id']}/why").get_json()
+    assert len(why["axes"]) == 6 and why["contribution_unit"] == "points"
+    assert stu.post(f"/api/v2/student/me/recommendations/{rec['id']}/accept", {}).status_code == 200
 
-    # 7. learning path and Minor Degree (VTU's published rules, applied automatically)
-    path = stu.post("/api/student/me/path/build").get_json()["path"]
+    # 7. learning path (worked out live from the accepted course) and Minor Degree (VTU's published rules)
+    path = stu.get("/api/v2/student/me/path").get_json()["path"]
     assert path["status"] in ("feasible", "feasible_with_unknowns", "infeasible")
     hon = stu.get("/api/student/me/minor-degree").get_json()
     assert hon["rule_set"]["name"] == "VTU Minor Degree eligibility (automatic)" and hon["provisional"] is False
     assert {r["criterion"] for r in hon["rules"]} == {"current_semester", "cgpa", "backlogs"}
 
-    # 8. faculty feedback; with the default settings it is stored for evaluation only
-    assert fac.put(f"/api/recommendations/{top['id']}/feedback", {"decision": "accept"}).status_code == 201
-    s = admin.get("/api/feedback/summary").get_json()
-    assert s["total"] == 1 and s["can_apply"] is False and "stored for evaluation only" in s["mode"]
-
-    # 9. curriculum comparison between the fixture version and the new one (read-only)
+    # 8. curriculum comparison between the fixture version and the new one (read-only)
     d = fac.get(f"/api/curriculum/compare?a={v1}&b={vid}").get_json()
     assert d["summary"]["topics_b"] == len(topics) and d["summary"]["added"] >= 1
 
-    # 10. dashboards and the evaluation report reflect the stored data
+    # 9. dashboards and the evaluation report reflect the stored data
     sd = stu.get("/api/dashboard/student").get_json()
-    assert sd["recommendations"]["recommended"] >= 1
+    assert sd["recommendations"]["accepted"] == 1
     assert fac.get("/api/dashboard/faculty").status_code == 200
     ad = admin.get("/api/dashboard/admin").get_json()
-    assert ad["nptel"]["courses"] >= 4
+    assert ad["nptel"]["courses"] >= 4 and ad["recommendations"]["by_status"].get("accepted") == 1
     ev = admin.get("/api/evaluation/report").get_json()
-    assert ev["explanations"]["ratings"] == 1 and ev["ranking"]["judged_items"] == 1
-    assert ev["ranking"]["precision_at_k"] is None                       # 1 judged item < minimum: withheld
+    assert ev["agreement"]["alignment_label_kappa"]["kappa"] is None          # no labels yet: withheld
 
-    # 11. every step was logged
+    # 10. every step was logged
     c = connect(db_path)
     actions = {r[0] for r in c.execute("SELECT DISTINCT action FROM activity_log")}
     c.close()
-    for a in ("syllabus_uploaded", "syllabus_approved", "alignment_run", "recommendations_generated",
-              "explanation_rated", "recommendation_feedback"):
+    for a in ("syllabus_uploaded", "syllabus_approved", "alignment_run", "course_auto_match", "v2_run",
+              "v2_published", "v2_accepted"):
         assert a in actions, a
 
 

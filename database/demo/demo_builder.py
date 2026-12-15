@@ -72,7 +72,6 @@ CHANGE_REASONS = [
     "I am planning a project in a different area and want a course that supports it.",
 ]
 NOT_PUBLISHED_SUBJECTS = ("MCSE313", "MCSE322")   # left as "proposed, waiting to publish" for the demo
-RATING_WEIGHTS = {5: 3, 4: 5, 3: 2, 2: 1}       # explanation ratings: mostly useful, some neutral, one or two low
 
 
 class DemoError(Exception):
@@ -468,12 +467,6 @@ def summary(conn) -> dict:
         "alignment_labels": n("SELECT COUNT(*) FROM alignment_labels"),
         "course_matches": dict(conn.execute("SELECT status, COUNT(*) FROM course_matches GROUP BY status").fetchall()),
         "recommendations_v2": by_status,
-        "classic_recommendation_runs": n("SELECT COUNT(*) FROM recommendation_runs"),
-        "faculty_feedback": n("SELECT COUNT(*) FROM recommendation_feedback"),
-        "explanation_ratings": n("SELECT COUNT(*) FROM explanation_ratings"),
-        "learning_paths": dict(conn.execute(
-            "SELECT status, COUNT(*) FROM learning_paths WHERE id IN (SELECT MAX(id) FROM learning_paths GROUP BY student_id) "
-            "GROUP BY status").fetchall()),
         "prerequisite_edges": n("SELECT COUNT(*) FROM prerequisite_edges"),
         "teaching_needs": n("SELECT COUNT(*) FROM faculty_needs"),
         "activity_log": n("SELECT COUNT(*) FROM activity_log"),
@@ -515,7 +508,6 @@ class _Flow:
             self.prerequisites()
             for s in self.subjects:
                 self.faculty_subject_work(s)
-            self.classic_recommendations()
             self.evaluation()
         finally:
             self.conn.close()
@@ -747,46 +739,6 @@ class _Flow:
         for i, t in enumerate(topics[:2]):
             f.post("/api/faculty/me/needs", {"topic_id": t["topic_id"], "priority": 3 - i,
                                              "note": "Many students are below the mastery threshold here."})
-
-    # ------------------------------------------------------------ classic per-student recommendations
-    def classic_recommendations(self) -> None:
-        """'Recommendations for one student' (faculty view): run, judge, explain, rate and plan a path for a group
-        of students, so the evaluation report has enough judgements."""
-        ml = next(s for s in self.subjects if s["code"] == "MCSE331")
-        dl = next(s for s in self.subjects if s["code"] == "MCSE332")
-        students = self.q("""SELECT DISTINCT s.id, s.roll_no FROM enrolments e JOIN students s ON s.id = e.student_id
-                             WHERE e.course_id = ? ORDER BY s.roll_no LIMIT 12""", ml["id"])
-        f, second = self.faculty(ml["owner"]), self.faculty(dl["owner"])
-        # Synthetic judging policy: a teacher accepts a recommended course when it is on some subject's list of matched
-        # courses (Auto match, not removed); the second teacher also accepts the run's above-average courses.
-        kept = {r[0] for r in self.q("SELECT nptel_course_id FROM course_matches WHERE status <> 'removed'")}
-        runs = 0
-        for i, st in enumerate(students):
-            f.post(f"/api/students/{st['id']}/recommendations/run")
-            runs += 1
-            latest = f.get(f"/api/students/{st['id']}/recommendations")
-            items = latest.get("recommended") or []
-            avg = sum(r["score"] for r in items) / len(items) if items else 0
-            for r in items[:3]:
-                good = r["nptel_course_id"] in kept
-                f.put(f"/api/recommendations/{r['id']}/feedback",
-                      {"decision": "accept" if good else "reject",
-                       "reason": None if good else "Not on any subject's list of matched courses."})
-                if i < 6:   # a second teacher judges some of the same items (agreement / kappa)
-                    ok2 = good or r["score"] >= avg
-                    second.put(f"/api/recommendations/{r['id']}/feedback",
-                               {"decision": "accept" if ok2 else "reject",
-                                "reason": None if ok2 else "Covers too little of this student's gap topics."})
-            if items:
-                stu = self.student(st["roll_no"])
-                rating = self.rng.choices(list(RATING_WEIGHTS), weights=list(RATING_WEIGHTS.values()))[0]
-                stu.put(f"/api/recommendations/{items[0]['id']}/explanation-rating",
-                        {"rating": rating, "comment": "Clear reasons." if rating >= 4 else None})
-                f.put(f"/api/recommendations/{items[0]['id']}/explanation-rating",
-                      {"rating": 4 if items[0]["nptel_course_id"] in kept else 3})
-            f.post(f"/api/students/{st['id']}/path/build")
-        self.rep.add(f"Faculty ran classic recommendations for {runs} students, judged them (two teachers on half), "
-                     f"students rated the explanations, and learning paths were built.", self.log)
 
     # ------------------------------------------------------------ evaluation
     def evaluation(self) -> None:

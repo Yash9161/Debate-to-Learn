@@ -4,7 +4,6 @@
   const { el, icon, statCard, chartCard, colors: C, plural } = DLE;
   const HON = { meets: "Recommended", does_not_meet: "Does not meet", insufficient_data: "Insufficient data",
     cannot_determine: "Not determined", not_configured: "Not configured" };
-  const PATH = { feasible: "Feasible", feasible_with_unknowns: "Feasible with unknowns", infeasible: "Not feasible", empty: "Empty" };
   const pct = (x) => (x === null || x === undefined ? "—" : Math.round(x * 100) + "%");
   const link = (label, go, id) => el("button", { class: "btn btn-link btn-sm p-0 mt-1", type: "button", onclick: () => go(id) }, label,
     icon("chevron-right"));
@@ -12,15 +11,18 @@
   function nextStep(d, go) {
     const rec = d.recommendations;
     let title, text, action;
-    if (rec.top) {
-      title = `Start with ${rec.top.title}`;
-      text = `It is your top recommendation (score ${rec.top.score.toFixed(2)}, confidence ${Math.round(rec.top.confidence * 100)}/100, `
-        + "both heuristic, not probabilities). See which of your gaps it covers and why.";
-      action = el("button", { class: "btn btn-primary btn-sm", type: "button", onclick: () => go("courses") }, "See recommended courses");
+    if (rec.top && rec.top.status === "published") {
+      title = `Answer: ${rec.top.title} for ${rec.top.course_code}`;
+      text = "Your faculty chose this course for one of your subjects. Accept it, or ask for a different one with a reason.";
+      action = el("button", { class: "btn btn-primary btn-sm", type: "button", onclick: () => go("subjects") }, "Open my subjects");
+    } else if (rec.top) {
+      title = `Keep going with ${rec.top.title}`;
+      text = `You accepted it for ${rec.top.course_code}. Accepted courses are locked; only an administrator can change one.`;
+      action = el("button", { class: "btn btn-outline-primary btn-sm", type: "button", onclick: () => go("subjects") }, "Open my subjects");
     } else if (d.competency.gap > 0) {
       title = `You have ${plural(d.competency.gap, "topic gap")}`;
-      text = rec.reason_text || "No recommendations have been generated yet.";
-      action = el("button", { class: "btn btn-primary btn-sm", type: "button", onclick: () => go("courses") }, "Go to courses");
+      text = "Your faculty run the recommender for each subject and publish a course for you; it will appear under Subjects.";
+      action = el("button", { class: "btn btn-primary btn-sm", type: "button", onclick: () => go("competency") }, "View topics");
     } else if (d.competency.met + d.competency.gap === 0) {
       title = "No topic assessments yet";
       text = "Gaps and recommendations appear once your faculty record topic-level assessments. CGPA alone is never used as evidence.";
@@ -46,11 +48,11 @@
       statCard("CGPA", d.record.cgpa === null ? "Not available" : d.record.cgpa.toFixed(2),
         d.record.cgpa === null ? d.record.cgpa_reason : `${d.record.credits_earned} credits earned`, { muted: d.record.cgpa === null }),
       statCard("Topic gaps", String(d.competency.gap), `${d.competency.met} met · ${d.competency.insufficient} without evidence`),
-      statCard("Recommended courses", String(rec.recommended), rec.generated_at ? `Updated ${DLE.when(rec.generated_at, { time: false })}` : "Not generated yet"),
+      statCard("Accepted courses", String(rec.accepted), rec.waiting ? `${plural(rec.waiting, "course")} waiting for your answer` : "Nothing waiting"),
       statCard("Minor Degree", HON[d.minor_degree.status] + (d.minor_degree.provisional ? " (provisional)" : ""),
-        d.path ? `Learning path: ${PATH[d.path.status]}${d.path.outdated ? " (outdated)" : ""}` : "No learning path yet", { muted: true }));
+        d.minor_degree.headline, { muted: true }));
     // make each figure lead to its section
-    const targets = ["record", "competency", "courses", "minor-degree"];
+    const targets = ["record", "competency", "subjects", "minor-degree"];
     [...figures.children].forEach((col, i) => col.querySelector(".stat-card").append(link("Details", go, targets[i])));
     box.replaceChildren(
       nextStep(d, go),

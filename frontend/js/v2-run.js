@@ -63,7 +63,7 @@
     const pubSel = el("button", { class: "btn btn-outline-primary", type: "button", disabled: true }, icon("upload"), "Publish selected");
     const pubAll = el("button", { class: "btn btn-outline-primary", type: "button" }, icon("badge-check"), "Publish all proposed");
     const summary = el("p", { class: "small text-secondary mb-2", "aria-live": "polite" });
-    const rankBox = el("div", { class: "small mb-3", "aria-live": "polite" });
+    const rankBox = el("p", { class: "small text-secondary mb-3" }, "Ranked with fixed, configurable weights of the six reasons. The fit score is a heuristic, not a probability.");
     const box = el("div");
     const reqBox = el("div");
     const reqTitle = el("h2", { class: "h6", id: "req-h" }, "Requests");
@@ -141,43 +141,6 @@
       const r = await DLE.api(`/api/v2/recommendations/${rec.id}/why`);
       if (!r.ok) { box.replaceChildren(DLE.alertBox("danger", r.data.error)); return; }
       DLE.renderWhy(box, r.data, { chart: false });
-    }
-
-    // ranking method: fixed weights until enough real decisions; admins train or switch off the learned ranker
-    async function loadRanker() {
-      const r = await DLE.api("/api/v2/ranker");
-      if (!r.ok) { rankBox.replaceChildren(DLE.alertBox("danger", r.data.error)); return; }
-      const d = r.data;
-      const parts = [el("p", { class: "mb-2" }, el("strong", {}, d.method === "learned" ? "Learned ranking is on. " : "Fixed weights. "), d.message)];
-      if (d.active && d.active.metrics) {
-        const mt = d.active.metrics;
-        parts.push(el("p", { class: "text-secondary mb-2" }, `Pairs ranked the student's way on the training decisions: learned ${mt.pairwise_accuracy_training ?? "—"}, fixed weights ${mt.pairwise_accuracy_fixed_weights ?? "—"}. ${mt.note}`));
-      }
-      if (role === "admin") {
-        const act = el("div", { class: "d-flex flex-wrap gap-2" });
-        if (d.ready) {
-          const t = el("button", { class: "btn btn-sm btn-primary", type: "button" }, icon("brain"), d.active ? "Retrain" : "Train learned ranker");
-          t.addEventListener("click", async () => {
-            const x = await DLE.busy(t, () => DLE.api("/api/v2/ranker/train", { method: "POST", body: {} }), "Training…");
-            if (!x.ok) { DLE.toast(x.data.error, "danger"); return; }
-            DLE.toast("Learned ranker trained. The next run uses it."); loadRanker();
-          });
-          act.append(t);
-        }
-        if (d.active) {
-          const off = el("button", { class: "btn btn-sm btn-outline-danger", type: "button" }, "Switch off");
-          off.addEventListener("click", async () => {
-            const ok = await DLE.confirmDialog({ title: "Switch off the learned ranker?", message: "The next runs go back to the fixed weights. The trained model is kept as history.", confirmLabel: "Switch off", danger: true });
-            if (!ok) return;
-            const x = await DLE.busy(off, () => DLE.api("/api/v2/ranker/retire", { method: "POST", body: {} }));
-            if (!x.ok) { DLE.toast(x.data.error, "danger"); return; }
-            DLE.toast("Back to fixed weights."); loadRanker();
-          });
-          act.append(off);
-        }
-        if (act.childElementCount) parts.push(act);
-      }
-      rankBox.replaceChildren(...parts);
     }
 
     async function openHistory(rec) {
@@ -315,7 +278,6 @@
       box.replaceChildren(DLE.scrollRegion(t, "Recommendations"));
     }
 
-    loadRanker();
     load();
   });
 })();

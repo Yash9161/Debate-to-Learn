@@ -1,4 +1,4 @@
-// Renders a stored learning path: DLE.renderPath(container, data, { onBuild })
+// Renders a learning path worked out from the v2 recommendations: DLE.renderPath(container, data)
 (function () {
   const { el } = DLE;
   const STATUS = {
@@ -13,17 +13,9 @@
     self_paced: ["text-bg-info", "self-paced"],
   };
 
-  DLE.renderPath = function (container, d, opts = {}) {
+  DLE.renderPath = function (container, d) {
     container.replaceChildren();
     const p = d.path;
-    const btn = opts.onBuild ? el("button", { class: "btn btn-sm btn-primary", type: "button" }, p ? "Rebuild path" : "Build learning path") : null;
-    if (btn) btn.addEventListener("click", () => DLE.busy(btn, () => opts.onBuild(), "Building…"));
-    container.append(el("div", { class: "d-flex flex-wrap align-items-center gap-2 mb-2" },
-      el("div", { class: "small text-secondary flex-grow-1" }, p
-        ? `Built ${DLE.when(p.created_at)} by ${p.created_by_name || "—"} from recommendation run #${p.recommendation_run_id}`
-        : "No learning path yet. It is built from the latest recommendations."), btn));
-    if (!p) return;
-    if (p.outdated) container.append(el("div", { class: "alert alert-warning small py-2" }, "Recommendations changed since this path was built. Rebuild it."));
     const [cls, label] = STATUS[p.status];
     container.append(el("div", { class: "d-flex align-items-center gap-2 mb-2" },
       el("span", { class: `badge badge-status ${cls}` }, label), el("span", { class: "small text-secondary" }, p.status_text)));
@@ -43,7 +35,7 @@
           el("div", { class: "d-flex flex-wrap align-items-center gap-2" },
             el("strong", {}, s.title),
             el("span", { class: `badge badge-status ${s.role === "recommended" ? "text-bg-primary" : "text-bg-info"}` },
-              s.role === "recommended" ? `recommended #${s.rank}` : "prerequisite"),
+              s.role !== "recommended" ? "prerequisite" : `${s.subject || "course"} · ${s.recommendation_status === "accepted" ? "accepted" : "waiting for your answer"}`),
             el("span", { class: `badge badge-status ${scls}` }, slabel)),
           el("div", { class: "small text-secondary" }, run),
           s.prerequisites.length ? el("div", { class: "small" }, "After: " + s.prerequisites.join(", ")) : null,

@@ -38,17 +38,22 @@ def test_student_dashboard_matches_detail_services(env):
     c.close()
     for k in ("met", "gap", "insufficient", "topics"):
         assert d["competency"][k] == comp["totals"][k]
-    assert d["recommendations"]["recommended"] == 0 and d["recommendations"]["top"] is None
-    assert d["path"] is None and d["minor_degree"]["status"] == "does_not_meet"   # VTU rules: fixture students are in semester 3
+    assert d["recommendations"] == {"accepted": 0, "waiting": 0, "top": None}
+    assert "path" not in d and d["minor_degree"]["status"] == "does_not_meet"   # VTU rules: fixture students are in semester 3
 
-    env["f1"].post("/api/alignment/run", {"version_id": env["v201"]})
-    recs = env["stu1"].post("/api/student/me/recommendations/run").get_json()
-    env["stu1"].post("/api/student/me/path/build")
+    # v2: faculty auto-match, run and publish; the student sees the published course, then accepts it
+    c201 = q(env["db"], "SELECT id FROM courses WHERE code = 'FX201'")
+    assert env["f1"].post(f"/api/courses/{c201}/auto-match", {}).status_code == 201
+    assert env["f1"].post(f"/api/v2/courses/{c201}/run", {}).status_code == 201
+    assert env["f1"].post(f"/api/v2/courses/{c201}/publish", {"all": True}).status_code == 200
+    mine = env["stu1"].get("/api/v2/student/me/recommendations").get_json()["items"]
     d = env["stu1"].get("/api/dashboard/student").get_json()
-    assert d["recommendations"]["recommended"] == len(recs["recommended"])
-    assert d["recommendations"]["top"]["title"] == recs["recommended"][0]["title"]
-    assert d["recommendations"]["top"]["confidence"] == recs["recommended"][0]["confidence"]
-    assert d["path"]["steps"] >= 1 and d["path"]["outdated"] is False
+    assert d["recommendations"]["waiting"] == 1 and d["recommendations"]["accepted"] == 0
+    assert d["recommendations"]["top"]["status"] == "published"
+    assert d["recommendations"]["top"]["title"] == mine[0]["external_title"]
+    assert env["stu1"].post(f"/api/v2/student/me/recommendations/{mine[0]['id']}/accept", {}).status_code == 200
+    d = env["stu1"].get("/api/dashboard/student").get_json()
+    assert d["recommendations"]["accepted"] == 1 and d["recommendations"]["top"]["status"] == "accepted"
 
 
 def test_faculty_dashboard(env):
@@ -86,7 +91,8 @@ def test_admin_dashboard_counts_match_database(env):
     start = (date.today() - timedelta(days=13)).isoformat()
     assert len(d["activity_14_days"]) == 14
     assert sum(a["events"] for a in d["activity_14_days"]) == q(db, "SELECT COUNT(*) FROM activity_log WHERE substr(created_at,1,10) >= ?", start)
-    assert d["paths"]["judged"] == 0 and d["paths"]["feasible_share"] is None
+    assert "paths" not in d
+    assert d["recommendations"]["total"] == q(db, "SELECT COUNT(*) FROM recommendations_v2") == 0
     assert d["matching"]["thresholds"]["calibration"] == "uncalibrated" and d["matching"]["model"]["state"] == "ready"
     assert d["minor_degree"]["status"] == "confirmed" and d["minor_degree"]["rules"] == 3
 
@@ -94,7 +100,7 @@ def test_admin_dashboard_counts_match_database(env):
 def test_dashboards_on_empty_database(app3, admin):
     d = admin.get("/api/dashboard/admin").get_json()
     assert d["academic"]["courses"] == 0 and d["nptel"]["courses"] == 0 and d["syllabi"] == {}
-    assert d["paths"]["feasible_share"] is None
+    assert d["recommendations"] == {"total": 0, "by_status": {}, "students": 0, "created_last_30_days": 0}
     fac = Api(sign_in(app3, "fac1"))
     assert fac.get("/api/dashboard/faculty").status_code == 404          # no faculty profile yet: clear message
     assert Api(sign_in(app3, "stu1")).get("/api/dashboard/student").status_code == 404

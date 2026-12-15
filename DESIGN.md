@@ -353,7 +353,7 @@ Added 2026-12-10 when the spec was adopted (branch `redesign/brand`). The sectio
   2. **Home hero (8.1).** There is no product visual yet: a screenshot of the app would show only the real catalogue and empty states. The hero is text plus the live system status. Categories, featured courses and testimonials are left out: the app has no public catalogue, and there are no approved testimonials.
   3. **Breakpoints.** The spec's 480/768/1024/1280px drive the page gutter, header height, logo size and home-page sections. Rules that must line up with Bootstrap components keep Bootstrap's 576/992px: the side drawer (`offcanvas-lg`) and stacked tables on phones. The grid utility classes in page scripts also keep Bootstrap's breakpoints.
   4. **Compact controls.** Buttons inside table rows use a 36px height on mouse and trackpad screens and 44px on touch screens (`pointer: coarse`). All other controls are 44px or taller.
-- **Checks used** (scripts in `audit/phase4`, `audit/phase5`): axe on every page at 320/360/375/768/1280/1440px and on every tab, menu and dialog; keyboard checks; save-flow, upload and dialog tests on a database copy; Lighthouse.
+- **Checks used** (scripts in `docs/ui-audit/phase4`, `docs/ui-audit/phase5`): axe on every page at 320/360/375/768/1280/1440px and on every tab, menu and dialog; keyboard checks; save-flow, upload and dialog tests on a database copy; Lighthouse.
 
 ### Landing page (index.html), built from the supplied reference (2026-12-10)
 

@@ -51,7 +51,7 @@ It runs entirely on one PC: Flask (Python) serves the pages and a REST API, a si
 6. **Explanations.** Every recommendation lists the matched and unmatched topics, the gaps it closes, prerequisite fit, availability, data freshness and the weight breakdown, and says when data is incomplete.
 7. **Learning path.** The recommended courses are ordered by prerequisite edges (a NetworkX graph; cycles and missing data are reported, edges are never guessed) and fitted to real run dates. Self-paced courses can start any time.
 8. **Minor Degree.** Eligibility is read from rules stored in the database (here the VTU rules: semester 4 or later, CGPA at least 5.0, no backlogs) and computed from the student's grades on the VTU 10-point scale.
-9. **Evaluation and feedback.** Teacher labels, accepts and rejects, and explanation ratings feed an evaluation report (precision/recall/F1, P@5, NDCG@5, path feasibility, Cohen's kappa). A value is withheld when there are too few samples, never estimated.
+9. **Evaluation.** Teacher labels feed an evaluation report (alignment precision/recall/F1, learning-path feasibility, Cohen's kappa between teachers). A value is withheld when there are too few samples, never estimated.
 10. **Security.** Three roles (student, faculty, admin) enforced on the server; CSRF tokens on every change; hashed passwords; rate-limited login; every action in the activity log.
 
 ---
@@ -116,13 +116,13 @@ All demo accounts use the password chosen at build time.
 | Role | Username | Use it to show |
 |---|---|---|
 | Admin | `demo.admin` | Overview, people, catalogue, course matching, recommendations of all subjects, change an accepted course, Minor Degree rules, model and thresholds, evaluation, activity log |
-| Faculty, MCSE331 Introduction to Machine Learning | `akash.desai` (Dr. Akash Desai) | **Main faculty account.** Two approved syllabus versions to compare, classic per-student recommendations with feedback, change requests, an administrator's change |
+| Faculty, MCSE331 Introduction to Machine Learning | `akash.desai` (Dr. Akash Desai) | **Main faculty account.** Two approved syllabus versions to compare, change requests, an administrator's change |
 | Faculty, MCSE332 Deep Learning | `shreya.menon` | A PDF syllabus draft waiting for review ("2027 PDF draft") |
 | Faculty, MCSE333 Cloud Computing | `rahul.shetty` | A scanned PDF whose extraction failed ("Scanned copy") |
 | Faculty, MCSE313 Responsible & Safe AI Systems | `pooja.hegde` | 30 recommendations run but **not yet published** (Publish live) |
 | Faculty, MCSE322 Computer System Optimizations for ML | `deepa.joshi` | Same: proposed, not published |
 | Other faculty | `keerthana.hegde` (MCSE311), `meera.rao` (MCSE312), `spoorthi.patil` (MCSE321), `lakshmi.iyer` (MCSE323), `chetan.naik` (MCSE334) | Their subjects are run and published |
-| Student | `1dl23cs003` Bhavana Iyer | **Main student account.** CGPA 7.3, meets the Minor Degree rules; one accepted course, one change request answered with a new course she accepted; classic recommendations with explanations; a feasible learning path with Jan 2027 runs |
+| Student | `1dl23cs003` Bhavana Iyer | **Main student account.** CGPA 7.3, meets the Minor Degree rules; one accepted course, one change request answered with a new course she accepted; a feasible learning path with Jan 2027 runs |
 | Student | `1dl23cs006` Rohan Bhat | Three published courses waiting for an answer: shows the Accept / Request change pop-up live |
 | Student | `1dl23cs013` Aditi Murthy | Accepted course changed by an administrator, with the reason |
 | Student | `1dl23cs084` Pooja Rao | CGPA 4.43 and 2 backlogs: does not meet the Minor Degree rules |
@@ -186,7 +186,7 @@ Common to every page: a sidebar (collapses into a menu on a phone), a theme swit
 | Teaching | **NPTEL matching** | Pick an approved version, **Run matching**: per topic the closest weekly modules with cosine similarity and band. **Label this match** (Match / Partial / No match). |
 | Teaching | **Compare versions** | Version A vs version B of a syllabus: topics added, removed, reworded, moved unit, unchanged; outcomes and outcome links; NPTEL courses matched in each. |
 | Students | **Competency** | Record one topic score or import many (CSV / Excel template); class summary by topic; a student's mastery per topic, with "Insufficient evidence" where there is none. |
-| Students | **Recommendations** | Per student: **Generate recommendations** (classic, per student across subjects), "Why this course?", the score calculation, **Accept / Reject** with a reason, rate the explanation, build the learning path, see Minor Degree eligibility. |
+| Students | **Student page** | Per student: subjects with their published and accepted courses, record, topics, the learning path (worked out from the accepted courses) and Minor Degree eligibility. |
 | Data | **Prerequisites** | Add or remove prerequisite edges (course or catalogue course, with the source of the information); **Graph check** for cycles and missing data. |
 | Data | **Knowledge graph** | Same explorer as the admin's. |
 | Data | **Evaluation** | Matching F1 against labels, P@5 and NDCG@5 of recommendations, learning-path feasibility, explanation ratings, acceptance rate, kappa between teachers. Values with too few samples are withheld. |
@@ -255,7 +255,7 @@ Still `akash.desai`.
 As `akash.desai`:
 
 1. **Competency**, MCSE331: class summary by topic; open Bhavana Iyer: mastery per topic, gaps below 0.6.
-2. **Recommendations**, student Bhavana Iyer: the recommended courses with **Why this course?**: matched topics, gap topics covered, prerequisite fit, availability (run dates), data freshness and the **weight breakdown** that adds up to the score. Show the accept / reject feedback and the explanation rating.
+2. **Run & publish**, MCSE331: open **Why** on Bhavana Iyer's course: the six reasons (topic match, gap coverage, prerequisite readiness, video match, trend urgency, teacher priority), their weights and the points each one adds to the score.
 3. **Prerequisites**: the 5 edges (marked as the teacher's judgement), **Graph check**.
 
 *Proves:* recommendations are explained by real computed factors, scores are heuristic weights (not probabilities), prerequisites are explicit edges.
@@ -270,7 +270,7 @@ Sign in as `1dl23cs006` (Rohan Bhat).
 Sign in as `1dl23cs003` (Bhavana Iyer).
 
 3. **Subjects**: MCSE311 accepted; MCSE331 shows her change request and the new course (MIT *Machine Learning*) she accepted in round 2.
-4. **Courses**: the classic recommendations with full explanation; rate one.
+4. **Why this course fits me** on her accepted course: the six reasons, one sentence each.
 5. **Path**: Feasible, courses ordered by prerequisites, Jan 2027 runs, and self-paced MIT courses "start any time".
 
 Optional: `1dl23cs013` (Aditi Murthy) shows "Set by an administrator" with the HOD's reason; `1dl23cs033` (Riya Prasad) shows a path that is not feasible as recorded, with the reason.
@@ -287,7 +287,7 @@ Optional: `1dl23cs013` (Aditi Murthy) shows "Set by an administrator" with the H
 
 ### 8. Evaluation (2 min)
 
-As `akash.desai` or the admin, **Evaluation**. On the demo data it shows roughly: matching F1 0.47 on 171 labelled pairs, P@5 0.53 and NDCG@5 1.0 over 10 runs, path feasibility 90 percent, explanation ratings mean 4.2 (20 ratings), teacher acceptance 46 percent, teacher agreement kappa 0.53 (feedback) and 0.68 (labels).
+As `akash.desai` or the admin, **Evaluation**: alignment precision, recall and F1 on the teacher-labelled pairs, learning-path feasibility over students with published or accepted courses, and teacher agreement (kappa) on the labels. Exact values depend on the build.
 
 Say clearly: these numbers come from **synthetic** teacher judgements, so they show that the evaluation works, not how good the model is. Values with too few samples are withheld.
 
@@ -296,7 +296,7 @@ Then **Matching & model**: **Evaluate active thresholds** recomputes precision, 
 ### 9. Optional live extras
 
 - **Multimodal AI** (admin): upload a short transcript you wrote (.txt, .srt, .vtt or .pdf) for a course's intro video and analyse it; a recommendation run after that can use the "video match" reason for that course.
-- **Run & publish > Retrain** (teacher): trains the learned ranker on the recorded accept / change / decline decisions (the demo has enough: at least 30 decisions in 5 groups) and shows its check; recommendations can then use it.
+- **Advanced > Settings** (admin): change the weight of one of the six reasons, rerun recommendations for a subject and compare the order.
 - **CSV / Excel import**: check `database/demo/data/import_past_courses.csv` (it is already imported, so the check reports existing rows).
 - **Knowledge graph**: find "MCSE331" and explore two steps.
 - Resize the browser to phone width: the sidebar becomes a menu and tables scroll.
@@ -316,7 +316,7 @@ Then **Matching & model**: **Evaluate active thresholds** recomputes precision, 
 
 - *Is the similarity score a probability that the courses are equivalent?* No. It is cosine similarity between embeddings, used as evidence. Bands are calibrated against teacher labels.
 - *Can a student with high marks but no topic data get a mastery score?* No. The app shows "Insufficient evidence".
-- *Does feedback change the model?* Only when an admin creates a weight set from feedback (with a minimum sample size) or a teacher retrains the ranker; otherwise feedback is stored for evaluation.
+- *Does feedback change the model?* No. Student and teacher decisions are stored and used for evaluation; the ranking uses the fixed weights set under Advanced.
 - *What if the model is missing?* The status page says so, matching is disabled with a clear message, and `docs/OFFLINE_MODEL.md` explains the offline install.
 - *Where are the Minor Degree thresholds from?* The VTU rule set stored in the database (Minor Degree rules page), with its source and status.
 - *Can the demo damage the real data?* No. It is a separate file; the builder refuses to write to the real database path, and `--from-real` only reads it.
