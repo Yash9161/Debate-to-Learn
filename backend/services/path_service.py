@@ -4,7 +4,7 @@ Steps: the external courses the student accepted or still has to answer (publish
 NPTEL prerequisites (ancestors in the prerequisite graph, entered by people and never guessed). Institutional-course
 and topic prerequisites cannot be steps of an NPTEL path; they become blockers (course not completed / topic is a gap)
 or unknowns (no evidence). Nothing is stored: the path always matches the current recommendations, so it can never be
-out of date. The v1 stored paths are kept untouched in legacy_learning_paths (migration 026).
+out of date. The v1 stored paths are kept untouched in legacy_learning_paths (migration 027).
 """
 from __future__ import annotations
 

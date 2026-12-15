@@ -5,7 +5,7 @@ below its minimum sample; nothing is filled in or estimated. Metrics describe th
 system against faculty judgements; they are not probabilities.
 
 The v1 sections (ranking metrics from v1 faculty feedback and v1 explanation ratings) were removed
-with the v1 engine (migration 026); their data is kept in the legacy_* tables. Relevance labels, baselines and the
+with the v1 engine (migration 027); their data is kept in the legacy_* tables. Relevance labels, baselines and the
 v2 ranking metrics come back in the research phase of the master plan.
 """
 from __future__ import annotations

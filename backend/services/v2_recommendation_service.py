@@ -457,7 +457,7 @@ def why(conn, rec_id: int, *, user) -> dict:
     f, ev = rec["features"], rec["evidence"]
     ranked = ev.get("ranked_by") or {"method": "fixed_weights"}
     note = None
-    if ranked.get("method") == "learned":   # rows ranked by the retired LightGBM model (removed in migration 026)
+    if ranked.get("method") == "learned":   # rows ranked by the retired LightGBM model (removed in migration 027)
         note = "Ranked by a learned model that has been retired; showing the fixed-weight breakdown instead."
     w = kb_service.weights(conn)
     present = [k for k in feat.FEATURES if f.get(k) is not None]

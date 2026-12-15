@@ -273,7 +273,7 @@ def test_default_config_is_honest(conn):
 
     keys = {r[0] for r in conn.execute("SELECT key FROM config_settings")}
     assert {"competency.min_assessments_per_topic", "v2.weight.gap_coverage"} <= keys
-    # settings of the retired v1 engine, v1 feedback learning and the LightGBM ranker are gone (migration 026)
+    # settings of the retired v1 engine, v1 feedback learning and the LightGBM ranker are gone (migration 027)
     assert not {k for k in keys if k.startswith(("recommendation.", "feedback.", "v2.ranker."))}
 
 
@@ -288,10 +288,10 @@ def test_discover_baseline_first():
     assert [m.version for m in migrations] == sorted(m.version for m in migrations)
 
 
-# ---------------------------------------------------------------- 026: v1 engine retired, records kept
+# ---------------------------------------------------------------- 027: v1 engine retired, records kept
 def test_retiring_v1_keeps_every_record(tmp_path, world):
     path = tmp_path / "old.db"
-    apply_migrations(path, [m for m in discover() if m.version < "026"])
+    apply_migrations(path, [m for m in discover() if m.version < "027"])
     c = connect(path)
     world.build(c, "fixture-pass-123")
     sid = c.execute("SELECT id FROM students LIMIT 1").fetchone()[0]
@@ -312,7 +312,7 @@ def test_retiring_v1_keeps_every_record(tmp_path, world):
               "n_groups) VALUES ('lightgbm', '[]', 'model', 0, 0, 0, 0)")
     c.commit()
     c.close()
-    assert apply_migrations(path) == ["026_retire_v1_engine"]
+    assert apply_migrations(path) == ["027_retire_v1_engine"]
     c = connect(path)
     names = {r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
     for old in ("recommendation_runs", "recommendations", "recommendation_feedback", "explanation_ratings",

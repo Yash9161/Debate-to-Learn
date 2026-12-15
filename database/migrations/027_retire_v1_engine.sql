@@ -1,4 +1,4 @@
--- 026_retire_v1_engine: the v1 recommendation engine, v1 feedback learning and the LightGBM learned ranker are removed
+-- 027_retire_v1_engine: the v1 recommendation engine, v1 feedback learning and the LightGBM learned ranker are removed
 -- from the app (master plan, phase A). The v2 six-factor engine (recommendations_v2) is the only engine.
 --
 -- No record is deleted: every v1 table is renamed legacy_* and kept read-only by convention (nothing in the app writes

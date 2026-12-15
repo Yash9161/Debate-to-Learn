@@ -89,7 +89,7 @@ def create_app(config: Config | None = None) -> Flask:
         normalized = posixpath.normpath(filename).lower()
         if normalized.startswith(("api/", "..")) or normalized == "api":
             abort(404)
-        if normalized in RETIRED_PAGES:                 # pages of the removed v1 engine (migration 026)
+        if normalized in RETIRED_PAGES:                 # pages of the removed v1 engine (migration 027)
             return redirect(RETIRED_PAGES[normalized])
         top = normalized.split("/", 1)[0]
         if top in ROLE_PAGE_DIRS:

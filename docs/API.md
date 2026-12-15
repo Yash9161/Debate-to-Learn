@@ -168,7 +168,7 @@ check refuses an edge that would create a cycle.
 The v1 recommendation engine (`/api/student/me/recommendations`, `/api/students/<id>/recommendations[/run|/feedback]`,
 `/api/recommendations/<id>/explanation|explanation-rating|feedback`, `/api/student(s)/.../why-not/<id>`,
 `/api/student(s)/.../path[/build]`, `/api/config/weights[...]`) was removed in December 2026 (master plan, phase A).
-Its records are kept in the `legacy_*` tables (migration 026). Recommendations, "why this course" and the learning path
+Its records are kept in the `legacy_*` tables (migration 027). Recommendations, "why this course" and the learning path
 are now under `/api/v2` (below).
 
 | Method | Path | Access |

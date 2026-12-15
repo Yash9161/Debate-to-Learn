@@ -28,7 +28,7 @@ def env(db_path, world):
 
 
 def test_v1_learning_path_routes_are_gone(env):
-    """Learning paths were built from v1 recommendation runs; both were retired (migration 026)."""
+    """Learning paths were built from v1 recommendation runs; both were retired (migration 027)."""
     assert env["stu1"].get("/api/student/me/path").status_code == 404
     assert env["stu1"].post("/api/student/me/path/build").status_code in (404, 405)
     assert env["f1"].get(f"/api/students/{env['s1']}/path").status_code == 404

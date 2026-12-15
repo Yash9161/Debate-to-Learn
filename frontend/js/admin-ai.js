@@ -104,7 +104,7 @@ DLE.initShell("admin").then(async () => {
     loadThresholds();
   });
 
-  // The v1 weight sets and v1 feedback-based weight updates were removed with the v1 engine (migration 026).
+  // The v1 weight sets and v1 feedback-based weight updates were removed with the v1 engine (migration 027).
   // The six v2 ranking weights are edited under Advanced → Settings.
   page.append(el("p", { class: "small text-secondary" }, "Ranking weights for the six reasons are under ",
     el("a", { href: "/admin/advanced.html" }, "Advanced settings"), "."));

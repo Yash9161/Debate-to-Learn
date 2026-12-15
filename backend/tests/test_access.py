@@ -95,7 +95,7 @@ def test_faculty_gains_access_once_student_enrols(env, route):
                                    "/api/students/{sid}/path", "/api/students/{sid}/path/build",
                                    "/api/students/{sid}/why-not/1", "/api/student/me/recommendations"])
 def test_v1_student_routes_are_gone(env, route):
-    """The v1 engine was removed (migration 026); v2 lives under /api/v2."""
+    """The v1 engine was removed (migration 027); v2 lives under /api/v2."""
     for who in ("f1", "f2"):
         assert env[who].get(route.format(sid=env["s1"])).status_code in (404, 405)
         assert env[who].post(route.format(sid=env["s1"]), {}).status_code in (404, 405)
