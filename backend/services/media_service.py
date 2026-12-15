@@ -188,7 +188,9 @@ def youtube_snippet(video_id: str, api_key: str, opener) -> dict:
     return {"title": sn.get("title"), "description": sn.get("description"), "thumbnail_url": best}
 
 
-def add_youtube(conn, course_id: int, value: str, *, user: dict, api_key: str, opener, upload_root: Path) -> int:
+def add_youtube(conn, course_id: int, value: str, *, user: dict, api_key: str, opener, upload_root: Path,
+                found_on: str | None = None) -> int:
+    """Link a YouTube video's details. found_on is the NPTEL course page the id was read from, if any."""
     _course(conn, course_id)
     vid = parse_youtube_id(value)
     if conn.execute("SELECT 1 FROM course_media WHERE course_id = ? AND youtube_video_id = ?", (course_id, vid)).fetchone():
@@ -211,13 +213,19 @@ def add_youtube(conn, course_id: int, value: str, *, user: dict, api_key: str, o
             "source_url": f"https://www.youtube.com/watch?v={vid}", "title": (sn["title"] or "")[:300] or None,
             "description": (sn["description"] or "")[:5000] or None, "stored_path": rel, "mime_type": "jpg" if rel else None,
             "created_by": user["id"]})
+        details = {"media_id": mid, "video_id": vid}
+        if found_on:
+            details["found_on"] = found_on
         log_event(conn, "media_youtube_linked", user_id=user["id"], entity_type="nptel_course", entity_id=course_id,
-                  details={"media_id": mid, "video_id": vid})
+                  details=details)
     return mid
 
 
-def find_on_nptel(conn, course_id: int, *, user: dict, fetcher: PoliteFetcher) -> int:
-    """Read the course page and its first lesson page on nptel.ac.in; store the published intro MP4 link."""
+def find_on_nptel(conn, course_id: int, *, user: dict, fetcher: PoliteFetcher, api_key: str = "",
+                  opener=None, upload_root: Path | None = None) -> int:
+    """Read the course page and its first lesson page on nptel.ac.in; store the published intro MP4 link.
+    Many NPTEL courses publish their introduction only on YouTube (no MP4). Then the YouTube id that the
+    course page itself names is linked through the official YouTube Data API (title, description, thumbnail)."""
     c = _course(conn, course_id)
     url = c["url"] or ""
     if not url.startswith(catalog_parsers.NPTEL_BASE + "/courses/"):
@@ -231,7 +239,14 @@ def find_on_nptel(conn, course_id: int, *, user: dict, fetcher: PoliteFetcher) -
         raise ServiceError("fetch_failed", f"NPTEL could not be read: {exc.reason}.", 502) from None
     mp4 = lesson["mp4_url"] if lesson else None
     if not mp4:
-        raise ServiceError("not_found", "NPTEL does not publish a video file for this course's first lecture.", 404)
+        yt_only = intro["youtube_id"] or (lesson or {}).get("youtube_id")
+        if not yt_only:
+            raise ServiceError("not_found", "NPTEL does not publish a video for this course's introduction.", 404)
+        if not api_key:
+            raise ServiceError("not_configured", "NPTEL publishes this course's introduction only on YouTube. Set "
+                               "YOUTUBE_API_KEY in .env (see docs/INSTALL.md) to link its details.", 409)
+        return add_youtube(conn, course_id, yt_only, user=user, api_key=api_key, opener=opener,
+                           upload_root=upload_root, found_on=url)
     if not fetcher.allowed(mp4):
         raise ServiceError("disallowed", "The NPTEL media server's robots.txt does not allow reading this video.", 409)
     yt = intro["youtube_id"] or (lesson or {}).get("youtube_id")

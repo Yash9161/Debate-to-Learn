@@ -191,7 +191,7 @@ DLE.initShell("admin").then(() => {
     });
     out.append(
       el("div", { class: "col-lg-4" }, el("div", { class: "mm-media h-100" }, el("div", { class: "fw-semibold small mb-1" }, "1. From NPTEL's website"),
-        el("p", { class: "small text-secondary" }, "Reads the course page, finds the first lecture and stores the link to the video NPTEL publishes (robots.txt is checked)."), findMsg, find)),
+        el("p", { class: "small text-secondary" }, "Reads the course page and stores the intro video NPTEL publishes (robots.txt is checked). If NPTEL publishes it only on YouTube, its YouTube details are added instead."), findMsg, find)),
       el("div", { class: "col-lg-4" }, el("div", { class: "mm-media h-100" }, el("div", { class: "fw-semibold small mb-1" }, "2. Upload a file"), upForm)),
       el("div", { class: "col-lg-4" }, el("div", { class: "mm-media h-100" }, el("div", { class: "fw-semibold small mb-1" }, "3. YouTube details"), ytForm)));
     return out;

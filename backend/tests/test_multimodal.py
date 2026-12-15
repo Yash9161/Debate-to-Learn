@@ -487,3 +487,63 @@ def test_service_validation_helpers():
     with pytest.raises(Exception):
         media_service.resolve_stored(media_service.Path("/tmp/x"), "../../etc/passwd")
 
+
+
+# NPTEL course whose introduction is published only on YouTube (no MP4), as on nptel.ac.in/courses/106105218.
+YT_ONLY_COURSE_HTML = ('<html><button class="cvid" type="button" data-yt="w9BSk8MGOGM" '
+                       'aria-label="Play course introduction video"></button>'
+                       '<a class="lec" href="/courses/101101001/lesson/1"><span>Lecture 1</span></a></html>')
+YT_ONLY_LESSON_HTML = '<html><astro-island props="{&quot;youtubeId&quot;:[0,&quot;ilHPCbkZLV4&quot;]}"></astro-island></html>'
+
+
+def test_find_on_nptel_youtube_only_links_details(env, db_path):
+    a, n1 = env["admin"], env["n1"]
+    url = "https://nptel.ac.in/courses/101101001"
+    _set_url(db_path, n1, url)
+    env["models"]["fetcher"] = FakeFetcher({url: YT_ONLY_COURSE_HTML,
+                                            "https://nptel.ac.in/courses/101101001/lesson/1": YT_ONLY_LESSON_HTML})
+    calls = []
+    env["models"]["opener"] = _yt_opener(calls)
+    r = a.post(f"/api/media/courses/{n1}/find-on-nptel")
+    assert r.status_code == 201, r.get_json()
+    it = r.get_json()["item"]
+    # the course page's own intro video, not lecture 1
+    assert it["kind"] == "youtube" and it["source"] == "youtube_api" and it["youtube_video_id"] == "w9BSk8MGOGM"
+    assert it["title"] == "Graphs and traversals: introduction"
+    assert "id=w9BSk8MGOGM" in calls[0]
+    assert a.post(f"/api/media/courses/{n1}/find-on-nptel").status_code == 409          # already linked
+    c = connect(db_path)
+    log = c.execute("SELECT details_json FROM activity_log WHERE action = 'media_youtube_linked'").fetchone()
+    assert log and url in log[0]
+    c.close()
+    # the linked details can be analysed like any YouTube item
+    r = a.post(f"/api/media/{it['id']}/analyse")
+    assert r.status_code in (200, 201), r.get_json()
+
+
+def test_find_on_nptel_youtube_only_without_key(db_path, world):
+    c = connect(db_path)
+    world.build(c, SPW)
+    n1 = c.execute("SELECT id FROM nptel_courses LIMIT 1").fetchone()[0]
+    c.execute("UPDATE nptel_courses SET url = 'https://nptel.ac.in/courses/101101001' WHERE id = ?", (n1,))
+    c.commit()
+    c.close()
+    fetcher = FakeFetcher({"https://nptel.ac.in/courses/101101001": YT_ONLY_COURSE_HTML,
+                           "https://nptel.ac.in/courses/101101001/lesson/1": YT_ONLY_LESSON_HTML})
+    app = make_app(db_path, EMBEDDER=FakeEmbedder(), YOUTUBE_API_KEY="", MEDIA_FETCHER_FACTORY=lambda: fetcher)
+    a = Api(sign_in(app, "fx_admin", SPW))
+    r = a.post(f"/api/media/courses/{n1}/find-on-nptel")
+    assert r.status_code == 409 and "YOUTUBE_API_KEY" in r.get_json()["error"]
+    c = connect(db_path)
+    assert c.execute("SELECT COUNT(*) FROM course_media").fetchone()[0] == 0
+    c.close()
+
+
+def test_find_on_nptel_no_video_at_all(env, db_path):
+    a, n1 = env["admin"], env["n1"]
+    url = "https://nptel.ac.in/courses/101101001"
+    _set_url(db_path, n1, url)
+    env["models"]["fetcher"] = FakeFetcher({url: '<a class="lec" href="/courses/101101001/lesson/1"><span>L1</span></a>',
+                                            "https://nptel.ac.in/courses/101101001/lesson/1": "<html>nothing</html>"})
+    r = a.post(f"/api/media/courses/{n1}/find-on-nptel")
+    assert r.status_code in (404, 502)                                                   # nothing invented

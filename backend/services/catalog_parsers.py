@@ -206,7 +206,7 @@ def parse_nptel_intro(page: str) -> dict:
         if yt and _YT_ID.match(yt.group(1)):
             out["youtube_id"] = yt.group(1)
         label = re.search(r'aria-label="(?:Play lecture:\s*)?([^"]*)"', tag)
-        if label and label.group(1).strip():
+        if label and label.group(1).strip() and not label.group(1).lower().startswith("play "):
             out["title"] = html_lib.unescape(label.group(1)).strip()[:300]
     if first:
         out["lesson_url"] = NPTEL_BASE + first.group(1)

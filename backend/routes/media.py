@@ -92,7 +92,9 @@ def youtube(course_id: int):
 @role_required("admin")
 def find_on_nptel(course_id: int):
     conn = get_db()
-    mid = media_service.find_on_nptel(conn, course_id, user=g.user, fetcher=_fetcher(conn))
+    mid = media_service.find_on_nptel(conn, course_id, user=g.user, fetcher=_fetcher(conn),
+                                      api_key=current_app.config.get("YOUTUBE_API_KEY") or "",
+                                      opener=_youtube_opener(), upload_root=_upload_root())
     return jsonify({"id": mid, "item": media_service.item(conn, mid)}), 201
 
 
