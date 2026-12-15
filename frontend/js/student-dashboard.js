@@ -47,10 +47,10 @@
         d.record.cgpa === null ? d.record.cgpa_reason : `${d.record.credits_earned} credits earned`, { muted: d.record.cgpa === null }),
       statCard("Topic gaps", String(d.competency.gap), `${d.competency.met} met · ${d.competency.insufficient} without evidence`),
       statCard("Recommended courses", String(rec.recommended), rec.generated_at ? `Updated ${DLE.when(rec.generated_at, { time: false })}` : "Not generated yet"),
-      statCard("Honours", HON[d.honours.status] + (d.honours.provisional ? " (provisional)" : ""),
+      statCard("Minor Degree", HON[d.minor_degree.status] + (d.minor_degree.provisional ? " (provisional)" : ""),
         d.path ? `Learning path: ${PATH[d.path.status]}${d.path.outdated ? " (outdated)" : ""}` : "No learning path yet", { muted: true }));
     // make each figure lead to its section
-    const targets = ["record", "competency", "courses", "honours"];
+    const targets = ["record", "competency", "courses", "minor-degree"];
     [...figures.children].forEach((col, i) => col.querySelector(".stat-card").append(link("Details", go, targets[i])));
     box.replaceChildren(
       nextStep(d, go),

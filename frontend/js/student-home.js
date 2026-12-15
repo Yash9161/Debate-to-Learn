@@ -1,4 +1,4 @@
-// Student page: one page in sections (Overview, Subjects, Record, Topics, Courses, Path, Honours).
+// Student page: one page in sections (Overview, Subjects, Record, Topics, Courses, Path, Minor Degree).
 // Phones get a fixed bottom tab bar; wider screens a tab strip. Each section loads when first opened,
 // and the open section is kept in the URL hash (#courses) so reloads and links land on it.
 DLE.initShell("student").then(() => {
@@ -49,8 +49,8 @@ DLE.initShell("student").then(() => {
         pathReload = loader(box, "/api/student/me/path", show);
         return pathReload();
       } },
-    { id: "honours", label: "Honours", icon: "graduation-cap", title: "B.E. Honours eligibility",
-      render: (box) => loader(box, "/api/student/me/honours", (d) => DLE.renderHonours(box, d))() },
+    { id: "minor-degree", label: "Minor Degree", icon: "graduation-cap", title: "Minor Degree eligibility",
+      render: (box) => loader(box, "/api/student/me/minor-degree", (d) => DLE.renderMinorDegree(box, d))() },
   ];
 
   // bottom tab bar (phones)

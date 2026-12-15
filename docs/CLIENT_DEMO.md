@@ -40,7 +40,7 @@ The demo password is the one you chose when the copy was built (the `PW` value n
 - **The first recommended course is an MIT OpenCourseWare course** (the page heading says "NPTEL courses"). Say "NPTEL and MIT OpenCourseWare courses" out loud; the catalogue holds both.
 - **The learning path is "infeasible"**: the collected courses have no run dates, and the app flags unknown dates instead of guessing. Skip the **Path** tab or explain this honestly.
 - **Do not click "Run matching" live:** the first run over the whole catalogue took 13 minutes. It has already been run on the demo copy.
-- **Do not show:** the **Users** page (emails), the **Activity log** (IP addresses), the **Honours** tab (its rules are "Awaiting institutional confirmation" because no institution rules are entered).
+- **Do not show:** the **Users** page (emails), the **Activity log** (IP addresses), the **Minor Degree** tab (its rules are "Awaiting institutional confirmation" because no institution rules are entered).
 - **Feedback you save during the demo stays in the demo copy.** To restore it, rebuild the copy (section 5).
 - **Sign-in is rate-limited:** do not mistype passwords repeatedly.
 - **Browser:** use Chrome at 100% zoom, a window of at least 1280 px wide, bookmarks bar hidden, notifications off (Windows Focus assist).

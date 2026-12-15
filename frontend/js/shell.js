@@ -8,7 +8,7 @@
     admin: [
       ["Overview", [["Overview", "/admin/index.html", "layout-dashboard"]]],
       ["People", [["Users", "/admin/users.html", "users"], ["Faculty", "/admin/faculty.html", "user"], ["Students", "/admin/students.html", "graduation-cap"]]],
-      ["Academics", [["Institution", "/admin/institution.html", "building-2"], ["Courses", "/admin/courses.html", "book-marked"], ["Course matching", "/admin/course-matches.html", "sparkles"], ["Recommendations", "/admin/recommendations-v2.html", "target"], ["Honours rules", "/admin/honours.html", "circle-check"]]],
+      ["Academics", [["Institution", "/admin/institution.html", "building-2"], ["Courses", "/admin/courses.html", "book-marked"], ["Course matching", "/admin/course-matches.html", "sparkles"], ["Recommendations", "/admin/recommendations-v2.html", "target"], ["Minor Degree rules", "/admin/minor-degree.html", "circle-check"]]],
       ["Data", [["Courses (NPTEL & free)", "/admin/nptel.html", "library"], ["Course catalogue", "/admin/catalog.html", "cloud-download"], ["CSV / Excel import", "/admin/import.html", "upload"]]],
       ["Advanced", [["Settings", "/admin/advanced.html", "sliders-horizontal"], ["Matching & model", "/admin/ai.html", "cpu"], ["Multimodal AI", "/admin/multimodal.html", "video"], ["Knowledge graph", "/admin/kg.html", "network"], ["Evaluation", "/admin/evaluation.html", "chart-column"]]],
     ],
