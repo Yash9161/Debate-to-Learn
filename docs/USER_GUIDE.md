@@ -22,7 +22,7 @@ Things to know before you start:
 | Courses (NPTEL & free) | All courses: entered by hand, imported, or collected automatically. Filter by provider or status, add weekly modules and run dates, mark a course verified with the date you checked its official page, or hide a course so it is never recommended. |
 | Course catalogue | Collects courses automatically from NPTEL and MIT OpenCourseWare (the sites whose rules allow it; the page lists the others and why they are not used). Collection runs on a schedule while the app is open and with **Collect now**; it reads about one page per second, so a first full collection takes one to two hours in the background. **Stop** pauses it; the rest is collected next time. |
 | Matching & model | Embedding model status (and the offline install path if it is missing), similarity thresholds, threshold evaluation against faculty labels, recommendation weight sets, and **Faculty feedback and weight updates**. |
-| Honours rules | Enter the institution's Honours criteria from the official document and confirm the set. Until then, students see "Awaiting institutional confirmation". |
+| Minor Degree rules | Enter the institution's Minor Degree criteria from the official document and confirm the set. Until then, students see "Awaiting institutional confirmation". |
 | Evaluation | The evaluation report (see below). |
 | Activity log | On the dashboard page: every sign-in and data change, with user, time and IP. |
 
@@ -37,7 +37,7 @@ Things to know before you start:
 | NPTEL matching | Run matching for an approved version, see the top matches per topic with their band, and label matches as match / partial / no match. Labels are the ground truth for evaluation. |
 | Competency | Record topic-level assessment marks (or import them), and see the class summary per topic. Grades and CGPA are never used as evidence. |
 | Compare versions | Pick a course and two versions to see unchanged, moved, reworded, added and removed topics, outcome changes and NPTEL mapping changes. Comparing never changes either version. |
-| Recommendations | Pick a student: their recommendations with explanations, learning path and Honours result. Open **Faculty feedback** on a course to accept, reject or correct it (a reason is required to reject or correct). You can also rate an explanation from 1 to 5. |
+| Recommendations | Pick a student: their recommendations with explanations, learning path and Minor Degree result. Open **Faculty feedback** on a course to accept, reject or correct it (a reason is required to reject or correct). You can also rate an explanation from 1 to 5. |
 | Prerequisites | Add prerequisite links; links that would create a cycle are refused with the cycle shown. |
 | Knowledge graph | Explore courses, topics, outcomes and NPTEL matches as a graph. |
 | Evaluation | The evaluation report (read-only). |
@@ -45,12 +45,12 @@ Things to know before you start:
 ## Student
 
 The student has one page, **My records**:
-- **Dashboard:** CGPA, topic gaps, recommended courses, Honours status and learning path at a glance.
+- **Dashboard:** CGPA, topic gaps, recommended courses, Minor Degree status and learning path at a glance.
 - **Academic record:** courses, grades, CGPA and how it is calculated.
 - **Topic competency:** met, gap or insufficient evidence for each topic.
 - **Recommended NPTEL courses:** press **Explain this recommendation** for the reasons, weight breakdown, confidence and data used, then rate how useful the explanation was. **Why not?** explains why another course was not recommended.
 - **Learning path:** the recommended courses in prerequisite order, with run dates where known.
-- **B.E. Honours eligibility:** rule by rule; advisory only.
+- **Minor Degree eligibility:** rule by rule; advisory only.
 
 ## The evaluation report
 
@@ -70,7 +70,7 @@ A fuller script with talking points and likely questions is in `docs/DEMO_SCRIPT
 
 1. Sign in as the administrator: show the dashboard and the activity log.
 2. Sign in as a faculty member: on **Syllabi**, open an approved version; on **NPTEL matching**, show the matches and bands.
-3. On **Competency**, show the class summary. On **Recommendations**, pick a student and open **Explain this recommendation**, then the learning path and Honours result.
+3. On **Competency**, show the class summary. On **Recommendations**, pick a student and open **Explain this recommendation**, then the learning path and Minor Degree result.
 4. Give feedback on the recommended course and rate the explanation.
 5. On **Compare versions**, compare two versions of one course (create one with **Revise** first if needed).
 6. Sign in as a student: show the dashboard, the explanation and "Why not?".

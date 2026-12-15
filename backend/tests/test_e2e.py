@@ -98,7 +98,7 @@ def test_demo_flow(db_path, world):
     # 7. learning path and Honours (placeholder rules -> not determined, never invented)
     path = stu.post("/api/student/me/path/build").get_json()["path"]
     assert path["status"] in ("feasible", "feasible_with_unknowns", "infeasible")
-    hon = stu.get("/api/student/me/honours").get_json()
+    hon = stu.get("/api/student/me/minor-degree").get_json()
     assert "Awaiting institutional confirmation" in str(hon)
 
     # 8. faculty feedback; with the default settings it is stored for evaluation only

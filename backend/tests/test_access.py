@@ -17,7 +17,7 @@ STUDENT_ROUTES = [
     "/api/students/{sid}/competency",
     "/api/students/{sid}/recommendations",
     "/api/students/{sid}/recommendations/feedback",
-    "/api/students/{sid}/honours",
+    "/api/students/{sid}/minor-degree",
     "/api/students/{sid}/path",
 ]
 

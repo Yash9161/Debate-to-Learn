@@ -1,11 +1,11 @@
-"""Explanations, why-not, and Honours eligibility / rule management."""
+"""Explanations, why-not, and Minor Degree eligibility / rule management."""
 from __future__ import annotations
 
 from flask import Blueprint, g, jsonify
 
 from backend.database.db import get_db
 from backend.models import academic
-from backend.services import access, evaluation_service, explanation_service, honours_service
+from backend.services import access, evaluation_service, explanation_service, minor_degree_service
 from backend.services.errors import not_found
 from backend.utils.security import login_required, role_required
 from backend.utils.validation import json_body
@@ -43,66 +43,66 @@ def why_not(student_id: int, nptel_id: int):
     return jsonify(explanation_service.why_not(get_db(), student_id, nptel_id, viewer=g.user))
 
 
-# ---------------------------------------------------------------- Honours
-@bp.get("/student/me/honours")
+# ---------------------------------------------------------------- Minor Degree
+@bp.get("/student/me/minor-degree")
 @role_required("student")
-def my_honours():
+def my_minor_degree():
     conn = get_db()
-    return jsonify(honours_service.evaluate(conn, _my_student_id(conn)))
+    return jsonify(minor_degree_service.evaluate(conn, _my_student_id(conn)))
 
 
-@bp.get("/students/<int:student_id>/honours")
+@bp.get("/students/<int:student_id>/minor-degree")
 @role_required("faculty", "admin")
-def student_honours(student_id: int):
+def student_minor_degree(student_id: int):
     conn = get_db()
     access.require_student(conn, g.user, student_id)
-    return jsonify(honours_service.evaluate(conn, student_id))
+    return jsonify(minor_degree_service.evaluate(conn, student_id))
 
 
-@bp.get("/honours/sets")
+@bp.get("/minor-degree/sets")
 @role_required("faculty", "admin")
-def honours_sets():
-    return jsonify({"items": honours_service.list_sets(get_db()), "criteria": honours_service.CRITERIA,
-                    "operators": list(honours_service.OPS)})
+def minor_degree_sets():
+    return jsonify({"items": minor_degree_service.list_sets(get_db()), "criteria": minor_degree_service.CRITERIA,
+                    "operators": list(minor_degree_service.OPS)})
 
 
-@bp.post("/honours/sets")
+@bp.post("/minor-degree/sets")
 @role_required("admin")
-def honours_set_create():
-    sid = honours_service.create_set(get_db(), json_body(), user_id=g.user["id"])
-    return jsonify({"id": sid, "items": honours_service.list_sets(get_db())}), 201
+def minor_degree_set_create():
+    sid = minor_degree_service.create_set(get_db(), json_body(), user_id=g.user["id"])
+    return jsonify({"id": sid, "items": minor_degree_service.list_sets(get_db())}), 201
 
 
-@bp.post("/honours/sets/<int:set_id>/rules")
+@bp.post("/minor-degree/sets/<int:set_id>/rules")
 @role_required("admin")
-def honours_rule_add(set_id: int):
-    honours_service.add_rule(get_db(), set_id, json_body(), user_id=g.user["id"])
-    return jsonify({"items": honours_service.list_sets(get_db())}), 201
+def minor_degree_rule_add(set_id: int):
+    minor_degree_service.add_rule(get_db(), set_id, json_body(), user_id=g.user["id"])
+    return jsonify({"items": minor_degree_service.list_sets(get_db())}), 201
 
 
-@bp.delete("/honours/rules/<int:rule_id>")
+@bp.delete("/minor-degree/rules/<int:rule_id>")
 @role_required("admin")
-def honours_rule_delete(rule_id: int):
-    honours_service.delete_rule(get_db(), rule_id, user_id=g.user["id"])
-    return jsonify({"items": honours_service.list_sets(get_db())})
+def minor_degree_rule_delete(rule_id: int):
+    minor_degree_service.delete_rule(get_db(), rule_id, user_id=g.user["id"])
+    return jsonify({"items": minor_degree_service.list_sets(get_db())})
 
 
-@bp.post("/honours/sets/<int:set_id>/confirm")
+@bp.post("/minor-degree/sets/<int:set_id>/confirm")
 @role_required("admin")
-def honours_set_confirm(set_id: int):
-    honours_service.confirm_set(get_db(), set_id, json_body(), user_id=g.user["id"])
-    return jsonify({"items": honours_service.list_sets(get_db())})
+def minor_degree_set_confirm(set_id: int):
+    minor_degree_service.confirm_set(get_db(), set_id, json_body(), user_id=g.user["id"])
+    return jsonify({"items": minor_degree_service.list_sets(get_db())})
 
 
-@bp.post("/honours/sets/<int:set_id>/activate")
+@bp.post("/minor-degree/sets/<int:set_id>/activate")
 @role_required("admin")
-def honours_set_activate(set_id: int):
-    honours_service.activate_set(get_db(), set_id, user_id=g.user["id"])
-    return jsonify({"items": honours_service.list_sets(get_db())})
+def minor_degree_set_activate(set_id: int):
+    minor_degree_service.activate_set(get_db(), set_id, user_id=g.user["id"])
+    return jsonify({"items": minor_degree_service.list_sets(get_db())})
 
 
-@bp.post("/honours/sets/<int:set_id>/retire")
+@bp.post("/minor-degree/sets/<int:set_id>/retire")
 @role_required("admin")
-def honours_set_retire(set_id: int):
-    honours_service.retire_set(get_db(), set_id, user_id=g.user["id"])
-    return jsonify({"items": honours_service.list_sets(get_db())})
+def minor_degree_set_retire(set_id: int):
+    minor_degree_service.retire_set(get_db(), set_id, user_id=g.user["id"])
+    return jsonify({"items": minor_degree_service.list_sets(get_db())})
