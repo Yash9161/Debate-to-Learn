@@ -41,6 +41,7 @@ Users, CSV/Excel import (preview, then commit) and the activity log.
 | `POST` | `/api/admin/users` | admin |
 | `PATCH` | `/api/admin/users/<int:user_id>` | admin |
 | `POST` | `/api/admin/users/<int:user_id>/password` | admin |
+| `POST` | `/api/admin/users/bulk-status` | admin (body `{"ids": [...], "is_active": true\|false}`; all-or-nothing: refused if any id is unknown, if it includes your own account when deactivating, or if no active admin would remain; deactivated users are signed out; used by Select all / Deactivate selected / Reactivate selected on the Users page) |
 
 ## Institution and people
 
@@ -64,6 +65,7 @@ Reference data, faculty and student profiles, enrolments and academic records (C
 | `GET` | `/api/faculty/<int:faculty_id>` | admin, faculty |
 | `PATCH` | `/api/faculty/<int:faculty_id>` | admin |
 | `DELETE` | `/api/faculty/<int:faculty_id>` | admin (permanent; refused with 409 when the person has authored or approved syllabi, or given labels, feedback or ratings) |
+| `POST` | `/api/faculty/bulk-delete` | admin (body `{"ids": [...]}`; permanent, all-or-nothing: nothing is deleted if any id is unknown (404) or any selected person has authored or approved syllabi or given labels, feedback or ratings (409, names them); used by Select all / Delete selected on the Faculty page) |
 | `POST` | `/api/faculty/<int:faculty_id>/courses` | admin |
 | `DELETE` | `/api/faculty/<int:faculty_id>/courses/<int:course_id>/<int:period_id>` | admin |
 | `GET` | `/api/faculty/me` | faculty |
@@ -195,7 +197,7 @@ A course without analysed media gets no multimodal factor, so its score is exact
 
 ## Minor Degree
 
-Configurable Minor Degree rule sets (this module replaced B.E. Honours on 2026-12-14; the old `/api/honours` routes are gone); placeholder until institutional confirmation.
+Minor Degree rule sets (this module replaced B.E. Honours on 2026-12-14; the old `/api/honours` routes are gone). Since migration 026 (2026-12-15) the active set is **VTU's published Minor Degree criteria, applied automatically**: registration from the 4th semester, CGPA >= 5.0, no backlogs (VTU Minor regulations 3.1-3.3, 5.2; [regulation PDF](https://vtu.ac.in/wp-content/uploads/2022/07/notification-Minor-Regulations.pdf), [VTU FAQ](https://vtu.ac.in/wp-content/uploads/2023/12/FAQ-for-minor-degree-program.pdf)). It is confirmed, so its rules are locked. A student who meets every rule gets status `meets` ("recommended for a Minor Degree"). The admin page has no manual criteria form; the create/rule endpoints below remain for scripts and tests.
 
 | Method | Path | Access |
 |---|---|---|
