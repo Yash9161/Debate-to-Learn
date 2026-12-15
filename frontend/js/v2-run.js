@@ -206,6 +206,7 @@
       const r = await DLE.api(`/api/v2/recommendations?course_id=${course.value}&requests=1`);
       if (!r.ok) { reqBox.replaceChildren(DLE.errorState(r.data.error, loadRequests)); return; }
       reqTitle.textContent = `Requests (${r.data.total})`;
+      if (location.hash === "#req-h") { reqTitle.scrollIntoView({ block: "start" }); history.replaceState(null, "", location.pathname + location.search); }
       if (!r.data.items.length) { reqBox.replaceChildren(el("p", { class: "text-secondary mb-0" }, "No open change requests for this subject.")); return; }
       reqBox.replaceChildren(el("ul", { class: "list-unstyled mb-0" }, r.data.items.map((rec) => {
         const btn = el("button", { class: "btn btn-sm btn-primary", type: "button" }, icon("rotate-cw"), "Rerun for this student");

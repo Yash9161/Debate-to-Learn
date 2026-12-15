@@ -73,9 +73,41 @@ DLE.initShell("student").then(() => {
   } });
   // the tab strip is for wider screens; phones use the bottom bar
   tabsApi.node.firstChild.classList.add("d-none", "d-md-flex");
-  page.append(tabsApi.node);
+  page.append(homeCards(), tabsApi.node);
   document.body.append(bottom);
   document.body.classList.add("has-bottom-nav");
   DLE.promptNewRecommendation();
+
+  // the three big cards (v2): accepted courses, a recommendation waiting for an answer, why the course fits
+  function homeCards() {
+    const fig = (id) => el("p", { class: "home-card-figure mb-1", id }, el("span", { class: "skeleton" }));
+    const mk = (title, ic, id, text, action) => el("div", { class: "col-md-4" }, el("div", { class: "card h-100 home-card" },
+      el("div", { class: "card-body d-flex flex-column" },
+        el("div", { class: "d-flex align-items-center gap-2 mb-2" }, icon(ic), el("h2", { class: "h5 mb-0" }, title)),
+        fig(id), el("p", { class: "small text-secondary" }, text), el("div", { class: "mt-auto" }, action))));
+    const mine = el("button", { class: "btn btn-sm btn-outline-primary", type: "button", onclick: () => tabsApi.select("subjects") }, "Open my subjects");
+    const answer = el("button", { class: "btn btn-sm btn-primary", type: "button", disabled: true, onclick: () => DLE.promptNewRecommendation() }, "Answer now");
+    const why = el("a", { class: "btn btn-sm btn-outline-primary disabled", href: "#", "aria-disabled": "true" }, "See why");
+    const row = el("div", { class: "row g-3 mb-4" },
+      mk("My courses", "badge-check", "hc-mine", "Courses you accepted. They are locked; only an administrator can change one.", mine),
+      mk("New recommendation", "sparkles", "hc-new", "A course your faculty chose for you, waiting for your answer.", answer),
+      mk("Why this course", "lightbulb", "hc-why", "The six reasons and how the course connects to your weak topics.", why));
+    (async () => {
+      const r = await DLE.api("/api/v2/student/me/recommendations");
+      const set = (id, t) => { row.querySelector(`#${id}`).textContent = t; };
+      if (!r.ok) { ["hc-mine", "hc-new", "hc-why"].forEach((i) => set(i, "—")); return; }
+      const items = r.data.items;
+      const accepted = items.filter((i) => i.status === "accepted");
+      set("hc-mine", DLE.plural(accepted.length, "course"));
+      set("hc-new", r.data.pending ? `${r.data.pending} waiting` : "Nothing waiting");
+      answer.disabled = !r.data.pending;
+      const latest = items.find((i) => i.status === "published") || accepted[0];
+      if (latest) {
+        set("hc-why", latest.external_title);
+        why.href = `/student/course.html?rec=${latest.id}`; why.classList.remove("disabled"); why.removeAttribute("aria-disabled");
+      } else set("hc-why", "No course yet");
+    })();
+    return row;
+  }
   window.addEventListener("hashchange", () => { const id = location.hash.slice(1); if (SECTIONS.some((s) => s.id === id)) tabsApi.select(id); });
 });

@@ -190,6 +190,15 @@ Open **<http://127.0.0.1:5000>** (use your `PORT` if you changed it). There is n
 
    Expected on a new PC: **474 passed, 1 skipped**, no failures. The one skipped test needs the matching model ("all-MiniLM-L6-v2 not installed"); once the model is installed (step 4) it runs too and the result is **475 passed**.
 
+## 8a. Optional: the teaching notebook
+
+`notebooks/deeplearnedu_multimodal_recommender.ipynb` walks through the recommendation pipeline step by step with the app's own code, on fictional fixture data in a temporary database (your real database is never opened). It is saved with its outputs, so you can read it on GitHub without running it. To run it yourself:
+
+```bat
+.venv\Scripts\python.exe -m pip install notebook
+.venv\Scripts\python.exe -m jupyter notebook notebooks\deeplearnedu_multimodal_recommender.ipynb
+```
+
 ## 9. Installing on a PC without internet
 
 On a PC **with** internet and the **same Python version** (3.12 or 3.13, 64-bit):

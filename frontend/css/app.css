@@ -706,3 +706,6 @@ body.has-bottom-nav .app-content > main.container { padding-bottom: calc(var(--b
 .why-week { border-color: var(--color-action); }
 .why-detail { font-size: var(--fs-caption); color: var(--color-text-secondary); }
 .why-arrow .icon { width: 16px; height: 16px; color: var(--color-text-secondary); }
+/* ---- v2 home: three big cards */
+.home-card-figure { font-size: var(--fs-h4, 1.25rem); font-weight: var(--fw-semibold); color: var(--color-text-primary); min-height: 1.5em; }
+a.home-card:hover, a.home-card:focus-visible { border-color: var(--color-action); }
