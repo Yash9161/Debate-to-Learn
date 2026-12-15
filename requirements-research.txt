@@ -1,0 +1,3 @@
+# Research-only extras for research/paper/run_benchmarks.py (not needed to run the app).
+rank-bm25==0.2.2
+scipy==1.18.1
