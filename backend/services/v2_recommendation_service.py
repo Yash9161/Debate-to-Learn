@@ -19,7 +19,7 @@ import sqlite3
 from backend.database.db import transaction
 from backend.models import syllabus as syllabus_model
 from backend.ai import features as feat
-from backend.services import course_match_service, kb_service
+from backend.services import course_match_service, kb_service, notification_service
 from backend.services.audit_service import log_event
 from backend.services.errors import ServiceError, not_found
 
@@ -145,9 +145,21 @@ def publish(conn, course_id: int, data: dict, *, user) -> dict:
             conn.execute("UPDATE recommendations_v2 SET status = 'published', "
                          "published_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now') WHERE id = ?", (rid,))
             _event(conn, rid, "published", user["id"])
+            _notify_published(conn, rid)
         log_event(conn, "v2_published", user_id=user["id"], entity_type="course", entity_id=course_id,
                   details={"published": len(targets)})
     return {"published": len(targets)}
+
+
+def _notify_published(conn, rec_id: int) -> None:
+    """Tell the student in their Notifications tab (once per recommendation)."""
+    r = conn.execute("""SELECT s.user_id, c.code, c.title, n.title AS external_title FROM recommendations_v2 r
+                        JOIN students s ON s.id = r.student_id JOIN courses c ON c.id = r.course_id
+                        JOIN nptel_courses n ON n.id = r.nptel_course_id WHERE r.id = ?""", (rec_id,)).fetchone()
+    notification_service.notify(
+        conn, r["user_id"], f"New course recommended for {r['code']}",
+        f"Your faculty recommend \"{r['external_title']}\" for {r['code']} {r['title']}. Open Subjects to see why, "
+        "then accept it or ask for a different course.", link="/student/index.html#subjects", key=f"rec_published:{rec_id}")
 
 
 def decline(conn, rec_id: int, data: dict, *, user) -> dict:
@@ -313,7 +325,7 @@ def request_change(conn, rec_id: int, data: dict, *, user) -> dict:
     r = _own(conn, rec_id, user)
     if r["status"] != "published":
         raise ServiceError("conflict", "You can ask for a change only while the recommendation is waiting for your answer"
-                           + (" (an accepted course is locked; ask an administrator)." if r["status"] == "accepted" else "."), 409)
+                           + (" (an accepted course is locked; message your faculty)." if r["status"] == "accepted" else "."), 409)
     reason = _reason(data or {})
     if not reason or len(reason) < 3:
         raise ServiceError("validation", "Tell your faculty why you want a different course.", 400, "reason")
@@ -323,6 +335,15 @@ def request_change(conn, rec_id: int, data: dict, *, user) -> dict:
         _event(conn, rec_id, "change_requested", user["id"], reason)
         log_event(conn, "v2_change_requested", user_id=user["id"], entity_type="student", entity_id=r["student_id"],
                   details={"recommendation_id": rec_id, "course_id": r["course_id"]})
+        # a change request is a ticket (Yash, 2026-12-15): it goes to the subject's faculty, never to an admin
+        c = conn.execute("SELECT code, title FROM courses WHERE id = ?", (r["course_id"],)).fetchone()
+        ext = conn.execute("SELECT title FROM nptel_courses WHERE id = ?", (r["nptel_course_id"],)).fetchone()
+        for f in conn.execute("SELECT DISTINCT f.user_id FROM faculty_courses fc JOIN faculty f ON f.id = fc.faculty_id "
+                              "JOIN users u ON u.id = f.user_id WHERE fc.course_id = ? AND u.is_active = 1", (r["course_id"],)):
+            notification_service.open_ticket(
+                conn, user["id"], f["user_id"], f"Change request for {c['code']}",
+                f"I would like a different course than \"{ext['title']}\" for {c['code']} {c['title']}.\n\nReason: {reason}",
+                link=f"/faculty/run.html?course={r['course_id']}#req-h")
     return item(conn, rec_id)
 
 

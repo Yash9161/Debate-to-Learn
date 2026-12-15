@@ -12,9 +12,9 @@ from backend.ai.embedder import get_embedder
 from backend.ai.media_models import get_vision_model
 from backend.database.db import get_db
 from backend.models import academic
-from backend.services import access, path_service
+from backend.services import access, cohort_service, path_service
 from backend.services import v2_recommendation_service as svc
-from backend.services.errors import not_found
+from backend.services.errors import ServiceError, not_found
 from backend.utils.security import role_required
 from backend.utils.validation import json_body, query_int
 
@@ -118,3 +118,50 @@ def student_path(student_id: int):
     conn = get_db()
     access.require_student(conn, g.user, student_id)
     return jsonify(path_service.for_student(conn, student_id))
+
+
+# ---------------------------------------------------------------- one student by USN, or a whole class
+@bp.get("/students/lookup")
+@role_required("faculty", "admin")
+def student_lookup():
+    return jsonify(cohort_service.lookup(get_db(), user=g.user, usn=request.args.get("usn")))
+
+
+@bp.get("/cohort/options")
+@role_required("faculty", "admin")
+def cohort_options():
+    return jsonify(cohort_service.options(get_db(), user=g.user))
+
+
+@bp.get("/cohort/students")
+@role_required("faculty", "admin")
+def cohort_students():
+    a = request.args
+    return jsonify(cohort_service.students(get_db(), user=g.user, year=a.get("year"), semester=a.get("semester"),
+                                           branch=a.get("branch")))
+
+
+@bp.post("/cohort/run")
+@role_required("faculty", "admin")
+def cohort_run():
+    out = cohort_service.run(get_db(), json_body(), user=g.user, embedder=get_embedder(current_app),
+                             vision=get_vision_model(current_app))
+    return jsonify(out), 201
+
+
+@bp.get("/cohort/results")
+@role_required("faculty", "admin")
+def cohort_results():
+    raw = request.args.get("student_ids", "")
+    try:
+        ids = [int(x) for x in raw.split(",") if x.strip()][:1000]
+    except ValueError:
+        raise ServiceError("validation", "student_ids must be a comma-separated list of ids.", 400, "student_ids") from None
+    course_id = query_int("course_id", default=0, minimum=0, maximum=10**9) or None
+    return jsonify(cohort_service.results(get_db(), user=g.user, student_ids=ids, course_id=course_id))
+
+
+@bp.post("/cohort/publish")
+@role_required("faculty", "admin")
+def cohort_publish():
+    return jsonify(cohort_service.publish(get_db(), json_body(), user=g.user))
