@@ -1,4 +1,4 @@
-// Student page: one page in sections (Overview, Subjects, Record, Topics, Path, Minor Degree).
+// Student page: one page in sections (Overview, Subjects, Record, Topics, Path, Minor Degree, Notifications).
 // Phones get a fixed bottom tab bar; wider screens a tab strip. Each section loads when first opened,
 // and the open section is kept in the URL hash (#subjects) so reloads and links land on it.
 DLE.initShell("student").then(() => {
@@ -30,6 +30,8 @@ DLE.initShell("student").then(() => {
       render: (box) => loader(box, "/api/v2/student/me/path", (d) => DLE.renderPath(box, d))() },
     { id: "minor-degree", label: "Minor Degree", icon: "graduation-cap", title: "Minor Degree eligibility",
       render: (box) => loader(box, "/api/student/me/minor-degree", (d) => DLE.renderMinorDegree(box, d))() },
+    { id: "notifications", label: "Notifications", short: "Inbox", icon: "bell", title: "Notifications",
+      render: (box) => DLE.renderNotifications(box, "student") },
   ];
 
   // bottom tab bar (phones)
@@ -37,7 +39,7 @@ DLE.initShell("student").then(() => {
   const bottomBtns = {};
   for (const s of SECTIONS) {
     bottomBtns[s.id] = el("button", { type: "button", onclick: () => { tabsApi.select(s.id); window.scrollTo({ top: 0 }); } },
-      icon(s.icon), el("span", {}, s.label));
+      icon(s.icon), el("span", {}, s.short || s.label));
     bottom.append(bottomBtns[s.id]);
   }
 

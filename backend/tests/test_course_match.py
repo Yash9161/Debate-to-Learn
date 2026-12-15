@@ -175,3 +175,40 @@ def test_faculty_adds_own_course(env):
         assert f2.post("/api/faculty/me/courses", bad).status_code == 400
     assert env["admin"].post("/api/faculty/me/courses", body).status_code == 403
     assert env["stu1"].post("/api/faculty/me/courses", body).status_code == 403
+
+
+# ---------------------------------------------------------------- manual entry of a new online course (Courses page)
+def test_manual_entry_of_a_new_online_course_is_saved_and_kept(env):
+    r = env["admin"].post(f"/api/courses/{env['c201']}/matches", {"new_course": {
+        "title": "Hand-entered algorithms course", "external_id": "noc99-cs01", "institute": "IIT Somewhere",
+        "url": "https://nptel.ac.in/courses/106000001", "duration_weeks": 8, "description": "Sorting and graphs."}})
+    assert r.status_code == 201, r.get_json()
+    kept = [m for m in r.get_json()["items"] if m["external_id"] == "noc99-cs01"]
+    assert len(kept) == 1 and kept[0]["status"] == "kept" and kept[0]["source"] == "manual"
+    c = connect(env["db_path"])
+    row = c.execute("SELECT source, is_verified, description FROM nptel_courses WHERE external_id = 'noc99-cs01'").fetchone()
+    c.close()
+    assert tuple(row) == ("manual", 0, "Sorting and graphs.")       # a person's entry, not yet verified
+    # entering the same NPTEL ID again reuses the course instead of making a copy
+    r = env["f1"].post(f"/api/courses/{env['c201']}/matches", {"new_course": {"title": "Again", "external_id": "NOC99-CS01"}})
+    assert r.status_code == 201
+    c = connect(env["db_path"])
+    assert c.execute("SELECT COUNT(*) FROM nptel_courses WHERE external_id = 'noc99-cs01'").fetchone()[0] == 1
+    c.close()
+
+
+@pytest.mark.parametrize("new,field", [({}, "title"), ({"title": "x", "url": "ftp://bad"}, "url"),
+                                       ({"title": "x", "duration_weeks": 99}, "duration_weeks"),
+                                       ({"title": "x", "description": 5}, "description")])
+def test_manual_entry_validation(env, new, field):
+    r = env["admin"].post(f"/api/courses/{env['c201']}/matches", {"new_course": new})
+    assert r.status_code == 400 and r.get_json().get("field") == field, r.get_json()
+
+
+def test_manual_entry_access(env):
+    body = {"new_course": {"title": "Not allowed"}}
+    assert env["f2"].post(f"/api/courses/{env['c201']}/matches", body).status_code == 403
+    assert env["stu1"].post(f"/api/courses/{env['c201']}/matches", body).status_code == 403
+    c = connect(env["db_path"])
+    assert c.execute("SELECT COUNT(*) FROM nptel_courses WHERE title = 'Not allowed'").fetchone()[0] == 0
+    c.close()

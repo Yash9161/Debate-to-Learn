@@ -5,7 +5,22 @@ DLE.initShell("admin").then(async () => {
   const page = document.getElementById("page");
   const msg = el("div");
   const list = el("div", { "aria-live": "polite" }, el("p", { class: "text-secondary" }, "Loading rules…"));
-  page.append(msg, list);
+  // notifications: qualifying students are told in their Notifications tab (once per rule set)
+  const notifyBtn = el("button", { class: "btn btn-primary", type: "button" }, DLE.icon("bell"), "Notify qualifying students now");
+  const notifyMsg = el("div", { "aria-live": "polite" });
+  notifyBtn.addEventListener("click", async () => {
+    const r = await DLE.busy(notifyBtn, () => DLE.api("/api/minor-degree/notify", { method: "POST", body: {} }), "Checking…");
+    if (!r.ok) { setAlert(notifyMsg, "danger", r.data.error); return; }
+    const d = r.data;
+    setAlert(notifyMsg, "success", d.rule_set === null ? "No rule set is active, so no one was checked."
+      : `Checked ${DLE.plural(d.checked, "student")}: ${d.qualify} qualify. ${DLE.plural(d.sent, "new notification")} sent` +
+        (d.qualify > d.sent ? ` (${d.qualify - d.sent} had already been told).` : "."));
+  });
+  page.append(el("section", { class: "card mb-3" }, el("div", { class: "card-body" },
+    el("h2", { class: "h6" }, "Telling students who qualify"),
+    el("p", { class: "small text-secondary" }, "A student who meets every rule of the active set gets a notification in their Notifications tab. ",
+      "It is sent by itself the next time they open the app, and only once per rule set. Press the button to check every student now."),
+    notifyBtn, notifyMsg)), msg, list);
 
   let meta = null;
   async function act(url, ok) {

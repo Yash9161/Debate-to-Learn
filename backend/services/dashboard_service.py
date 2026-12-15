@@ -13,6 +13,15 @@ def _count(conn, sql: str, *params) -> int:
     return conn.execute(sql, params).fetchone()[0]
 
 
+def _minor_degree_counts(conn) -> dict:
+    """How many active students meet every rule of the active Minor Degree rule set right now."""
+    out = {"checked": 0, "qualify": 0}
+    for (sid,) in conn.execute("SELECT s.id FROM students s JOIN users u ON u.id = s.user_id WHERE u.is_active = 1").fetchall():
+        out["checked"] += 1
+        out["qualify"] += minor_degree_service.evaluate(conn, sid)["status"] == "meets"
+    return out
+
+
 # ---------------------------------------------------------------- student
 def student(conn, student_id: int) -> dict:
     rec = academic_service.student_record(conn, student_id)
@@ -111,6 +120,11 @@ def admin(conn, embedder_status: dict) -> dict:
         "matching": {"runs": _count(conn, "SELECT COUNT(*) FROM alignment_runs"),
                      "labels": _count(conn, "SELECT COUNT(*) FROM alignment_labels"),
                      "thresholds": dict(thr) if thr else None, "model": embedder_status},
-        "minor_degree": dict(hon) if hon else None,
+        "minor_degree": {**dict(hon), **_minor_degree_counts(conn)} if hon else None,
+        "course_matches": {"kept": _count(conn, "SELECT COUNT(*) FROM course_matches WHERE status = 'kept'"),
+                           "subjects": _count(conn, "SELECT COUNT(DISTINCT course_id) FROM course_matches WHERE status = 'kept'"),
+                           "suggested": _count(conn, "SELECT COUNT(*) FROM course_matches WHERE status = 'suggested'")},
+        "tickets": {"open_to_admins": _count(conn, "SELECT COUNT(*) FROM messages m JOIN users u ON u.id = m.recipient_id "
+                                                   "WHERE m.kind = 'ticket' AND m.ticket_status = 'open' AND u.role = 'admin'")},
         "activity_14_days": activity,
     }

@@ -1,11 +1,12 @@
-// Faculty "My courses" and admin "Course matching": describe a course (description, picture), see its approved
-// syllabus, run Auto match against NPTEL / MIT courses, and keep or remove each suggestion.
-// The page's <body data-role="faculty|admin"> decides where the course list comes from; the server enforces access.
+// Course matching, shared by faculty "My courses" and the admin Courses page (its "Course matching" tab).
+// Describe a course (description, picture), then add the online courses (NPTEL / MIT) that fit it in one place:
+// Auto match and press Keep, pick one from the list, or enter a new one by hand. Kept courses are saved at once and
+// listed at the top with Remove. The server enforces access on every call.
+//   DLE.renderCourseMatching(container, role)   – used by the admin Courses page
+//   <body data-role="faculty" data-course-matching> – faculty My courses page (draws itself)
 (function () {
-  const role = document.body.dataset.role;
-  DLE.initShell(role).then(async () => {
+  DLE.renderCourseMatching = async function (page, role) {
     const { el, icon } = DLE;
-    const page = document.getElementById("page");
     const pct = (x) => (x === null || x === undefined ? "—" : Math.round(x * 100) + "%");
 
     async function loadCourses() {
@@ -40,7 +41,7 @@
         el("div", { class: "col-md-6" }, DLE.field({ label: "Course", input: sel, cls: "mb-0" })),
         addBtn ? el("div", { class: "col-md-auto" }, addBtn) : null),
       body);
-    sel.addEventListener("change", () => { history.replaceState(null, "", `?course=${sel.value}`); load(); });
+    sel.addEventListener("change", () => { history.replaceState(null, "", `?course=${sel.value}${location.hash}`); load(); });
 
     // ---------------------------------------------------------------- one course
     async function load() {
@@ -116,23 +117,106 @@
     }
 
     function matchCard(c) {
+      let items = c.matches;
+      const keptBox = el("div", { "aria-live": "polite" });
+      const suggestBox = el("div", { "aria-live": "polite" });
+      const draw = (next) => { items = next; drawKept(); drawSuggested(); };
+
+      async function decide(m, status, btn) {
+        const r = await DLE.busy(btn, () => DLE.api(`/api/course-matches/${m.id}`, { method: "PATCH", body: { status } }));
+        if (!r.ok) { DLE.toast(r.data.error, "danger"); return; }
+        DLE.toast(status === "kept" ? `Added to ${c.code}: ${m.external_title}.` : `Removed from ${c.code}: ${m.external_title}.`);
+        draw(items.map((x) => (x.id === m.id ? r.data.item : x)));
+      }
+      function titleCell(m) {
+        const cell = el("td", {}, m.url ? el("a", { href: m.url, target: "_blank", rel: "noopener" }, m.external_title) : m.external_title,
+          el("div", { class: "small text-secondary" }, [m.provider, m.external_id, m.institute].filter(Boolean).join(" · ")));
+        if (m.evidence && m.evidence.weeks && m.evidence.weeks.length) {
+          cell.append(el("details", { class: "small mt-1" }, el("summary", {}, "Why it matches"),
+            el("ul", { class: "mb-0" }, m.evidence.weeks.map((w) =>
+              el("li", {}, `"${w.topic}" ↔ week ${w.week_no ?? "?"}: ${w.week} (${pct(w.cosine)})`)))));
+        }
+        return cell;
+      }
+      function table(caption, head, rows) {
+        const t = el("table", { class: "table table-sm align-middle table-stack" }, el("caption", { class: "visually-hidden" }, caption),
+          el("thead", {}, el("tr", {}, ...head.map((h) => el("th", { scope: "col" }, h)))), el("tbody", {}, rows));
+        DLE.labelCells(t);
+        return DLE.scrollRegion(t, caption);
+      }
+
+      function drawKept() {
+        const kept = items.filter((m) => m.status === "kept");
+        if (!kept.length) {
+          keptBox.replaceChildren(el("p", { class: "text-secondary mb-0" }, "None yet. Use Auto match below and press Keep, or add one yourself."));
+          return;
+        }
+        keptBox.replaceChildren(table("Online courses added to this subject", ["Online course", "How it was added", "Checked", ""], kept.map((m) => {
+          const remove = el("button", { class: "btn btn-sm btn-outline-danger", type: "button", "aria-label": `Remove ${m.external_title}` },
+            icon("trash-2"), "Remove");
+          remove.addEventListener("click", () => decide(m, "removed", remove));
+          let check = null;
+          if (role === "admin" && !m.is_verified) {
+            check = el("button", { class: "btn btn-sm btn-outline-success", type: "button", "aria-label": `Mark ${m.external_title} as checked` },
+              icon("check"), "Mark checked");
+            check.addEventListener("click", async () => {
+              const r = await DLE.busy(check, () => DLE.api(`/api/nptel/courses/${m.nptel_course_id}/verification`, { method: "POST", body: { verified: true } }));
+              if (!r.ok) { DLE.toast(r.data.error, "danger"); return; }
+              DLE.toast("Marked as checked by a person today.");
+              draw(items.map((x) => (x.nptel_course_id === m.nptel_course_id ? { ...x, is_verified: 1 } : x)));
+            });
+          }
+          return el("tr", {}, titleCell(m),
+            el("td", { class: "small" }, m.source === "manual" ? "Added by hand" : `Auto match, ${pct(m.score)} similar`),
+            el("td", {}, m.is_verified ? el("span", { class: "badge text-bg-success" }, "Checked")
+              : el("span", { class: "badge text-bg-secondary", title: "Details came from the course website or were typed in; no one has checked them yet." }, "Not checked")),
+            el("td", {}, el("div", { class: "d-flex flex-wrap gap-1" }, check, remove)));
+        })));
+      }
+
+      function drawSuggested() {
+        const sug = items.filter((m) => m.status === "suggested");
+        const removed = items.filter((m) => m.status === "removed");
+        const parts = [];
+        if (!sug.length) parts.push(el("p", { class: "text-secondary mb-0" }, items.length ? "No suggestions waiting. Press Auto match to look again."
+          : "Press Auto match to get suggestions."));
+        else parts.push(table("Suggestions from Auto match", ["Suggested online course", "Similarity", "Keep it?"], sug.map((m) => {
+          const keep = el("button", { class: "btn btn-sm btn-success", type: "button", "aria-label": `Keep ${m.external_title}` }, icon("check"), "Keep");
+          const remove = el("button", { class: "btn btn-sm btn-outline-secondary", type: "button", "aria-label": `Remove ${m.external_title}` }, "Remove");
+          keep.addEventListener("click", () => decide(m, "kept", keep));
+          remove.addEventListener("click", () => decide(m, "removed", remove));
+          return el("tr", {}, titleCell(m),
+            el("td", {}, el("strong", {}, pct(m.score)),
+              el("div", { class: "small text-secondary text-nowrap" }, `outline ${pct(m.outline_score)} · text ${pct(m.text_score)}`)),
+            el("td", {}, el("div", { class: "d-flex flex-wrap gap-1" }, keep, remove)));
+        })));
+        if (removed.length) {
+          parts.push(el("details", { class: "small mt-2" }, el("summary", {}, `Removed (${removed.length})`),
+            el("ul", { class: "list-unstyled mb-0 mt-1" }, removed.map((m) => {
+              const back = el("button", { class: "btn btn-sm btn-link p-0 ms-2", type: "button" }, "Keep after all");
+              back.addEventListener("click", () => decide(m, "kept", back));
+              return el("li", { class: "py-1" }, m.external_title, ` (${m.external_id || m.provider})`, back);
+            }))));
+        }
+        suggestBox.replaceChildren(...parts);
+      }
+
+      // ---- Auto match
       const notes = el("div", { "aria-live": "polite" });
       const run = el("button", { class: "btn btn-primary", type: "button" }, icon("sparkles"), "Auto match");
-      const table = el("div");
       run.addEventListener("click", async () => {
         notes.replaceChildren();
         const r = await DLE.busy(run, () => DLE.api(`/api/courses/${c.id}/auto-match`, { method: "POST", body: {} }), "Matching…");
         if (!r.ok) { notes.replaceChildren(DLE.alertBox("danger", r.data.error)); return; }
         const d = r.data;
-        notes.replaceChildren(DLE.alertBox("info",
-          `Compared ${d.compared} external courses (${d.shortlisted} week by week) and suggested ${d.suggested}.` +
+        notes.replaceChildren(DLE.alertBox("info", `Compared ${d.compared} online courses and suggested ${d.suggested}. Press Keep on the ones that fit.` +
           (d.notes.length ? " " + d.notes.join(" ") : "")));
-        drawMatches(table, d.matches);
+        draw(d.matches);
       });
-      drawMatches(table, c.matches);
 
-      const picker = DLE.coursePicker({ label: "Add an external course yourself", hint: "Type at least 2 letters of the title, NPTEL ID or institute." });
-      const add = el("button", { class: "btn btn-sm btn-outline-primary mt-2", type: "button" }, icon("plus"), "Add as kept");
+      // ---- pick from the list
+      const picker = DLE.coursePicker({ label: "Find an online course already in the list", hint: "Type at least 2 letters of the title, NPTEL ID or institute." });
+      const add = el("button", { class: "btn btn-sm btn-primary mt-2", type: "button" }, icon("plus"), "Add to this subject");
       const addMsg = el("div", { "aria-live": "assertive" });
       add.addEventListener("click", async () => {
         DLE.setAlert(addMsg, null);
@@ -140,14 +224,56 @@
         if (!chosen) { DLE.setAlert(addMsg, "danger", "Choose a course from the list first."); return; }
         const r = await DLE.busy(add, () => DLE.api(`/api/courses/${c.id}/matches`, { method: "POST", body: { nptel_course_id: chosen.id } }));
         if (!r.ok) { DLE.setAlert(addMsg, "danger", r.data.error); return; }
-        picker.clear(); DLE.toast("Added."); drawMatches(table, r.data.items);
+        picker.clear(); DLE.toast(`Added to ${c.code}: ${chosen.title}.`); draw(r.data.items);
       });
 
+      // ---- enter by hand
+      const f = {
+        title: el("input", { class: "form-control", name: "title", required: true, maxlength: 300 }),
+        external_id: el("input", { class: "form-control", name: "external_id", maxlength: 60, placeholder: "e.g. noc25-cs01" }),
+        institute: el("input", { class: "form-control", name: "institute", maxlength: 200 }),
+        duration_weeks: el("input", { class: "form-control", name: "duration_weeks", type: "number", min: 1, max: 52 }),
+        url: el("input", { class: "form-control", name: "url", type: "url", maxlength: 500, placeholder: "https://nptel.ac.in/courses/…" }),
+        description: el("textarea", { class: "form-control", name: "description", rows: 3, maxlength: 4000 }),
+      };
+      const manMsg = el("div", { "aria-live": "assertive" });
+      const manSave = el("button", { class: "btn btn-primary", type: "submit" }, icon("plus"), "Save and add to this subject");
+      const manForm = el("form", { novalidate: true },
+        el("p", { class: "small text-secondary" }, "For a course that is not in the list yet. Copy the details from the course's own website; it is saved as entered by hand and not checked yet."),
+        el("div", { class: "row g-2" },
+          el("div", { class: "col-md-8" }, DLE.field({ label: "Title", input: f.title })),
+          el("div", { class: "col-md-4" }, DLE.field({ label: "NPTEL course ID", input: f.external_id, optional: true })),
+          el("div", { class: "col-md-8" }, DLE.field({ label: "Institute", input: f.institute, optional: true })),
+          el("div", { class: "col-md-4" }, DLE.field({ label: "Weeks", input: f.duration_weeks, optional: true })),
+          el("div", { class: "col-12" }, DLE.field({ label: "Official web address", input: f.url, optional: true })),
+          el("div", { class: "col-12" }, DLE.field({ label: "What it covers", input: f.description, optional: true }))),
+        manMsg, manSave);
+      manForm.addEventListener("submit", async (e) => {
+        e.preventDefault(); DLE.setAlert(manMsg, null);
+        if (!DLE.validateForm(manForm)) return;
+        const body = {};
+        for (const [k, i] of Object.entries(f)) if (i.value.trim()) body[k] = k === "duration_weeks" ? Number(i.value) : i.value.trim();
+        const r = await DLE.busy(manSave, () => DLE.api(`/api/courses/${c.id}/matches`, { method: "POST", body: { new_course: body } }));
+        if (!r.ok) { DLE.showApiError(manForm, r, manMsg); return; }
+        manForm.reset(); DLE.toast(`Saved and added to ${c.code}: ${body.title}.`); draw(r.data.items);
+      });
+
+      const ways = DLE.tabs([
+        { id: "auto", label: "Auto match", render: (p) => p.append(el("p", { class: "small text-secondary mt-2" },
+          "Compares this subject's syllabus topics with each online course's weekly outline and description. The percentage is how similar they look, not proof that they are the same. Press Keep and it is saved straight away."),
+          el("div", { class: "mb-2" }, run), notes, suggestBox) },
+        { id: "pick", label: "Pick from the list", render: (p) => p.append(el("div", { class: "mt-2" }, picker.node, addMsg, add)) },
+        { id: "manual", label: "Enter by hand", render: (p) => p.append(el("div", { class: "mt-2" }, manForm)) },
+      ], { label: "Ways to add an online course" });
+
+      draw(items);
       return el("section", { class: "card h-100", "aria-labelledby": "match-h" }, el("div", { class: "card-body" },
-        el("div", { class: "d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2" },
-          el("h2", { class: "h5 mb-0", id: "match-h" }, "Matching NPTEL and MIT courses"), run),
-        el("p", { class: "small text-secondary" }, "Auto match compares this course's syllabus topics with each external course's weekly outline, its description with theirs, and its picture when there is one. The percentage is similarity evidence, not proof that the courses are the same. Keep the ones that fit."),
-        notes, table, el("hr"), picker.node, addMsg, add));
+        el("h2", { class: "h5", id: "match-h" }, `Online courses for ${c.code}`),
+        el("h3", { class: "h6 mt-3" }, "Added to this subject"),
+        el("p", { class: "small text-secondary" }, "Recommendations for students choose from these. Remove any that do not fit."),
+        keptBox,
+        el("h3", { class: "h6 mt-4" }, "Add more"),
+        ways.node));
     }
 
     // ---------------------------------------------------------------- students x matched courses (six features)
@@ -200,48 +326,6 @@
         DLE.scrollRegion(t, "Students and their best-fitting course"));
     }
 
-    function drawMatches(box, items) {
-      if (!items.length) { box.replaceChildren(DLE.emptyState("No matches yet", "Press Auto match, or add an external course yourself.", null, "search")); return; }
-      const STATUS = { kept: ["text-bg-success", "Kept"], suggested: ["text-bg-secondary", "Suggested"], removed: ["text-bg-dark", "Removed"] };
-      const rows = items.map((m) => {
-        const [cls, label] = STATUS[m.status];
-        const titleCell = el("td", {},
-          m.url ? el("a", { href: m.url, target: "_blank", rel: "noopener" }, m.external_title) : m.external_title,
-          el("div", { class: "small text-secondary" }, [m.provider, m.external_id, m.institute].filter(Boolean).join(" · ")));
-        if (m.evidence && m.evidence.weeks && m.evidence.weeks.length) {
-          titleCell.append(el("details", { class: "small mt-1" }, el("summary", {}, "Why"),
-            el("ul", { class: "mb-0" }, m.evidence.weeks.map((w) =>
-              el("li", {}, `"${w.topic}" ↔ week ${w.week_no ?? "?"}: ${w.week} (${pct(w.cosine)})`)))));
-        }
-        const keep = el("button", { class: "btn btn-sm btn-outline-success", type: "button", disabled: m.status === "kept" ? true : null,
-          "aria-label": `Keep ${m.external_title}` }, "Keep");
-        const remove = el("button", { class: "btn btn-sm btn-outline-danger", type: "button", disabled: m.status === "removed" ? true : null,
-          "aria-label": `Remove ${m.external_title}` }, "Remove");
-        const decide = (status, btn) => async () => {
-          const r = await DLE.busy(btn, () => DLE.api(`/api/course-matches/${m.id}`, { method: "PATCH", body: { status } }));
-          if (!r.ok) { DLE.toast(r.data.error, "danger"); return; }
-          const next = items.map((x) => (x.id === m.id ? r.data.item : x));
-          drawMatches(box, next);
-        };
-        keep.addEventListener("click", decide("kept", keep));
-        remove.addEventListener("click", decide("removed", remove));
-        return el("tr", { class: m.status === "removed" ? "text-secondary" : null },
-          titleCell,
-          el("td", { class: "text-end" }, el("strong", {}, pct(m.score)),
-            el("div", { class: "small text-secondary text-nowrap" }, `outline ${pct(m.outline_score)}`),
-            el("div", { class: "small text-secondary text-nowrap" }, `text ${pct(m.text_score)}`),
-            el("div", { class: "small text-secondary text-nowrap" }, `picture ${pct(m.image_score)}`)),
-          el("td", {}, el("span", { class: `badge ${cls}` }, label), m.source === "manual" ? el("div", { class: "small text-secondary" }, "added by hand") : null,
-            el("div", { class: "d-flex flex-wrap gap-1 mt-2" }, keep, remove)));
-      });
-      const t = el("table", { class: "table table-sm align-middle" },
-        el("caption", { class: "visually-hidden" }, "External courses matched to this course"),
-        el("thead", {}, el("tr", {}, el("th", { scope: "col" }, "External course"), el("th", { scope: "col", class: "text-end" }, "Match"),
-          el("th", { scope: "col" }, "Status"))),
-        el("tbody", {}, rows));
-      box.replaceChildren(DLE.scrollRegion(t, "Matched external courses"));
-    }
-
     // ---------------------------------------------------------------- faculty adds a course
     async function openAddCourse() {
       const m = DLE.modal("Add a course you teach");
@@ -275,5 +359,10 @@
     }
 
     load();
-  });
+  };
+
+  if (document.body.hasAttribute("data-course-matching")) {
+    const role = document.body.dataset.role;
+    DLE.initShell(role).then(() => DLE.renderCourseMatching(document.getElementById("page"), role));
+  }
 })();
