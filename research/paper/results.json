@@ -1,0 +1,257 @@
+{
+ "A": {
+  "courses": 214,
+  "providers": [
+   "NPTEL"
+  ],
+  "queries": 2251,
+  "embed_seconds": 14.1,
+  "summary": {
+   "Popularity": {
+    "p5": 0.0052,
+    "hit5": 0.0262,
+    "ndcg5": 0.0159,
+    "rr": 0.0303,
+    "n": 2251,
+    "ndcg_ci": [
+     0.012,
+     0.02
+    ],
+    "median_rank": 105.0,
+    "wilcoxon_p_vs_ref": 0.0
+   },
+   "TF-IDF": {
+    "p5": 0.0905,
+    "hit5": 0.4527,
+    "ndcg5": 0.3543,
+    "rr": 0.3454,
+    "n": 2251,
+    "ndcg_ci": [
+     0.3378,
+     0.3718
+    ],
+    "median_rank": 8.0,
+    "wilcoxon_p_vs_ref": 6.49245745239306e-49
+   },
+   "BM25": {
+    "p5": 0.0809,
+    "hit5": 0.4047,
+    "ndcg5": 0.3167,
+    "rr": 0.3152,
+    "n": 2251,
+    "ndcg_ci": [
+     0.2994,
+     0.3355
+    ],
+    "median_rank": 10.0,
+    "wilcoxon_p_vs_ref": 7.680080367945554e-72
+   },
+   "MiniLM (text)": {
+    "p5": 0.1183,
+    "hit5": 0.5917,
+    "ndcg5": 0.4569,
+    "rr": 0.4386,
+    "n": 2251,
+    "ndcg_ci": [
+     0.4395,
+     0.4733
+    ],
+    "median_rank": 3.0
+   }
+  },
+  "short_queries": {
+   "TF-IDF": {
+    "n": 105,
+    "hit5": 0.1238
+   },
+   "BM25": {
+    "n": 105,
+    "hit5": 0.0952
+   },
+   "MiniLM (text)": {
+    "n": 105,
+    "hit5": 0.1714
+   }
+  }
+ },
+ "B": {
+  "courses": 197,
+  "queries": 197,
+  "summary": {
+   "Popularity": {
+    "p5": 0.0051,
+    "hit5": 0.0254,
+    "ndcg5": 0.015,
+    "rr": 0.0298,
+    "n": 197,
+    "ndcg_ci": [
+     0.0022,
+     0.0307
+    ],
+    "median_rank": 99.0,
+    "wilcoxon_p_vs_ref": 6.500752503680841e-34
+   },
+   "TF-IDF": {
+    "p5": 0.1919,
+    "hit5": 0.9594,
+    "ndcg5": 0.8916,
+    "rr": 0.8713,
+    "n": 197,
+    "ndcg_ci": [
+     0.8552,
+     0.9249
+    ],
+    "median_rank": 1.0,
+    "wilcoxon_p_vs_ref": 0.046348792427398394
+   },
+   "BM25": {
+    "p5": 0.1898,
+    "hit5": 0.9492,
+    "ndcg5": 0.8976,
+    "rr": 0.8831,
+    "n": 197,
+    "ndcg_ci": [
+     0.8604,
+     0.9302
+    ],
+    "median_rank": 1.0,
+    "wilcoxon_p_vs_ref": 0.2510536347199883
+   },
+   "MiniLM (text)": {
+    "p5": 0.1827,
+    "hit5": 0.9137,
+    "ndcg5": 0.7893,
+    "rr": 0.7541,
+    "n": 197,
+    "ndcg_ci": [
+     0.7488,
+     0.8328
+    ],
+    "median_rank": 1.0,
+    "wilcoxon_p_vs_ref": 1.566093061276909e-08
+   },
+   "MiniLM outline coverage": {
+    "p5": 0.197,
+    "hit5": 0.9848,
+    "ndcg5": 0.926,
+    "rr": 0.9076,
+    "n": 197,
+    "ndcg_ci": [
+     0.8996,
+     0.9529
+    ],
+    "median_rank": 1.0,
+    "wilcoxon_p_vs_ref": 0.9710901595049383
+   },
+   "Auto match (text+outline)": {
+    "p5": 0.197,
+    "hit5": 0.9848,
+    "ndcg5": 0.9257,
+    "rr": 0.9072,
+    "n": 197,
+    "ndcg_ci": [
+     0.9,
+     0.949
+    ],
+    "median_rank": 1.0
+   },
+   "RRF (BM25, outline)": {
+    "p5": 0.1909,
+    "hit5": 0.9543,
+    "ndcg5": 0.9037,
+    "rr": 0.8913,
+    "n": 197,
+    "ndcg_ci": [
+     0.8682,
+     0.9361
+    ],
+    "median_rank": 1.0,
+    "wilcoxon_p_vs_ref": 0.36859525568741713
+   }
+  }
+ },
+ "C": {
+  "weights": {
+   "topic_match": 0.2,
+   "gap_coverage": 0.3,
+   "prereq_readiness": 0.15,
+   "video_match": 0.1,
+   "trend_urgency": 0.1,
+   "faculty_priority": 0.15
+  },
+  "queries": 300,
+  "candidates": 1230,
+  "influence": {
+   "topic_match": {
+    "available_share": 0.9756,
+    "top1_changed_share": 0.2833,
+    "mean_kendall_tau": 0.314
+   },
+   "gap_coverage": {
+    "available_share": 0.6846,
+    "top1_changed_share": 0.0067,
+    "mean_kendall_tau": 0.9011
+   },
+   "prereq_readiness": {
+    "available_share": 0.0,
+    "top1_changed_share": 0.0,
+    "mean_kendall_tau": 1.0
+   },
+   "video_match": {
+    "available_share": 0.0,
+    "top1_changed_share": 0.0,
+    "mean_kendall_tau": 1.0
+   },
+   "trend_urgency": {
+    "available_share": 0.9024,
+    "top1_changed_share": 0.0,
+    "mean_kendall_tau": 1.0
+   },
+   "faculty_priority": {
+    "available_share": 1.0,
+    "top1_changed_share": 0.0,
+    "mean_kendall_tau": 1.0
+   }
+  },
+  "mean_completeness": 0.5938,
+  "confidence": {
+   "mean": 47.42,
+   "min": 20,
+   "max": 71
+  }
+ },
+ "bands": {
+  "n": 171,
+  "positives": 45,
+  "strong": {
+   "cutoff": 0.7,
+   "tp": 13,
+   "fp": 20,
+   "fn": 32,
+   "tn": 106,
+   "precision": 0.3939,
+   "recall": 0.2889,
+   "f1": 0.3333
+  },
+  "partial": {
+   "cutoff": 0.5,
+   "tp": 38,
+   "fp": 80,
+   "fn": 7,
+   "tn": 46,
+   "precision": 0.322,
+   "recall": 0.8444,
+   "f1": 0.4663
+  },
+  "weak": {
+   "cutoff": 0.35,
+   "tp": 44,
+   "fp": 118,
+   "fn": 1,
+   "tn": 8,
+   "precision": 0.2716,
+   "recall": 0.9778,
+   "f1": 0.4251
+  }
+ }
+}
