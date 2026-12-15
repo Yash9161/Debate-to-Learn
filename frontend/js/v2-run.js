@@ -2,17 +2,16 @@
 // proposed course with its two alternatives, confidence and the gaps it closes, then publish or decline them.
 // The Requests card lists students who asked for a change; admins can also change an accepted (locked) course.
 // The page's <body data-role="faculty|admin"> decides where the subject list comes from; the server enforces access.
+// DLE.renderSubjectRuns(container, role) draws it; the faculty page (no data-embedded) draws itself.
 (function () {
-  const role = document.body.dataset.role;
   const STATUS = {
     proposed: ["Proposed", "text-bg-secondary"], published: ["Published", "text-bg-primary"],
     accepted: ["Accepted", "text-bg-success"], change_requested: ["Change requested", "text-bg-warning"],
     declined: ["Declined", "text-bg-danger"], superseded: ["Older round", "text-bg-dark"],
   };
   const EVENT = { admin_changed: "Changed by an administrator", change_requested: "Student asked for a change", superseded: "Replaced by a newer round" };
-  DLE.initShell(role).then(async () => {
+  DLE.renderSubjectRuns = async function (page, role) {
     const { el, icon } = DLE;
-    const page = document.getElementById("page");
     const pct = (x) => (x === null || x === undefined ? "—" : Math.round(x * 100) + "%");
 
     async function loadCourses() {
@@ -55,7 +54,7 @@
     let timer = null;
     for (const i of [student, usn, faculty]) i.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(load, 300); });
     status.addEventListener("change", load);
-    course.addEventListener("change", () => { history.replaceState(null, "", `?course=${course.value}`); load(); });
+    course.addEventListener("change", () => { history.replaceState(null, "", `?course=${course.value}${location.hash}`); load(); });
 
     // ---------------------------------------------------------------- actions
     const msg = el("div", { "aria-live": "assertive" });
@@ -279,5 +278,10 @@
     }
 
     load();
-  });
+  };
+
+  if (!document.body.hasAttribute("data-embedded")) {
+    const role = document.body.dataset.role;
+    DLE.initShell(role).then(() => DLE.renderSubjectRuns(document.getElementById("page"), role));
+  }
 })();
