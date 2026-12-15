@@ -8,12 +8,12 @@
     admin: [
       ["Overview", [["Overview", "/admin/index.html", "layout-dashboard"]]],
       ["People", [["Users", "/admin/users.html", "users"], ["Faculty", "/admin/faculty.html", "user"], ["Students", "/admin/students.html", "graduation-cap"]]],
-      ["Academics", [["Institution", "/admin/institution.html", "building-2"], ["Courses", "/admin/courses.html", "book-marked"], ["Minor Degree rules", "/admin/minor-degree.html", "circle-check"]]],
+      ["Academics", [["Institution", "/admin/institution.html", "building-2"], ["Courses", "/admin/courses.html", "book-marked"], ["Course matching", "/admin/course-matches.html", "sparkles"], ["Minor Degree rules", "/admin/minor-degree.html", "circle-check"]]],
       ["Data", [["Courses (NPTEL & free)", "/admin/nptel.html", "library"], ["Course catalogue", "/admin/catalog.html", "cloud-download"], ["CSV / Excel import", "/admin/import.html", "upload"]]],
       ["AI", [["Matching & model", "/admin/ai.html", "cpu"], ["Multimodal AI", "/admin/multimodal.html", "video"], ["Knowledge graph", "/admin/kg.html", "network"], ["Evaluation", "/admin/evaluation.html", "chart-column"]]],
     ],
     faculty: [
-      ["Teaching", [["Overview", "/faculty/index.html", "layout-dashboard"], ["Syllabi", "/faculty/syllabi.html", "book-open"], ["NPTEL matching", "/faculty/matching.html", "arrow-left-right"], ["Compare versions", "/faculty/compare.html", "workflow"]]],
+      ["Teaching", [["Overview", "/faculty/index.html", "layout-dashboard"], ["My courses", "/faculty/courses.html", "book-marked"], ["Syllabi", "/faculty/syllabi.html", "book-open"], ["NPTEL matching", "/faculty/matching.html", "arrow-left-right"], ["Compare versions", "/faculty/compare.html", "workflow"]]],
       ["Students", [["Competency", "/faculty/competency.html", "clipboard-list"], ["Recommendations", "/faculty/recommendations.html", "lightbulb"]]],
       ["Data", [["Prerequisites", "/faculty/prerequisites.html", "signpost"], ["Knowledge graph", "/faculty/kg.html", "network"], ["Evaluation", "/faculty/evaluation.html", "chart-column"]]],
     ],

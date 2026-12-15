@@ -692,3 +692,6 @@ body.has-bottom-nav .app-content > main.container { padding-bottom: calc(var(--b
 @media (min-width: 1024px) { .ai-facts { grid-template-columns: repeat(3, 1fr); gap: var(--space-6); } }
 .ai-facts li { display: flex; gap: var(--space-3); align-items: flex-start; font-size: var(--fs-small); color: var(--color-text-secondary); max-width: none; }
 .ai-facts .icon { width: 20px; height: 20px; flex: none; color: var(--color-action); margin-top: 2px; }
+
+/* Course matching: course picture preview */
+.cm-picture { max-height: 180px; object-fit: cover; }
