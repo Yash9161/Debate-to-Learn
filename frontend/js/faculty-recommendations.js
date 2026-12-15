@@ -1,4 +1,4 @@
-// Faculty: one student's recommendations (with feedback), learning path and Honours result, in tabs.
+// Faculty: one student's recommendations (with feedback), learning path and Minor Degree result, in tabs.
 // The chosen student is kept in ?student=<id>; each tab loads when first opened.
 DLE.initShell("faculty").then(async () => {
   const { el } = DLE;
@@ -50,7 +50,7 @@ DLE.initShell("faculty").then(async () => {
     await showRecs(box, r.data);
   }
 
-  // ---------------------------------------------------------------- path and Honours
+  // ---------------------------------------------------------------- path and Minor Degree
   function loadPathInto(box) {
     pathLoad = async function load() {
       box.replaceChildren(DLE.skeleton(3));
@@ -66,11 +66,11 @@ DLE.initShell("faculty").then(async () => {
     };
     return pathLoad();
   }
-  async function loadHonours(box) {
+  async function loadMinorDegree(box) {
     box.replaceChildren(DLE.skeleton(3));
-    const r = await DLE.api(`/api/students/${sid()}/honours`);
-    if (!r.ok) { box.replaceChildren(DLE.errorState(r.data.error, () => loadHonours(box))); return; }
-    DLE.renderHonours(box, r.data);
+    const r = await DLE.api(`/api/students/${sid()}/minor-degree`);
+    if (!r.ok) { box.replaceChildren(DLE.errorState(r.data.error, () => loadMinorDegree(box))); return; }
+    DLE.renderMinorDegree(box, r.data);
   }
 
   const panel = (title, desc, fill) => (p) => {
@@ -83,7 +83,7 @@ DLE.initShell("faculty").then(async () => {
     const api = DLE.tabs([
       { id: "recs", label: "Recommendations", render: panel("Recommendations", null, (b) => { recsBox = b; loadRecs(b); }) },
       { id: "path", label: "Learning path", render: panel("Learning path", "Recommended courses in prerequisite order, placed on recorded runs.", loadPathInto) },
-      { id: "honours", label: "B.E. Honours", render: panel("B.E. Honours eligibility", null, loadHonours) },
+      { id: "minor-degree", label: "Minor Degree", render: panel("Minor Degree eligibility", null, loadMinorDegree) },
     ], { label: "Student details", initial: currentTab, onChange: (id) => { currentTab = id; } });
     tabsBox.replaceChildren(api.node);
   }
