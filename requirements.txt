@@ -17,6 +17,12 @@ sentence-transformers==6.3.0
 transformers==5.27.0
 numpy==2.5.5
 scikit-learn==1.9.1
+# Multimodal AI: speech-to-text of course intro videos (faster-whisper, MIT) and reading video files (PyAV, BSD-3).
+# Pictures (thumbnails, video frames, course pictures): Pillow, MIT-CMU licence.
+# All three were imported by the code but missing here, so the Speech and Video reader cards showed "not installed".
+faster-whisper==1.2.1
+av==19.1.0
+pillow==13.0.0
 # Prerequisite graph (Phase 8). License: BSD-3-Clause.
 networkx==3.7
 

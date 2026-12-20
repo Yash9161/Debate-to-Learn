@@ -2,12 +2,13 @@
 
 Explainable, competency-based academic recommendation platform (final-year project).
 
-Status: **all 14 planned phases complete, plus Phase 15 (course catalogue collection)** (academic records, PDF syllabus extraction with faculty review, NPTEL data, semantic matching, topic-level competency, heuristic recommendations with explanations and confidence, learning paths, knowledge graph, configurable Honours rules, role dashboards, faculty feedback with gated weight updates, syllabus version comparison, an evaluation report, one-click Windows setup, and automatic collection of NPTEL and MIT OpenCourseWare courses for recommendations). What is implemented and tested, requirement by requirement: `docs/STATUS.md`.
+Status: **all 14 planned phases complete, plus Phase 15 (course catalogue collection)** (academic records, PDF syllabus extraction with faculty review, NPTEL data, semantic matching, topic-level competency, heuristic recommendations with explanations and confidence, learning paths, knowledge graph, configurable Minor Degree rules, role dashboards, faculty feedback with gated weight updates, syllabus version comparison, an evaluation report, one-click Windows setup, and automatic collection of NPTEL and MIT OpenCourseWare courses for recommendations). What is implemented and tested, requirement by requirement: `docs/STATUS.md`.
 
 | Document | For |
 |---|---|
 | `docs/INSTALL.md` | installing on a new PC, offline install, troubleshooting |
 | `docs/USER_GUIDE.md` | what each role does on each page |
+| `docs/DEMO_GUIDE.md` | **how the app works, every screen, and the demo on the demo database** (logins, script, what is real) |
 | `docs/DEMO_SCRIPT.md` | a 15-minute walk-through for the review |
 | `docs/OFFLINE_MODEL.md` | the embedding model, with and without internet |
 | `docs/API.md` | every API endpoint and who may call it |

@@ -18,7 +18,12 @@
     Chart.defaults.borderColor = C.hairline;
     Chart.defaults.plugins.legend.labels.boxWidth = 10;
     Chart.defaults.plugins.legend.labels.boxHeight = 10;
-    Chart.defaults.plugins.tooltip.backgroundColor = C.ink;
+    // Tooltip: the solid surface with primary text, so it reads on both the light and the dark (Galaxy Crystal) tokens.
+    Chart.defaults.plugins.tooltip.backgroundColor = C.surface;
+    Chart.defaults.plugins.tooltip.titleColor = C.ink;
+    Chart.defaults.plugins.tooltip.bodyColor = C.ink;
+    Chart.defaults.plugins.tooltip.borderColor = C.hairline;
+    Chart.defaults.plugins.tooltip.borderWidth = 1;
     Chart.defaults.animation = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? false : { duration: 300 };
   }
 

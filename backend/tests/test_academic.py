@@ -86,10 +86,13 @@ def test_period_dates_validated(admin):
 
 
 def test_empty_database_lists(admin):
-    for path in ["/api/departments", "/api/programs", "/api/periods", "/api/courses", "/api/grade-scales",
+    for path in ["/api/departments", "/api/programs", "/api/periods", "/api/courses",
                  "/api/faculty", "/api/students"]:
         res = admin.get(path)
         assert res.status_code == 200 and res.get_json()["items"] == [], path
+    # the only grade scale is VTU's official one (migration 026)
+    assert [s["name"] for s in admin.get("/api/grade-scales").get_json()["items"]] == [
+        "VTU 10-point grade scale (B.E./B.Tech. 2022 scheme)"]
 
 
 # ---------------------------------------------------------------- grade scales
@@ -236,7 +239,8 @@ def test_enrolment_grades_and_record(app3, admin, base):
     me.post("/api/auth/change-password", {"current_password": "Student-pass-1", "new_password": "Student-pass-2"})
     assert me.get("/api/student/me/record").get_json()["summary"]["cgpa"] == 7.14
     assert me.get(f"/api/students/{st['id']}/record").status_code == 403
-    assert Api(sign_in(app3, "fac1")).get(f"/api/students/{st['id']}/record").status_code == 200
+    # fac1 teaches no course this student takes, so the record is not visible (see test_access.py)
+    assert Api(sign_in(app3, "fac1")).get(f"/api/students/{st['id']}/record").status_code == 403
 
     # change grade, then delete
     assert admin.patch(f"/api/enrolments/{e2}", {"grade": "B"}).status_code == 200

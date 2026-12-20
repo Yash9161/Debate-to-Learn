@@ -41,6 +41,17 @@ DLE.initShell("admin").then((me) => {
     listUrl: "/api/admin/users",
     createUrl: "/api/admin/users",
     itemUrl: (r) => `/api/admin/users/${r.id}`,
+    plural: "users",
+    bulkActions: [
+      { label: "Deactivate selected", url: "/api/admin/users/bulk-status", body: { is_active: false }, danger: true, confirmLabel: "Deactivate",
+        title: (rows) => `Deactivate ${DLE.plural(rows.length, "account")}?`,
+        message: () => "The selected users are signed out everywhere and can no longer sign in. Their records are kept. Your own account and the last active admin cannot be deactivated.",
+        done: (d) => `Deactivated ${DLE.plural(d.changed, "account")}.` },
+      { label: "Reactivate selected", url: "/api/admin/users/bulk-status", body: { is_active: true }, confirmLabel: "Reactivate",
+        title: (rows) => `Reactivate ${DLE.plural(rows.length, "account")}?`,
+        message: () => "The selected users can sign in again with their current passwords.",
+        done: (d) => `Reactivated ${DLE.plural(d.changed, "account")}.` },
+    ],
     columns: [
       { key: "username", label: "Username" },
       { key: "full_name", label: "Name" },

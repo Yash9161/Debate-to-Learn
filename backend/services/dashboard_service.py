@@ -5,8 +5,7 @@ from __future__ import annotations
 from datetime import date, timedelta
 
 from backend.models import academic
-from backend.services import (academic_service, competency_service, honours_service, nptel_service, path_service,
-                              recommendation_service)
+from backend.services import academic_service, competency_service, minor_degree_service, nptel_service
 from backend.services.errors import not_found
 
 
@@ -14,14 +13,27 @@ def _count(conn, sql: str, *params) -> int:
     return conn.execute(sql, params).fetchone()[0]
 
 
+def _minor_degree_counts(conn) -> dict:
+    """How many active students meet every rule of the active Minor Degree rule set right now."""
+    out = {"checked": 0, "qualify": 0}
+    for (sid,) in conn.execute("SELECT s.id FROM students s JOIN users u ON u.id = s.user_id WHERE u.is_active = 1").fetchall():
+        out["checked"] += 1
+        out["qualify"] += minor_degree_service.evaluate(conn, sid)["status"] == "meets"
+    return out
+
+
 # ---------------------------------------------------------------- student
 def student(conn, student_id: int) -> dict:
     rec = academic_service.student_record(conn, student_id)
     comp = competency_service.student_competency(conn, student_id)
-    recs = recommendation_service.latest(conn, student_id)
-    path = path_service.latest(conn, student_id)["path"]
-    hon = honours_service.evaluate(conn, student_id)
-    top = recs["recommended"][0] if recs["recommended"] else None
+    hon = minor_degree_service.evaluate(conn, student_id)
+    # v2 recommendations the student can see: published (waiting for an answer) and accepted (locked)
+    v2 = conn.execute(
+        """SELECT r.status, r.score, r.published_at, r.decided_at, c.code AS course_code, n.title AS external_title
+           FROM recommendations_v2 r JOIN courses c ON c.id = r.course_id JOIN nptel_courses n ON n.id = r.nptel_course_id
+           WHERE r.student_id = ? AND r.status IN ('published', 'accepted')
+           ORDER BY r.status = 'published' DESC, COALESCE(r.decided_at, r.published_at) DESC""", (student_id,)).fetchall()
+    top = v2[0] if v2 else None
     s = rec["summary"]
     return {
         "student": {"full_name": rec["student"]["full_name"], "roll_no": rec["student"]["roll_no"]},
@@ -30,13 +42,11 @@ def student(conn, student_id: int) -> dict:
         "competency": {**comp["totals"], "coverage": comp["evidence_coverage"],
                        "by_course": [{"course_code": c["course_code"], **c["counts"]} for c in comp["courses"]],
                        "top_gaps": comp["gaps"][:5]},
-        "recommendations": {"generated_at": recs["run"]["created_at"] if recs["run"] else None,
-                            "reason_text": recs["run"]["reason_text"] if recs["run"] else None,
-                            "recommended": len(recs["recommended"]),
-                            "top": ({"title": top["title"], "score": top["score"], "confidence": top["confidence"],
-                                     "confidence_level": top["confidence_level"]} if top else None)},
-        "path": ({"status": path["status"], "steps": len(path["steps"]), "outdated": path["outdated"]} if path else None),
-        "honours": {"status": hon["status"], "provisional": hon.get("provisional", False), "headline": hon["headline"]},
+        "recommendations": {"accepted": sum(1 for r in v2 if r["status"] == "accepted"),
+                            "waiting": sum(1 for r in v2 if r["status"] == "published"),
+                            "top": ({"title": top["external_title"], "course_code": top["course_code"],
+                                     "status": top["status"], "score": top["score"]} if top else None)},
+        "minor_degree": {"status": hon["status"], "provisional": hon.get("provisional", False), "headline": hon["headline"]},
     }
 
 
@@ -80,13 +90,10 @@ def admin(conn, embedder_status: dict) -> dict:
     for n in nptel:
         fresh[n["freshness"]["status"]] = fresh.get(n["freshness"]["status"], 0) + 1
         avail[n["availability"]["status"]] = avail.get(n["availability"]["status"], 0) + 1
-    paths = {r[0]: r[1] for r in conn.execute(
-        """SELECT p.status, COUNT(*) FROM learning_paths p
-           WHERE p.id IN (SELECT MAX(id) FROM learning_paths GROUP BY student_id) GROUP BY p.status""")}
-    judged = sum(v for k, v in paths.items() if k != "empty")
+    v2_status = {r[0]: r[1] for r in conn.execute("SELECT status, COUNT(*) FROM recommendations_v2 GROUP BY status")}
     thr = conn.execute("SELECT strong, partial, weak, calibration, eval_f1, eval_n FROM similarity_thresholds WHERE active = 1").fetchone()
-    hon = conn.execute("""SELECT s.name, s.status, (SELECT COUNT(*) FROM honours_rules r WHERE r.rule_set_id = s.id) AS rules
-                          FROM honours_rule_sets s WHERE s.active = 1""").fetchone()
+    hon = conn.execute("""SELECT s.name, s.status, (SELECT COUNT(*) FROM minor_degree_rules r WHERE r.rule_set_id = s.id) AS rules
+                          FROM minor_degree_rule_sets s WHERE s.active = 1""").fetchone()
     start = date.today() - timedelta(days=13)
     by_day = {r[0]: r[1] for r in conn.execute(
         "SELECT substr(created_at, 1, 10) d, COUNT(*) FROM activity_log WHERE substr(created_at, 1, 10) >= ? GROUP BY d",
@@ -106,15 +113,18 @@ def admin(conn, embedder_status: dict) -> dict:
                   "freshness": fresh, "availability": avail},
         "evidence": {"records": _count(conn, "SELECT COUNT(*) FROM topic_evidence"),
                      "students_with_evidence": _count(conn, "SELECT COUNT(DISTINCT student_id) FROM topic_evidence")},
-        "recommendations": {"runs": _count(conn, "SELECT COUNT(*) FROM recommendation_runs"),
-                            "students_with_runs": _count(conn, "SELECT COUNT(DISTINCT student_id) FROM recommendation_runs"),
-                            "runs_last_30_days": _count(conn, "SELECT COUNT(*) FROM recommendation_runs WHERE created_at >= ?",
-                                                        (date.today() - timedelta(days=30)).isoformat())},
-        "paths": {"latest_by_status": paths, "judged": judged,
-                  "feasible_share": round(paths.get("feasible", 0) / judged, 4) if judged else None},
+        "recommendations": {"total": sum(v2_status.values()), "by_status": v2_status,
+                            "students": _count(conn, "SELECT COUNT(DISTINCT student_id) FROM recommendations_v2"),
+                            "created_last_30_days": _count(conn, "SELECT COUNT(*) FROM recommendations_v2 WHERE created_at >= ?",
+                                                           (date.today() - timedelta(days=30)).isoformat())},
         "matching": {"runs": _count(conn, "SELECT COUNT(*) FROM alignment_runs"),
                      "labels": _count(conn, "SELECT COUNT(*) FROM alignment_labels"),
                      "thresholds": dict(thr) if thr else None, "model": embedder_status},
-        "honours": dict(hon) if hon else None,
+        "minor_degree": {**dict(hon), **_minor_degree_counts(conn)} if hon else None,
+        "course_matches": {"kept": _count(conn, "SELECT COUNT(*) FROM course_matches WHERE status = 'kept'"),
+                           "subjects": _count(conn, "SELECT COUNT(DISTINCT course_id) FROM course_matches WHERE status = 'kept'"),
+                           "suggested": _count(conn, "SELECT COUNT(*) FROM course_matches WHERE status = 'suggested'")},
+        "tickets": {"open_to_admins": _count(conn, "SELECT COUNT(*) FROM messages m JOIN users u ON u.id = m.recipient_id "
+                                                   "WHERE m.kind = 'ticket' AND m.ticket_status = 'open' AND u.role = 'admin'")},
         "activity_14_days": activity,
     }

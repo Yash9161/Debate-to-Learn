@@ -92,6 +92,15 @@ def test_parse_nptel_catalogue_uses_only_named_fields():
     assert out[1]["level"] is None and out[1]["duration_weeks"] == 8
 
 
+def test_new_course_with_only_a_run_code_is_kept_and_links_to_its_enrolment_page():
+    rows = ROWS + [["noc27_ae01", "Aeroacoustics", "Prof. D", 4, 106, 0, 12, "UG/PG", 1, -1, -1, 0, "noc27_ae01"]]
+    out = cp.parse_nptel_catalogue(nptel_listing(rows))
+    assert out[2]["external_id"] == "noc27_ae01"
+    assert out[2]["url"] == "https://onlinecourses.nptel.ac.in/e-learning/preview/noc27_ae01"
+    with pytest.raises(cp.FormatChanged):            # any other id shape still stops the collector
+        cp.parse_nptel_catalogue(nptel_listing(ROWS + [["noc27-ae01; drop", "X", "", 4, 106, 0, 12, "", 0, 0, 0, 0]]))
+
+
 @pytest.mark.parametrize("page", ["<html>no data</html>",
                                   nptel_listing([["not-a-number", "X", "", 1, 106, 0, 12, "", 0, 0, 0, 0]]),
                                   nptel_listing([])])
@@ -126,6 +135,33 @@ def test_run_labels_are_read_at_month_precision_and_never_guessed():
     assert cp.nptel_run_dates("Jul-Oct 2026") == ("2026-07-01", "2026-10-31")
     assert cp.nptel_run_dates("Nov-Feb 2027") == ("2026-11-01", "2027-02-28")
     assert cp.nptel_run_dates("Self paced") == (None, None)
+
+
+UPCOMING = ('<div class="panel facts"> <div><span class="lbl">Course duration</span><b>12 weeks</b></div> <div> '
+            '<span class="lbl">Enrolment window</span> <b class="num">14 Dec 2026 – 25 Jan 2027</b> </div> <div> '
+            '<span class="lbl">Exam window</span> <b class="num">16 Apr 2027</b> </div> </div>'
+            '<p class="cdl-run">Jul-Oct 2026 · <span class="mono-id">noc26-cs133</span></p>'
+            '<a class="hbtn" href="https://onlinecourses.nptel.ac.in/e-learning/preview/noc27_cs74">Enroll</a>'
+            '<dl><div><dt>Duration</dt><dd>12 weeks</dd></div></dl>')
+
+
+def test_upcoming_run_is_read_from_the_enrolment_window_and_gets_the_exam_date():
+    d = cp.parse_nptel_course(UPCOMING)
+    # the past run no longer carries the upcoming run's exam date
+    assert d["run"] == {"run_period": "Jul-Oct 2026", "start_date": "2026-07-01", "end_date": "2026-10-31",
+                        "exam_date": None, "code": "noc26-cs133"}
+    assert d["next_run"] == {"run_period": "Jan 2027", "start_date": "2027-01-01", "end_date": "2027-04-16",
+                             "exam_date": "2027-04-16", "code": "noc27_cs74", "enrolment_closes": "2027-01-25"}
+
+
+def test_no_upcoming_run_without_a_later_enrolment_window():
+    assert cp.parse_nptel_course(nptel_course_page())["next_run"] is None          # no enrolment window on the page
+    stale = UPCOMING.replace("14 Dec 2026 – 25 Jan 2027", "1 Jun 2026 – 20 Jul 2026")
+    d = cp.parse_nptel_course(stale)                                                # window of the current run
+    assert d["next_run"] is None and d["run"]["exam_date"] == "2027-04-16"
+    no_exam = UPCOMING.replace('<span class="lbl">Exam window</span> <b class="num">16 Apr 2027</b>', "")
+    nr = cp.parse_nptel_course(no_exam)["next_run"]
+    assert nr["start_date"] == "2027-01-01" and nr["end_date"] is None and nr["exam_date"] is None   # never guessed
 
 
 def test_parse_ocw():
@@ -246,6 +282,19 @@ def test_recollection_updates_without_duplicates_and_never_overwrites_manual(env
     assert n == 1                                                  # removed week dropped from the outline
 
 
+def test_collection_stores_the_upcoming_run_and_clears_a_misplaced_exam_date(env, db_path):
+    env["web"].pages["https://nptel.ac.in/courses/106101001"] = nptel_course_page(run="Jul-Oct 2026").replace(
+        '<div class="panel facts">', '<div class="panel facts"> <div> <span class="lbl">Enrolment window</span> '
+                                     '<b class="num">14 Dec 2026 – 25 Jan 2027</b> </div>')
+    c = connect(db_path)
+    env["admin"].post("/api/catalog/collect", {"source": "nptel"})
+    runs = {r["run_period"]: dict(r) for r in c.execute(
+        "SELECT r.* FROM nptel_runs r JOIN nptel_courses x ON x.id = r.course_id WHERE x.external_id = '106101001'")}
+    c.close()
+    assert runs["Jul-Oct 2026"]["exam_date"] is None
+    assert runs["Jan 2027"]["start_date"] == "2027-01-01" and runs["Jan 2027"]["exam_date"] == "2027-04-25"
+
+
 def test_ocw_collection_is_self_paced(env, db_path):
     r = env["admin"].post("/api/catalog/collect", {"source": "ocw"}).get_json()["status"]["runs"][0]
     assert r["status"] == "completed" and r["courses_added"] == 2
@@ -346,18 +395,24 @@ def test_collected_course_is_recommended_with_provider_and_hidden_ones_are_not(e
         for n in range(3):
             assert f1.post("/api/evidence", {"student_id": sid, "topic_id": topics[text], "assessment_name": f"Q{n}",
                                              "score": score, "max_score": 10}).status_code == 201
-    recs = f1.post(f"/api/students/{sid}/recommendations/run").get_json()
-    allrecs = recs["recommended"] + recs["other_candidates"]
-    titles = {r["title"]: r for r in allrecs}
+    # Auto match (v2) compares the subject with the collected catalogue and names the provider
+    m = f1.post(f"/api/courses/{course}/auto-match", {})
+    assert m.status_code == 201, m.get_json()
+    titles = {x["external_title"]: x for x in m.get_json()["matches"]}
     assert "Data Structures and Algorithms" in titles, list(titles)
     dsa = titles["Data Structures and Algorithms"]
-    assert dsa["provider"] == "NPTEL" and dsa["freshness"]["status"] == "collected"
-    assert any("NPTEL data: Collected from nptel.ac.in" in f["message"] for f in dsa["flags"])
-    # hide it: the next matching run and recommendations leave it out
+    assert dsa["provider"] == "NPTEL"
+    # the v2 run recommends a collected course to the student with real weak topics
+    assert f1.post(f"/api/v2/courses/{course}/run", {"student_ids": [sid]}).status_code == 201
+    c = connect(db_path)
+    prov = c.execute("SELECT n.provider FROM recommendations_v2 r JOIN nptel_courses n ON n.id = r.nptel_course_id "
+                     "WHERE r.student_id = ? AND r.status = 'proposed'", (sid,)).fetchone()
+    c.close()
+    assert prov is not None and prov[0] in ("NPTEL", "MIT OpenCourseWare")
+    # hide it: the next Auto match leaves it out
     assert env["admin"].post(f"/api/catalog/courses/{dsa['nptel_course_id']}/hidden", {"hidden": True}).status_code == 200
-    f1.post("/api/alignment/run", {"version_id": vid})
-    again = f1.post(f"/api/students/{sid}/recommendations/run").get_json()
-    assert "Data Structures and Algorithms" not in {r["title"] for r in again["recommended"] + again["other_candidates"]}
+    again = f1.post(f"/api/courses/{course}/auto-match", {}).get_json()
+    assert "Data Structures and Algorithms" not in {x["external_title"] for x in again["matches"] if x["status"] != "removed"}
 
 
 def test_course_list_is_light_and_can_be_capped(env):

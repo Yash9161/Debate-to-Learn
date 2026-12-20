@@ -1,5 +1,7 @@
 # Demo script (about 15 minutes)
 
+> **For a full demo with data on every screen, use `docs/DEMO_GUIDE.md`** (a separate demo database built with `database/demo/build_demo_db.py`). This script is for a demo on your own real data.
+
 A walk-through for the project review. The app holds no built-in demo records: show it with your own real data (the collected NPTEL / MIT OCW catalogue, plus the syllabi, students and assessments you have entered or imported). Screens for data you have not entered yet show an empty state with the step that fills it; say so rather than filling them with made-up records.
 
 ## Before the demo (once, the day before)
@@ -21,7 +23,7 @@ Landing page: show the live system status (running or not, and what to fix if it
 
 - **Dashboard:** every number comes from database queries; "Show the numbers" gives the table behind each chart.
 - **NPTEL courses:** data comes from manual entry or import only, each course with its source and verification date; collected, stale and unverified records are marked.
-- **Honours rules:** the placeholder is "Awaiting institutional confirmation". The system never invents eligibility thresholds.
+- **Minor Degree rules:** the placeholder is "Awaiting institutional confirmation". The system never invents eligibility thresholds.
 - **Activity log:** every action is recorded.
 
 ## 3. Faculty: syllabus to matching (3 min)
@@ -44,7 +46,7 @@ Landing page: show the live system status (running or not, and what to fix if it
 
 - Dashboard cards and charts.
 - The explanation, and the 1–5 rating of how useful it was.
-- The Honours result, rule by rule, and advisory only.
+- The Minor Degree result, rule by rule, and advisory only.
 
 ## 6. Evaluation and honesty (2 min) — back as admin
 
@@ -59,5 +61,5 @@ Landing page: show the live system status (running or not, and what to fix if it
 | How accurate is the matching? | It is measured by P/R/F1 against faculty labels; the report withholds the numbers until 20 labelled pairs exist. |
 | Does it learn from feedback? | Only when enabled, with at least 30 validated records (configurable) that include both accepts and rejects. Each update is bounded, logged and reversible, and is tested in `test_feedback.py`. |
 | What if the model is missing? | Matching shows a clear error with the offline install steps; everything else keeps working. |
-| Where do the Honours rules come from? | From the institution's document, entered by an admin. Until then the result is "Awaiting institutional confirmation". |
+| Where do the Minor Degree rules come from? | From the institution's document, entered by an admin. Until then the result is "Awaiting institutional confirmation". |
 | How is it tested? | Run `.venv\Scripts\python.exe -m pytest -q`. It includes end-to-end, authorization-sweep and metric-fixture tests; the current count is in `docs/STATUS.md`. |

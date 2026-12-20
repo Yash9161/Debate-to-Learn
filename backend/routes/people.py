@@ -9,7 +9,7 @@ from flask import Blueprint, g, jsonify, request
 
 from backend.database.db import get_db
 from backend.models import academic
-from backend.services import academic_service
+from backend.services import academic_service, access
 from backend.services.errors import not_found
 from backend.utils.security import role_required
 from backend.utils.validation import json_body, query_int
@@ -59,6 +59,13 @@ def faculty_delete(faculty_id: int):
     return jsonify(academic_service.delete_faculty(get_db(), faculty_id, admin_id=g.user["id"]))
 
 
+@bp.post("/faculty/bulk-delete")
+@role_required("admin")
+def faculty_bulk_delete():
+    """Permanently delete the selected faculty members (all-or-nothing). Body: {"ids": [...]}."""
+    return jsonify(academic_service.delete_faculty_many(get_db(), json_body(), admin_id=g.user["id"]))
+
+
 @bp.post("/faculty/<int:faculty_id>/courses")
 @role_required("admin")
 def faculty_assign(faculty_id: int):
@@ -81,7 +88,10 @@ def faculty_unassign(faculty_id: int, course_id: int, period_id: int):
 def students_list():
     program = query_int("program_id", default=0, minimum=0, maximum=10**9) or None
     q = (request.args.get("q") or "").strip()[:100] or None
-    return jsonify({"items": [dict(r) for r in academic.list_students(get_db(), program_id=program, q=q)]})
+    conn = get_db()
+    visible = access.visible_student_ids(conn, g.user)   # faculty: only students in their courses
+    return jsonify({"items": [dict(r) for r in academic.list_students(conn, program_id=program, q=q)
+                              if visible is None or r["id"] in visible]})
 
 
 @bp.post("/students")
@@ -116,7 +126,9 @@ def students_bulk_delete():
 @bp.get("/students/<int:student_id>/record")
 @role_required("admin", "faculty")
 def students_record(student_id: int):
-    return jsonify(academic_service.student_record(get_db(), student_id))
+    conn = get_db()
+    access.require_student(conn, g.user, student_id)
+    return jsonify(academic_service.student_record(conn, student_id))
 
 
 # ---------------------------------------------------------------- enrolments

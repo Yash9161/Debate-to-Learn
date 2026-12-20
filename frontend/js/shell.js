@@ -6,16 +6,15 @@
   // [label, href, icon]
   const NAV = {
     admin: [
-      ["Overview", [["Overview", "/admin/index.html", "layout-dashboard"]]],
+      ["Overview", [["Overview", "/admin/index.html", "layout-dashboard"], ["Notifications", "/admin/notifications.html", "bell"]]],
       ["People", [["Users", "/admin/users.html", "users"], ["Faculty", "/admin/faculty.html", "user"], ["Students", "/admin/students.html", "graduation-cap"]]],
-      ["Academics", [["Institution", "/admin/institution.html", "building-2"], ["Courses", "/admin/courses.html", "book-marked"], ["Honours rules", "/admin/honours.html", "circle-check"]]],
-      ["Data", [["Courses (NPTEL & free)", "/admin/nptel.html", "library"], ["Course catalogue", "/admin/catalog.html", "cloud-download"], ["CSV / Excel import", "/admin/import.html", "upload"]]],
-      ["AI", [["Matching & model", "/admin/ai.html", "cpu"], ["Knowledge graph", "/admin/kg.html", "network"], ["Evaluation", "/admin/evaluation.html", "chart-column"]]],
+      ["Academics", [["Institution", "/admin/institution.html", "building-2"], ["Courses", "/admin/courses.html", "book-marked"], ["Recommendations", "/admin/recommendations-v2.html", "target"], ["Minor Degree rules", "/admin/minor-degree.html", "circle-check"]]],
+      ["Data", [["CSV / Excel import", "/admin/import.html", "upload"], ["Multimodal AI", "/admin/multimodal.html", "video"], ["Knowledge graph", "/admin/kg.html", "network"]]],
     ],
     faculty: [
-      ["Teaching", [["Overview", "/faculty/index.html", "layout-dashboard"], ["Syllabi", "/faculty/syllabi.html", "book-open"], ["NPTEL matching", "/faculty/matching.html", "arrow-left-right"], ["Compare versions", "/faculty/compare.html", "workflow"]]],
-      ["Students", [["Competency", "/faculty/competency.html", "clipboard-list"], ["Recommendations", "/faculty/recommendations.html", "lightbulb"]]],
-      ["Data", [["Prerequisites", "/faculty/prerequisites.html", "signpost"], ["Knowledge graph", "/faculty/kg.html", "network"], ["Evaluation", "/faculty/evaluation.html", "chart-column"]]],
+      ["Teaching", [["Overview", "/faculty/index.html", "layout-dashboard"], ["Notifications", "/faculty/notifications.html", "bell"], ["My courses", "/faculty/courses.html", "book-marked"], ["Run & publish", "/faculty/run.html", "target"], ["Syllabi", "/faculty/syllabi.html", "book-open"], ["NPTEL matching", "/faculty/matching.html", "arrow-left-right"], ["Compare versions", "/faculty/compare.html", "workflow"]]],
+      ["Students", [["Competency", "/faculty/competency.html", "clipboard-list"]]],
+      ["Data", [["Prerequisites", "/faculty/prerequisites.html", "signpost"], ["Knowledge graph", "/faculty/kg.html", "network"]]],
     ],
     student: [["Student", [["My progress", "/student/index.html", "house"]]]],
   };
@@ -89,10 +88,15 @@
     const menuBtn = user.role === "student" ? null : el("button", { class: "btn btn-link btn-icon app-menu-btn d-lg-none", type: "button",
       "data-bs-toggle": "offcanvas", "data-bs-target": "#app-sidebar", "aria-controls": "app-sidebar", "aria-label": "Open menu" },
       icon("menu", { cls: "icon-lg" }));
+    const bellHref = user.role === "student" ? "/student/index.html#notifications" : `/${user.role}/notifications.html`;
+    const bell = el("a", { class: "btn btn-link btn-icon app-bell position-relative", href: bellHref, id: "app-bell", "aria-label": "Notifications" },
+      icon("bell", { cls: "icon-lg" }),
+      el("span", { class: "app-bell-count badge rounded-pill text-bg-danger", id: "app-bell-count", hidden: true }));
     return el("header", { class: "app-header" }, logoLink(user.home),
       el("div", { class: "app-header-actions" },
         demoNotice ? el("span", { class: "demo-notice d-none d-md-inline-flex" }, demoNotice) : null,
-        userMenu, menuBtn));
+        window.DLETheme ? window.DLETheme.picker() : null,
+        bell, userMenu, menuBtn));
   }
 
   function buildLayout(user, demoNotice) {
@@ -171,6 +175,20 @@
     }
   }
 
+  // ---------------------------------------------------------------- notifications bell (unread count from the server)
+  function setBell(n) {
+    const b = document.getElementById("app-bell-count");
+    const a = document.getElementById("app-bell");
+    if (!b || !a) return;
+    b.hidden = !n;
+    b.textContent = n > 99 ? "99+" : String(n || "");
+    a.setAttribute("aria-label", n ? `Notifications, ${n} unread` : "Notifications");
+  }
+  async function refreshBell() {
+    const r = await DLE.api("/api/notifications/unread-count");
+    if (r.ok) setBell(r.data.unread);
+  }
+
   async function logout() {
     await DLE.api("/api/auth/logout", { method: "POST" });
     window.location.replace("/login.html");
@@ -195,11 +213,12 @@
     document.getElementById("btn-logout").addEventListener("click", logout);
     document.querySelectorAll("[data-user-name]").forEach((n) => { n.textContent = info.user.full_name; });
     if (forced) return new Promise(() => {}); // page content loads after the password is changed
+    refreshBell();
     if (DLE._shellResolve) DLE._shellResolve(info.user);
     return info.user;
   }
 
   let resolveShell;
   const shellReady = new Promise((r) => { resolveShell = r; });
-  window.DLE = Object.assign(window.DLE || {}, { initShell, toast, shellReady, _shellResolve: (u) => resolveShell(u) });
+  window.DLE = Object.assign(window.DLE || {}, { initShell, toast, shellReady, setBell, refreshBell, _shellResolve: (u) => resolveShell(u) });
 })();

@@ -1,6 +1,6 @@
-// Student page: one page in sections (Overview, Record, Topics, Courses, Path, Honours).
+// Student page: one page in sections (Overview, Subjects, Record, Topics, Path, Minor Degree, Notifications).
 // Phones get a fixed bottom tab bar; wider screens a tab strip. Each section loads when first opened,
-// and the open section is kept in the URL hash (#courses) so reloads and links land on it.
+// and the open section is kept in the URL hash (#subjects) so reloads and links land on it.
 DLE.initShell("student").then(() => {
   const { el, icon } = DLE;
   const page = document.getElementById("page");
@@ -14,40 +14,24 @@ DLE.initShell("student").then(() => {
     };
   }
 
-  let pathReload = null;
   const SECTIONS = [
     { id: "overview", label: "Overview", icon: "house", title: "Overview",
       render: (box) => DLE.renderStudentOverview(box, (id) => tabsApi.select(id)) },
+    { id: "subjects", label: "Subjects", icon: "badge-check", title: "Courses chosen for your subjects",
+      desc: "Your faculty choose one course per subject from your topic results. Accept it, or ask for a different one with a reason.",
+      render: (box) => DLE.renderStudentSubjects(box) },
     { id: "record", label: "Record", icon: "book-marked", title: "Academic record",
       render: (box) => loader(box, "/api/student/me/record", (d) => DLE.renderRecord(box, d))() },
     { id: "competency", label: "Topics", icon: "clipboard-list", title: "Topic competency",
       desc: "Based only on topic-level assessments recorded by your faculty; grades and CGPA are never used as evidence.",
       render: (box) => loader(box, "/api/student/me/competency", (d) => DLE.renderCompetency(box, d))() },
-    { id: "courses", label: "Courses", icon: "lightbulb", title: "Recommended NPTEL courses",
-      render: (box) => {
-        const show = (data) => DLE.renderRecommendations(box, data, { whyNotUrl: (id) => `/api/student/me/why-not/${id}`, onRun: async () => {
-          const r = await DLE.api("/api/student/me/recommendations/run", { method: "POST" });
-          if (!r.ok) { DLE.toast(r.data.error, "danger"); return; }
-          DLE.toast("Recommendations updated.");
-          show(r.data);
-          if (pathReload) pathReload();
-        } });
-        return loader(box, "/api/student/me/recommendations", show)();
-      } },
     { id: "path", label: "Path", icon: "signpost", title: "Learning path",
-      desc: "Your recommended courses in prerequisite order, placed on their recorded runs.",
-      render: (box) => {
-        const show = (data) => DLE.renderPath(box, data, { onBuild: async () => {
-          const r = await DLE.api("/api/student/me/path/build", { method: "POST" });
-          if (!r.ok) { DLE.toast(r.data.error, "danger"); return; }
-          DLE.toast("Learning path built.");
-          show(r.data);
-        } });
-        pathReload = loader(box, "/api/student/me/path", show);
-        return pathReload();
-      } },
-    { id: "honours", label: "Honours", icon: "graduation-cap", title: "B.E. Honours eligibility",
-      render: (box) => loader(box, "/api/student/me/honours", (d) => DLE.renderHonours(box, d))() },
+      desc: "The courses published to you (accepted or waiting for your answer) and their prerequisites, in order, placed on their recorded runs.",
+      render: (box) => loader(box, "/api/v2/student/me/path", (d) => DLE.renderPath(box, d))() },
+    { id: "minor-degree", label: "Minor Degree", icon: "graduation-cap", title: "Minor Degree eligibility",
+      render: (box) => loader(box, "/api/student/me/minor-degree", (d) => DLE.renderMinorDegree(box, d))() },
+    { id: "notifications", label: "Notifications", short: "Inbox", icon: "bell", title: "Notifications",
+      render: (box) => DLE.renderNotifications(box, "student") },
   ];
 
   // bottom tab bar (phones)
@@ -55,7 +39,7 @@ DLE.initShell("student").then(() => {
   const bottomBtns = {};
   for (const s of SECTIONS) {
     bottomBtns[s.id] = el("button", { type: "button", onclick: () => { tabsApi.select(s.id); window.scrollTo({ top: 0 }); } },
-      icon(s.icon), el("span", {}, s.label));
+      icon(s.icon), el("span", {}, s.short || s.label));
     bottom.append(bottomBtns[s.id]);
   }
 
@@ -70,8 +54,41 @@ DLE.initShell("student").then(() => {
   } });
   // the tab strip is for wider screens; phones use the bottom bar
   tabsApi.node.firstChild.classList.add("d-none", "d-md-flex");
-  page.append(tabsApi.node);
+  page.append(homeCards(), tabsApi.node);
   document.body.append(bottom);
   document.body.classList.add("has-bottom-nav");
+  DLE.promptNewRecommendation();
+
+  // the three big cards (v2): accepted courses, a recommendation waiting for an answer, why the course fits
+  function homeCards() {
+    const fig = (id) => el("p", { class: "home-card-figure mb-1", id }, el("span", { class: "skeleton" }));
+    const mk = (title, ic, id, text, action) => el("div", { class: "col-md-4" }, el("div", { class: "card h-100 home-card" },
+      el("div", { class: "card-body d-flex flex-column" },
+        el("div", { class: "d-flex align-items-center gap-2 mb-2" }, icon(ic), el("h2", { class: "h5 mb-0" }, title)),
+        fig(id), el("p", { class: "small text-secondary" }, text), el("div", { class: "mt-auto" }, action))));
+    const mine = el("button", { class: "btn btn-sm btn-outline-primary", type: "button", onclick: () => tabsApi.select("subjects") }, "Open my subjects");
+    const answer = el("button", { class: "btn btn-sm btn-primary", type: "button", disabled: true, onclick: () => DLE.promptNewRecommendation() }, "Answer now");
+    const why = el("a", { class: "btn btn-sm btn-outline-primary disabled", href: "#", "aria-disabled": "true" }, "See why");
+    const row = el("div", { class: "row g-3 mb-4" },
+      mk("My courses", "badge-check", "hc-mine", "Courses you accepted. They are locked; only an administrator can change one.", mine),
+      mk("New recommendation", "sparkles", "hc-new", "A course your faculty chose for you, waiting for your answer.", answer),
+      mk("Why this course", "lightbulb", "hc-why", "The six reasons and how the course connects to your weak topics.", why));
+    (async () => {
+      const r = await DLE.api("/api/v2/student/me/recommendations");
+      const set = (id, t) => { row.querySelector(`#${id}`).textContent = t; };
+      if (!r.ok) { ["hc-mine", "hc-new", "hc-why"].forEach((i) => set(i, "—")); return; }
+      const items = r.data.items;
+      const accepted = items.filter((i) => i.status === "accepted");
+      set("hc-mine", DLE.plural(accepted.length, "course"));
+      set("hc-new", r.data.pending ? `${r.data.pending} waiting` : "Nothing waiting");
+      answer.disabled = !r.data.pending;
+      const latest = items.find((i) => i.status === "published") || accepted[0];
+      if (latest) {
+        set("hc-why", latest.external_title);
+        why.href = `/student/course.html?rec=${latest.id}`; why.classList.remove("disabled"); why.removeAttribute("aria-disabled");
+      } else set("hc-why", "No course yet");
+    })();
+    return row;
+  }
   window.addEventListener("hashchange", () => { const id = location.hash.slice(1); if (SECTIONS.some((s) => s.id === id)) tabsApi.select(id); });
 });

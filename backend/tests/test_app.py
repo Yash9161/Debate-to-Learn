@@ -75,3 +75,8 @@ def test_demo_notice_is_off_by_default_and_shown_when_configured(db_path):
     assert make_app(db_path).test_client().get("/api/auth/me").get_json()["demo_notice"] is None
     app = make_app(db_path, DEMO_NOTICE="Demo data: the student and marks are fictional")
     assert app.test_client().get("/api/auth/me").get_json()["demo_notice"] == "Demo data: the student and marks are fictional"
+
+
+def test_retired_v1_page_redirects_to_its_replacement(app3):
+    r = app3.test_client().get("/faculty/recommendations.html")
+    assert r.status_code == 302 and r.headers["Location"].endswith("/faculty/run.html")

@@ -99,8 +99,8 @@ Not supported and **not tested**. The lock file and `run.bat` are for Windows x6
 |---|---|---|
 | `SECRET_KEY` | (empty) | Signs sign-in cookies. Use a long random value (`run.bat` generates one). If empty, the app starts with a temporary key and everyone is signed out whenever it restarts. |
 | `DATABASE_PATH` | `database/deeplearnedu.db` | The SQLite file, relative to the project folder. |
-| `UPLOAD_DIR` | `uploads` | Where uploaded syllabus PDFs are stored. |
-| `MAX_UPLOAD_MB` | `10` | Largest upload accepted. |
+| `UPLOAD_DIR` | `uploads` | Where uploaded syllabus PDFs and multimodal media (intro videos, pictures, transcripts, frame previews) are stored. |
+| `MAX_UPLOAD_MB` | `10` | Largest upload accepted (intro videos have their own limit, `multimodal.max_upload_mb`, default 300). |
 | `MODEL_DIR` | `models/all-MiniLM-L6-v2` | Where the matching model lives. |
 | `ALLOW_MODEL_DOWNLOAD` | `1` | `1` lets the app download the model the first time matching runs; `0` stops downloads (use on an offline PC). |
 | `FLASK_DEBUG` | `0` | Leave at `0`. `1` shows detailed errors and restarts on code changes. |
@@ -110,6 +110,7 @@ Not supported and **not tested**. The lock file and `run.bat` are for Windows x6
 | `SESSION_LIFETIME_MINUTES` | `120` | Sign-in expires after this many idle minutes. |
 | `DEMO_NOTICE` | (empty) | Optional text shown as a label on every page, for a demo on a database with fictional records. Leave empty for real use. |
 | `CATALOG_SCHEDULER` | `1` | While the app runs, collect the NPTEL / MIT OpenCourseWare catalogue when it is due. `0` turns it off. |
+| `YOUTUBE_API_KEY` | (empty) | Optional, free. A YouTube Data API v3 key, used only to read a linked intro video's title, description and thumbnail (Admin → *Multimodal AI*). Nothing is downloaded from YouTube. Create one in Google Cloud Console → APIs & Services → enable "YouTube Data API v3" → Credentials → API key. Empty = the YouTube option is switched off. |
 
 `run.bat` also sets `DLE_OPEN_BROWSER=1` for its own run so the browser opens by itself; you do not put it in `.env`.
 
@@ -121,6 +122,31 @@ Not supported and **not tested**. The lock file and `run.bat` are for Windows x6
 **A fresh install contains no sample data.** There are no demo users, students, courses or syllabi, and nothing is invented. Until real records exist, every list and dashboard shows an empty state, and a student or faculty account with no profile says so. After you sign in as the administrator, the usual order is: **Users** and **Institution** (department, programme, period, grade scale), **Courses**, then **Faculty** and **Students** profiles, then syllabi and marks.
 
 The NPTEL / MIT OpenCourseWare catalogue starts empty too. While the app runs, the background collector fills it (it can take a while the first time), and an administrator can start it from **Course catalogue** with **Collect now**. Collecting needs internet access; turn it off with `CATALOG_SCHEDULER=0`.
+
+### Optional: add the college data (10 faculty, 100 students, 10 subjects)
+
+Decided on 2026-12-14: the college's elective subjects and their faculty and students can be added in one step and are then kept as real data. Collect the NPTEL catalogue first (the subjects' syllabi are copied from the NPTEL weekly outlines it stores), stop the app, then:
+
+```powershell
+.venv\Scripts\python database\seed_college.py --check     # shows what would be added; changes nothing
+.venv\Scripts\python database\seed_college.py --apply     # backs up the database, then adds; asks for one password for all new accounts
+```
+
+The backup goes to `database\backups\` (never committed). Faculty sign in as `first.last` (listed on **Faculty**), students with their USN in lower case (e.g. `1dl23cs001`). The subject list and other settings are in `database\seed\college_v2.json`.
+
+To take exactly these rows out again (and what was recorded about these people and subjects since), run `database\seed_college.py --remove` and type `REMOVE`. Your other data is not touched; a backup is made first.
+
+### Optional: the demo database (for presentations)
+
+A complete, consistent data set that shows every feature, in a **separate file** `database\demo\deeplearnedu-demo.db` (git-ignored, like its uploads and backups). Your real database is never written. With the app stopped and the embedding model installed:
+
+```powershell
+.venv\Scripts\python database\demo\build_demo_db.py build     # a few minutes; asks for one password for every demo account
+run.bat demo                                                     # starts the app on it at http://127.0.0.1:5080
+.venv\Scripts\python database\demo\build_demo_db.py remove    # afterwards: deletes it (backup first; type REMOVE)
+```
+
+`build --from-real` starts from a read-only copy of your real database instead of an empty one. Logins, the demo script and what is real or synthetic: `docs\DEMO_GUIDE.md`.
 
 ## 6. Moving your existing data to the new PC
 
@@ -176,6 +202,15 @@ Open **<http://127.0.0.1:5000>** (use your `PORT` if you changed it). There is n
 
    Expected on a new PC: **474 passed, 1 skipped**, no failures. The one skipped test needs the matching model ("all-MiniLM-L6-v2 not installed"); once the model is installed (step 4) it runs too and the result is **475 passed**.
 
+## 8a. Optional: the teaching notebook
+
+`notebooks/deeplearnedu_multimodal_recommender.ipynb` walks through the recommendation pipeline step by step with the app's own code, on fictional fixture data in a temporary database (your real database is never opened). It is saved with its outputs, so you can read it on GitHub without running it. To run it yourself:
+
+```bat
+.venv\Scripts\python.exe -m pip install notebook
+.venv\Scripts\python.exe -m jupyter notebook notebooks\deeplearnedu_multimodal_recommender.ipynb
+```
+
 ## 9. Installing on a PC without internet
 
 On a PC **with** internet and the **same Python version** (3.12 or 3.13, 64-bit):
@@ -193,7 +228,7 @@ Copy the `wheels` folder into the project folder on the offline PC, and copy the
 | **"Python 3.12 or 3.13 (64-bit) was not found."** | Python is missing, the wrong version, or not on PATH. Install 3.13 from python.org with "Add python.exe to PATH" ticked, open a **new** PowerShell window, run `.\run.bat` again. Check with `py -0` (lists installed versions). |
 | **"The .venv folder was made with an unsupported Python version."** | The `.venv` came from another PC or an old Python. Delete the `.venv` folder (`Remove-Item .venv -Recurse -Force`) and run `.\run.bat` again. |
 | **"Package installation failed."** or pip errors about a network or a missing `torch` | No internet, a proxy or a firewall. Fix the connection and run again (finished steps are skipped), or use the offline method in section 9. |
-| **Another program or another copy of this app already uses port 5000** | On Windows the second copy does **not** report an error: it prints "Running on http://127.0.0.1:5000" but the browser keeps reaching the first program (you see the wrong app, old data, or nothing changes). Check who owns the port with `Get-NetTCPConnection -LocalPort 5000 -State Listen`: if it is not this copy's process, stop the other program, or set `PORT=5050` in `.env`, restart, and open `http://127.0.0.1:5050`. |
+| **"Port 5000 is already in use"** (or another program or another copy of this app already uses port 5000) | `run.py` checks the port before starting and stops with this message, because on Windows a second copy would otherwise start without an error while the browser keeps reaching the first one (wrong app, old data, or new features failing with "The method is not allowed for the requested URL"). Close the other DeepLearnEdu window (Ctrl+C in it) and start again. Check who owns the port with `Get-NetTCPConnection -LocalPort 5000 -State Listen`: if it is not this copy's process, stop the other program, or set `PORT=5050` in `.env`, restart, and open `http://127.0.0.1:5050`. |
 | **`.env` is missing** (the app warns "SECRET_KEY is not set" and everyone is signed out on every restart) | Run `.\run.bat setup`, which creates it, or copy `.env.example` to `.env` and set `SECRET_KEY` (section 4). |
 | **PowerShell: "running scripts is disabled on this system"** | This appears only if you try to activate the environment with `Activate.ps1`. You do not need to: call `.venv\Scripts\python.exe` directly as this guide does, or run `.\run.bat`. If you really want to activate it, run `Set-ExecutionPolicy -Scope Process Bypass` first (affects only that window). |
 | **"Embedding model unavailable"** when running matching | The model is not in `models\all-MiniLM-L6-v2\` and could not be downloaded. Connect to the internet and click **Load now** on **Matching & model**, or copy the folder from another PC (`docs/OFFLINE_MODEL.md`). Everything else keeps working. |
